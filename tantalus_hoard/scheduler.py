@@ -34,6 +34,7 @@ MIN_WATCHER_INTERVAL_MIN = 10  # floor inherited from Radar de Libros: never ham
 
 
 LANES = ("checks", "sweeps", "windows", "alerts")
+TICK_LANE = "tick"              # internal lane of the job that asks the store what is due; not shown in status()
 OPEN_WINDOW = "open_window"     # fetch tier of targets read from a window the person has open (fetch/open_window.py)
 ALERT_KINDS = ("radar", "mail_deals", "mail_notices", "x_tips")   # short, time-critical extra jobs: never queued behind a discovery or news sweep
 
@@ -54,9 +55,12 @@ class Scheduler:
         self.clock = clock
         self.enabled = enabled
         self.paused = paused
-        self.lanes = LaneScheduler({lane: 1 for lane in LANES}, enabled=enabled, paused=paused, clock=clock, tick_s=TICK_S, name="tantalus")
+        # the tick has a lane of its own: in ``checks`` it would wait behind a running product check, and so would every
+        # alert or sweep it queues although their own lanes are idle
+        self.lanes = LaneScheduler({**{lane: 1 for lane in LANES}, TICK_LANE: 1}, enabled=enabled, paused=paused, clock=clock,
+                                   tick_s=TICK_S, name="tantalus")
         # the tick: one registered job that asks the store what is due (the due logic is Tantalus's own)
-        self.lanes.register(_LaneJob("tick", key="tick", fn=lambda: self.enqueue_due(self.clock()), lane="checks", every_s=1.0))
+        self.lanes.register(_LaneJob("tick", key="tick", fn=lambda: self.enqueue_due(self.clock()), lane=TICK_LANE, every_s=1.0))
 
     @property
     def last_tick_ts(self) -> Optional[float]:

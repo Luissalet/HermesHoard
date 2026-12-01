@@ -131,3 +131,32 @@ def test_open_window_check_has_its_own_lane_and_never_waits_behind_checks():
     finally:
         engine.release.set()
         sched.stop()
+
+
+def test_alert_jobs_never_wait_behind_a_busy_checks_lane():
+    """The tick that queues due alert jobs must not sit in the ``checks`` lane: a long product check would hold back
+    the X tips, the mailbox scan and the radar although their own ``alerts`` lane is idle."""
+
+    class SlowChecks(SlowEngine):
+        def check_target(self, ref):
+            self.release.wait(5)
+            self.done.append(f"check:{ref}")
+            return {"state": "IN_STOCK"}
+
+    engine = SlowChecks()
+    ran: list[str] = []
+    tips_ran = threading.Event()
+
+    def run_tips(ref):
+        ran.append(f"x_tips:{ref}")
+        tips_ran.set()
+
+    sched = Scheduler(engine, NoStore(), extra={"x_tips": (lambda now: not ran, run_tips)})
+    sched.submit("check", "slow")          # queued before the workers start: the checks worker picks it first
+    sched.start()
+    try:
+        assert tips_ran.wait(3), "x_tips stayed queued behind a running product check"
+        assert engine.done == []           # the slow check is still running
+    finally:
+        engine.release.set()
+        sched.stop()
