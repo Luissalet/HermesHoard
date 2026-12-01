@@ -875,6 +875,8 @@ class Engine:
         watcher_id = watcher["id"]
         baseline = source.get("last_check_ts") is None
         findings, update = self.info.check_source(source, watcher)
+        # what was read is marked as seen only once its findings are stored: a failed write is read again next time
+        seen = {k: update.pop(k) for k in ("last_text", "last_hash") if k in update} if findings else {}
         self.store.update_info_source(source["id"], update)
         stats: dict[str, Any] = {"findings": 0, "new": 0, "material": 0, "events": 0, "error": update.get("last_error") or ""}
         if update.get("x_posts") is not None:
@@ -919,6 +921,8 @@ class Engine:
             stats["events"] += 1
             if ev["status"] == "confirmed":
                 self.dispatch(ev, watcher)
+        if seen:
+            self.store.update_info_source(source["id"], seen)
         return stats
 
     # ======================================================================================== discovery
