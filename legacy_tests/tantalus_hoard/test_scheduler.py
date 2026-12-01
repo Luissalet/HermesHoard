@@ -189,3 +189,15 @@ def test_a_failed_read_of_the_pause_setting_does_not_kill_the_ticker():
         assert any(t.name.endswith("-tick") and t.is_alive() for t in sched.lanes._threads)
     finally:
         sched.stop()
+
+
+def test_an_automatic_check_that_is_no_longer_due_is_skipped_but_check_now_runs():
+    class Store(NoStore):
+        def target(self, ref):
+            return {"id": ref, "next_check_ts": 2000.0, "fetch_tier": "auto"}
+
+    engine = SlowEngine()
+    sched = Scheduler(engine, Store(), clock=lambda: 1000.0)
+    assert sched.lanes.run_now(sched._job("check", "t1", "schedule"))["skipped"] == "no longer due"
+    assert engine.done == []
+    assert sched.run_now("check", "t1") == {"state": "IN_STOCK"} and engine.done == ["check:t1"]
