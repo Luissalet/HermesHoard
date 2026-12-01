@@ -250,3 +250,49 @@ def test_settings_and_rules(svc, box):
         svc.set_settings({"mail.notices.interval_min": "1"})
     rules = tool(svc, "stock_notices")["rules"]
     assert "vuelve a estar disponible" in rules["kinds"]["available"] and rules["alert_for"]["preorder"] == ["PREORDER_OPEN", "SALE_OPEN"]
+
+
+# ------------------------------------------------------------------------------------------------ failures mid-scan
+def test_a_failed_run_log_write_does_not_leave_the_notice_scan_locked(svc, box, monkeypatch):
+    import sqlite3
+
+    watched(svc)
+    real, calls = svc.store.start_run, []
+
+    def flaky(kind, **kw):
+        calls.append(kind)
+        if len(calls) == 1:
+            raise sqlite3.OperationalError("database is locked")
+        return real(kind, **kw)
+
+    monkeypatch.setattr(svc.store, "start_run", flaky)
+    try:
+        svc.notices.run()
+    except sqlite3.OperationalError:
+        pass
+    again = svc.notices.run()
+    assert "skipped" not in again and again["ok"] and len(calls) == 2
+
+
+def test_a_stock_mail_is_read_again_when_its_notice_could_not_be_saved(svc, box, monkeypatch):
+    import sqlite3
+
+    w, t = watched(svc)
+    box.messages = [mail("<retry>", "Back in stock: Pokemon Ultra Premium Collection")]
+    real, fails = svc.notices._save, [1]
+
+    def flaky(row):
+        if fails:
+            fails.pop()
+            raise sqlite3.OperationalError("disk I/O error")
+        return real(row)
+
+    monkeypatch.setattr(svc.notices, "_save", flaky)
+    first = svc.notices.run()
+    assert first["errors"] and first["scanned"] == 1
+    second = svc.notices.run()
+    assert second["scanned"] == 1                               # the mail was not skipped as already read
+    [event] = svc.store.events(types=["RESTOCK"], limit=5)       # one alert, not one per attempt
+    [notice] = tool(svc, "stock_notices", status="matched")["notices"]
+    assert notice["event_id"] == event["id"]
+    assert svc.notices.run()["scanned"] == 0                    # once stored, it is never read again

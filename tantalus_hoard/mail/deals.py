@@ -115,7 +115,11 @@ class MailDeals:
     def run(self, *, history_days: Optional[int] = None, limit: int = MAX_PER_RUN) -> dict[str, Any]:
         if not self._lock.acquire(blocking=False):
             return {"ok": False, "skipped": "a scan is already running"}
-        run_id = self.store.start_run("mail_deals")
+        try:
+            run_id = self.store.start_run("mail_deals")
+        except BaseException:
+            self._lock.release()                               # a run log that could not be opened must not leave the scan "running"
+            raise
         now = self.clock()
         summary: dict[str, Any] = {"ok": True, "scanned": 0, "sale_mails": 0, "deals_new": 0, "matched_new": 0, "notified": 0, "owned": 0,
                                    "quiet": False, "errors": []}

@@ -365,3 +365,23 @@ def test_gateway_images_keep_their_alt_texts_for_titles_and_their_sources_as_her
     message = _normalise({"from_addr": "News@GOG.com", "images": [{"alt": "Hades II", "src": "https://cdn.example/h.jpg"}, {"alt": "", "src": "x"}, "Celeste"]})
     assert message["images"] == ["Hades II", "", "Celeste"] and message["image_urls"] == ["https://cdn.example/h.jpg", "x"]
     assert message["from_address"] == "news@gog.com" and message["links"] == [] and message["text"] == ""
+
+
+def test_a_failed_run_log_write_does_not_leave_the_deals_scan_locked(svc, mailbox, monkeypatch):
+    import sqlite3
+
+    real, calls = svc.store.start_run, []
+
+    def flaky(kind, **kw):
+        calls.append(kind)
+        if len(calls) == 1:
+            raise sqlite3.OperationalError("database is locked")
+        return real(kind, **kw)
+
+    monkeypatch.setattr(svc.store, "start_run", flaky)
+    try:
+        svc.mail.run()
+    except sqlite3.OperationalError:
+        pass
+    again = svc.mail.run()
+    assert "skipped" not in again and len(calls) == 2
