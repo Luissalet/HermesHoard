@@ -125,7 +125,19 @@ class Scheduler:
         return lane_of(kind)
 
     def _job(self, kind: str, ref: str, reason: str) -> _LaneJob:
-        return _LaneJob(kind, key=f"{kind}:{ref}", fn=partial(self._execute, kind, ref), lane=self._lane(kind, ref), reason=reason)
+        fn = partial(self._scheduled_check, ref) if kind == "check" and reason == "schedule" else partial(self._execute, kind, ref)
+        return _LaneJob(kind, key=f"{kind}:{ref}", fn=fn, lane=self._lane(kind, ref), reason=reason)
+
+    def _scheduled_check(self, ref: str) -> Any:
+        """An automatic check runs only if the target is still due: the tick may have read it as due while a check of the
+        same target was finishing. A person's "check now" never goes through here."""
+        try:
+            next_ts = (self.store.target(ref) or {}).get("next_check_ts")
+        except Exception:  # noqa: BLE001 - an unknown target fails in the engine, where it is reported
+            next_ts = None
+        if next_ts is not None and float(next_ts) > self.clock():
+            return {"skipped": "no longer due", "target_id": ref}
+        return self._execute("check", ref)
 
     def submit(self, kind: str, ref: str, reason: str = "manual") -> Optional[_LaneJob]:
         return self.lanes.submit(self._job(kind, ref, reason))
