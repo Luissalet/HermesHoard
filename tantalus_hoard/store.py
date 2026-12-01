@@ -245,6 +245,10 @@ class Store:
         return [dict(r) for r in reversed(rows)]
 
     # =========================================================================== events
+    def event_by_key(self, dedupe_key: str) -> Optional[dict[str, Any]]:
+        """The newest event with this dedupe key, whatever became of it (ended or not)."""
+        return row_dict("events", self.db.one("SELECT * FROM events WHERE dedupe_key = ? ORDER BY detected_at DESC LIMIT 1", (dedupe_key,)))
+
     def recent_event(self, dedupe_key: str, since: float) -> Optional[dict[str, Any]]:
         # An alert that already ended (sold out, gone) does not swallow the next restock of the same offer.
         return row_dict("events", self.db.one("SELECT * FROM events WHERE dedupe_key = ? AND detected_at >= ? AND status != 'dismissed'"
