@@ -38,6 +38,20 @@ TICK_LANE = "tick"              # internal lane of the job that asks the store w
 OPEN_WINDOW = "open_window"     # fetch tier of targets read from a window the person has open (fetch/open_window.py)
 ALERT_KINDS = ("radar", "mail_deals", "mail_notices", "x_tips")   # short, time-critical extra jobs: never queued behind a discovery or news sweep
 
+def steady_paused(paused: Callable[[], bool]) -> Callable[[], bool]:
+    """The pause setting as the lanes read it: a failed read (SQLite busy) logs and keeps the last value instead of
+    raising into the ticker thread, which would end it while health still says the scheduler runs."""
+    last = [False]
+
+    def read() -> bool:
+        try:
+            last[0] = bool(paused())
+        except Exception:  # noqa: BLE001
+            log.warning("could not read the pause setting; keeping the last value", exc_info=True)
+        return last[0]
+
+    return read
+
 
 def lane_of(kind: str) -> str:
     if kind in ("check", "revalidate"):
@@ -54,7 +68,7 @@ class Scheduler:
         self.store = store
         self.clock = clock
         self.enabled = enabled
-        self.paused = paused
+        self.paused = paused = steady_paused(paused)
         # the tick has a lane of its own: in ``checks`` it would wait behind a running product check, and so would every
         # alert or sweep it queues although their own lanes are idle
         self.lanes = LaneScheduler({**{lane: 1 for lane in LANES}, TICK_LANE: 1}, enabled=enabled, paused=paused, clock=clock,

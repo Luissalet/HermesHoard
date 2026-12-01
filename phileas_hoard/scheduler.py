@@ -25,6 +25,20 @@ HOUSEKEEPING_S = 3600.0
 TRAVEL_EVERY_S = 60.0
 LANES = ("checks", "mail", "travel")
 
+def steady_paused(paused: Callable[[], bool]) -> Callable[[], bool]:
+    """The pause setting as the lanes read it: a failed read (SQLite busy) logs and keeps the last value instead of
+    raising into the ticker thread, which would end it while health still says the scheduler runs."""
+    last = [False]
+
+    def read() -> bool:
+        try:
+            last[0] = bool(paused())
+        except Exception:  # noqa: BLE001
+            log.warning("could not read the pause setting; keeping the last value", exc_info=True)
+        return last[0]
+
+    return read
+
 
 def lane_of(kind: str) -> str:
     return {"check": "checks", "travel": "travel"}.get(kind, "mail")
@@ -38,7 +52,7 @@ class Scheduler:
         self.store = store
         self.clock = clock
         self.enabled = enabled
-        self.paused = paused
+        self.paused = paused = steady_paused(paused)
         self.mail_interval_min = mail_interval_min
         self.mail_enabled = mail_enabled
         self.travel_tick = travel_tick
