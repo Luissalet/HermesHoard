@@ -20,6 +20,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StrictBool
 
 
+DRAIN_S = 10.0     # how long turning a module off waits for calls in flight before cancelling them
+
+
 class Toggle(BaseModel):
     enabled: StrictBool
 
@@ -69,7 +72,12 @@ class Module:
                         if self.requests.get(task):
                             task.cancel()
                     if pending:
-                        await asyncio.gather(*pending, return_exceptions=True)
+                        # calls in flight get a grace period; one that hangs must not keep the module on forever
+                        _, late = await asyncio.wait(pending, timeout=DRAIN_S)
+                        for task in late:
+                            task.cancel()
+                        if late:
+                            await asyncio.gather(*late, return_exceptions=True)
                     await self.stack.aclose()
                 finally:
                     self.stopping = False
@@ -77,12 +85,19 @@ class Module:
             return self.status()
 
     async def request(self, method, path, **kwargs):
+        # the lock only covers the check: held for the whole call, a slow call would keep OFF waiting behind it
+        task = asyncio.current_task()
         async with self.lock:
-            if self.app is None:
+            if self.app is None or self.stopping:
                 raise HTTPException(409, detail={"error": "module_disabled", "module": self.spec["id"]})
-            transport = httpx.ASGITransport(app=self.app)
+            app = self.app
+            self.requests[task] = False
+        try:
+            transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
                 return await client.request(method, path, **kwargs)
+        finally:
+            self.requests.pop(task, None)
 
 
 def _local_path(stored, data_dir, windows=os.name == "nt"):
