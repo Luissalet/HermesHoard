@@ -89,3 +89,27 @@ def test_the_loop_runs_mail_housekeeping_and_due_checks():
     assert {("mail",), ("housekeeping",), ("check", "s9", "schedule")} <= set(engine.calls)
     assert sched.last_housekeeping_ts is not None and sched.jobs_done >= 3
 
+
+
+def test_a_failed_read_of_the_pause_setting_does_not_kill_the_ticker():
+    import time
+
+    reads = []
+
+    def paused():
+        reads.append(1)
+        if len(reads) == 1:
+            raise RuntimeError("database is locked")
+        return False
+
+    engine, sched = make(due=["s9"], paused=paused)
+    sched.start()
+    try:
+        for _ in range(100):
+            if ("check", "s9", "schedule") in engine.calls:
+                break
+            time.sleep(0.05)
+        assert ("check", "s9", "schedule") in engine.calls
+        assert any(t.name.endswith("-tick") and t.is_alive() for t in sched.lanes._threads)
+    finally:
+        sched.stop()

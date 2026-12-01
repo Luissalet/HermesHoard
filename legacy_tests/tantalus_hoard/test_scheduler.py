@@ -160,3 +160,32 @@ def test_alert_jobs_never_wait_behind_a_busy_checks_lane():
     finally:
         engine.release.set()
         sched.stop()
+
+
+def test_a_failed_read_of_the_pause_setting_does_not_kill_the_ticker():
+    """``paused`` reads a setting from SQLite; one failed read used to end the ticker thread while health kept saying running."""
+
+    class DueStore(NoStore):
+        def due_targets(self, now, limit=30):
+            return [{"id": "t9"}]
+
+    reads = []
+
+    def paused():
+        reads.append(1)
+        if len(reads) == 1:
+            raise RuntimeError("database is locked")
+        return False
+
+    engine = SlowEngine()
+    sched = Scheduler(engine, DueStore(), paused=paused)
+    sched.start()
+    try:
+        for _ in range(100):
+            if "check:t9" in engine.done:
+                break
+            time.sleep(0.05)
+        assert "check:t9" in engine.done
+        assert any(t.name.endswith("-tick") and t.is_alive() for t in sched.lanes._threads)
+    finally:
+        sched.stop()
