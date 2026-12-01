@@ -232,3 +232,32 @@ def test_plain_window_opens_the_profile_without_automation(svc, monkeypatch, tmp
     assert f"--user-data-dir={Rung.profile_dir}" in args and "--password-store=basic" in args and args[-1] == "https://x.com/i/flow/login"
     assert not any("automation" in a or "remote-debugging" in a for a in args) and "--no-sandbox" in args
     assert Rung._worker.calls == 1 and not Rung._gate.locked()
+
+
+def test_a_new_post_is_read_again_when_its_finding_could_not_be_stored(svc, monkeypatch):
+    reader = Reader({"data": [timeline(tweet("1", "hola"))], "logged_in": True})
+    svc.info.x_reader = reader
+    tool(svc, "watcher_create", name="Chivatazos de stock en X", mode="information", interval_min=60,
+         config={"sources": [{"kind": "x", "value": "@stockhunter"}], "info": {"x_tipsters": True}})
+    tool(svc, "x_read")                                              # the baseline
+    tip = {"data": [timeline(tweet("2", "Han puesto stock de las latas a 14,99", urls=["https://www.carrefour.es/latas/R-1/p"]),
+                             tweet("1", "hola"))], "logged_in": True}
+    real, fails = svc.store.insert_info_item, [1]
+
+    def flaky(*args, **kwargs):
+        if fails:
+            fails.pop()
+            raise RuntimeError("database is locked")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(svc.store, "insert_info_item", flaky)
+    reader.answers = [tip]
+    try:
+        tool(svc, "x_read")
+    except Exception:  # noqa: BLE001 - the failure itself may surface; what matters is the next read
+        pass
+    assert not [e for e in svc.store.events(limit=20) if e["type"] == "INFO_CHANGE"]
+    reader.answers = [tip]
+    assert tool(svc, "x_read")["events"] == 1                        # the post was not marked as seen
+    reader.answers = [tip]
+    assert tool(svc, "x_read")["events"] == 0                        # and it still alerts only once
