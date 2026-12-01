@@ -296,3 +296,28 @@ def test_a_stock_mail_is_read_again_when_its_notice_could_not_be_saved(svc, box,
     [notice] = tool(svc, "stock_notices", status="matched")["notices"]
     assert notice["event_id"] == event["id"]
     assert svc.notices.run()["scanned"] == 0                    # once stored, it is never read again
+
+
+def test_a_restock_notice_retried_after_a_later_sold_out_mail_does_not_alert_again(svc, box, monkeypatch):
+    import sqlite3
+
+    watched(svc)
+    box.messages = [mail("<in>", "Back in stock: Pokemon Ultra Premium Collection", age_s=2 * HOUR),
+                    mail("<out>", "Lo sentimos: se ha agotado Pokemon Ultra Premium Collection", age_s=HOUR)]
+    real, fails = svc.notices._save, [1]
+
+    def flaky(row):
+        if fails:
+            fails.pop()
+            raise sqlite3.OperationalError("disk I/O error")
+        return real(row)
+
+    monkeypatch.setattr(svc.notices, "_save", flaky)
+    svc.notices.run()                                           # the restock alert went out, its row did not save; then sold out
+    sent_before = [e["type"] for e, _ in svc.notifier.sent]
+    again = svc.notices.run()                                   # the restock mail is read again
+    assert again["scanned"] == 1
+    assert [e["type"] for e, _ in svc.notifier.sent] == sent_before        # nothing sent twice
+    assert len(svc.store.events(types=["RESTOCK"], limit=10)) == 1
+    restock = svc.store.events(types=["RESTOCK"], limit=10)[0]["id"]
+    assert [n.get("event_id") for n in tool(svc, "stock_notices", status="matched")["notices"]].count(restock) == 1

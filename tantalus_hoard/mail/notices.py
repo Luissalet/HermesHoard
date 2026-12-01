@@ -493,6 +493,12 @@ class StockNotices:
         else:
             alert_type, extra = (SALE_OPEN, {"sale_kind": "sale"}) if state == COMING_SOON else (RESTOCK, {})
         family = {PRICE_DROP: {PRICE_DROP, "PRICE_THRESHOLD_CROSSED"}}.get(alert_type, {RESTOCK, "LOCAL_RESTOCK", PREORDER_OPEN, SALE_OPEN})
+        own = self._own_event(row, target, alert_type)
+        if own is not None:
+            # this very mail already raised it (its row could not be saved then): link the row, never alert twice
+            self._save({**row, "status": "alerted" if own["status"] == "confirmed" else "matched", "alert_type": alert_type,
+                        "event_id": own["id"], "note": ""})
+            return {"alert": None, "ended": 0}
         twin = next((e for e in live if e["type"] in family), None)
         if twin is not None:
             # the page (or an earlier mail) already announced it and it is still on: one alert, not two
@@ -508,6 +514,15 @@ class StockNotices:
             fields["next_check_ts"] = now          # the page gets a look now: it confirms the alert or ends it
         self.store.update_target(target["id"], **fields)
         return {"alert": event if event["status"] == "confirmed" else None, "ended": 0}
+
+    def _own_event(self, row: dict[str, Any], target: dict[str, Any], alert_type: str) -> Optional[dict[str, Any]]:
+        """The alert this mail already raised for this item, open or ended, found by the key ``_raise`` gives it."""
+        for price in dict.fromkeys((row.get("price"), target.get("last_price"), None)):
+            key = rules.dedupe_key(f"mail:{row['message_id']}:{row['item_key']}", alert_type, "", price)
+            found = self.store.event_by_key(key)
+            if found is not None:
+                return found
+        return None
 
     def _raise(self, watcher: dict[str, Any], target: dict[str, Any], row: dict[str, Any], alert_type: str, extra: dict[str, Any],
                now: float) -> dict[str, Any]:
