@@ -322,7 +322,11 @@ class StockNotices:
         if not self._lock.acquire(blocking=False):
             return {"ok": False, "skipped": "a scan is already running"}
         now = self.clock()
-        run_id = self.store.start_run("mail_notices")
+        try:
+            run_id = self.store.start_run("mail_notices")
+        except BaseException:
+            self._lock.release()                               # a run log that could not be opened must not leave the scan "running"
+            raise
         summary: dict[str, Any] = {"ok": True, "scanned": 0, "notices": 0, "matched": 0, "alerts": 0, "ended": 0, "expired": 0,
                                    "errors": []}
         try:
@@ -372,8 +376,14 @@ class StockNotices:
         subject = str(msg.get("subject") or "")
         message_id = str(msg.get("message_id") or "") or "noid:" + hashlib.sha1(
             f"{sender}|{subject}|{msg.get('ts')}".encode()).hexdigest()[:24]
+        self._read(msg, message_id, sender, subject, watched, pairs, now, summary)
+        # marked as read only once its notice is stored: a write that failed is read again on the next scan
         self.db.execute("INSERT INTO mail_notice_seen(message_id, seen_ts) VALUES (?,?) ON CONFLICT(message_id) DO NOTHING",
                         (message_id, now))
+
+    def _read(self, msg: dict[str, Any], message_id: str, sender: str, subject: str,
+              watched: list[tuple[dict[str, Any], dict[str, Any]]], pairs: dict[str, str], now: float,
+              summary: dict[str, Any]) -> None:
         text = str(msg.get("text") or "")
         verdict = classify(subject, text)
         if not verdict["kind"]:
