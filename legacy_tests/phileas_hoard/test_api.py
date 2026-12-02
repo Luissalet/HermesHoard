@@ -59,3 +59,20 @@ def test_manual_add_and_settings(client):
 def test_guard_rejects_cross_site(client):
     r = client.post("/api/ui/call", json={"name": "phileas_status"}, headers={"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"})
     assert r.status_code == 403
+
+
+def test_invalid_settings_batch_keeps_existing_values(client):
+    response = client.post("/api/ui/call", json={"name": "settings_set", "arguments": {
+        "values": {"mail.source": "hub", "mail.interval_min": 1},
+    }})
+    assert response.status_code == 400
+    assert client.svc.setting("mail.source") == "auto"
+    assert client.svc.setting("mail.interval_min") == "10"
+
+
+def test_overflowing_setting_is_a_validation_error(client):
+    response = client.post("/api/ui/call", json={"name": "settings_set", "arguments": {
+        "values": {"mail.interval_min": "1e9999"},
+    }})
+    assert response.status_code == 400
+    assert client.svc.setting("mail.interval_min") == "10"

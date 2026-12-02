@@ -1,5 +1,6 @@
 """Turning a module off never waits forever behind an agent call that hangs inside it."""
 import asyncio
+from contextlib import asynccontextmanager
 
 import pytest
 from fastapi import FastAPI
@@ -58,4 +59,22 @@ async def test_a_call_while_stopping_is_refused(tmp_path):
     await module.set_enabled(False)
     with pytest.raises(Exception) as error:
         await module.request("POST", "/api/agent/call", json={})
+    assert getattr(error.value, "status_code", None) == 409
+
+@pytest.mark.asyncio
+async def test_off_clears_the_module_when_native_shutdown_raises(tmp_path):
+    @asynccontextmanager
+    async def lifespan(app):
+        yield
+        raise RuntimeError("native shutdown failed")
+
+    module = Module({"id": "shipments"}, tmp_path, lambda *_: FastAPI(lifespan=lifespan))
+    await module.set_enabled(True)
+    with pytest.raises(RuntimeError, match="native shutdown failed"):
+        await module.set_enabled(False)
+    assert module.status()["enabled"] is False
+    assert "native shutdown failed" in module.status()["error"]
+    assert module.app is module.stack is None
+    with pytest.raises(Exception) as error:
+        await module.request("GET", "/api/health")
     assert getattr(error.value, "status_code", None) == 409

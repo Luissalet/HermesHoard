@@ -79,9 +79,12 @@ class Module:
                         if late:
                             await asyncio.gather(*late, return_exceptions=True)
                     await self.stack.aclose()
+                except Exception as exc:
+                    self.error = f"{type(exc).__name__}: {exc}"
+                    raise
                 finally:
+                    self.app = self.stack = None
                     self.stopping = False
-                self.app = self.stack = None
             return self.status()
 
     async def request(self, method, path, **kwargs):

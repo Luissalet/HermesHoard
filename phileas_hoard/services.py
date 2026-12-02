@@ -191,6 +191,7 @@ class Services:
         return {key: self.setting(key) for key in UI_SETTINGS}
 
     def set_settings(self, values: dict[str, Any]) -> dict[str, str]:
+        validated: dict[str, str] = {}
         for key, value in values.items():
             if key not in UI_SETTINGS:
                 raise PhileasError("invalid", f"Unknown setting {key}.", f"Known: {', '.join(UI_SETTINGS)}.")
@@ -201,7 +202,7 @@ class Services:
             if key in NUMERIC and value:
                 try:
                     number = int(float(value))
-                except ValueError as exc:
+                except (ValueError, OverflowError) as exc:
                     raise PhileasError("invalid", f"{key} must be a number.") from exc
                 lo, hi = NUMERIC[key]
                 if not lo <= number <= hi:
@@ -227,7 +228,10 @@ class Services:
                         date.fromisoformat(chunk.strip())
                     except ValueError as exc:
                         raise PhileasError("invalid", f"Holiday {chunk.strip()!r} is not YYYY-MM-DD.") from exc
-            self.db.set_setting(key, value)
+            validated[key] = value
+        with self.db.transaction():
+            for key, value in validated.items():
+                self.db.set_setting(key, value)
         if any(k in values for k in ("mail.source", "travel.enabled")) and hasattr(self.mail, "forget_interest"):
             self.mail.forget_interest()
             if not self.config.offline and self.config.scheduler:
