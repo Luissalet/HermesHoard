@@ -8,7 +8,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from hermes_hoard.runtime import create_runtime
-from hermes_hoard.native import SPECS, install_copilot
+from hermes_hoard.native import SPECS
+from phileas_hoard.hoard_link import copilot as phileas_copilot
+from tantalus_hoard.hoard_link import copilot as tantalus_copilot
 
 PORT = 5221
 IDENTITIES = {'products': 'tantalus', 'shipments': 'phileas'}
@@ -43,7 +45,8 @@ def synthetic(tmp_path, monkeypatch):
             assert state["app"] == "funes", "Configure the shared Funes identity before building audio"
             path = Path(state["token_file"]).parent
         native_paths[key] = path
-        install_copilot(native, IDENTITIES[key], str(path), app_name=key, faustus_urls=["http://fixture.invalid"], token="", inject=False)
+        copilot = phileas_copilot if key == "shipments" else tantalus_copilot
+        copilot.install_copilot(native, IDENTITIES[key], str(path), app_name=key, faustus_urls=["http://fixture.invalid"], token="", inject=False)
         return native
     app = create_runtime(name="hermes", product="hermes", root=root, data_dir=tmp_path / "data",
                          specs=SPECS, factory=factory, port=PORT)
@@ -98,3 +101,38 @@ def test_off_queries_cannot_open_native_history_or_start_an_engine(synthetic):
     assert not paths and not requests
     assert files() == before and all(module.app is None for module in app.state.modules.values())
     assert not list(app.state.data_dir.rglob("*.db"))
+
+
+def test_copilot_info_does_not_discover_until_explicit_recheck(synthetic, monkeypatch):
+    from phileas_hoard.hoard_link import where as phileas_where
+    from tantalus_hoard.hoard_link import where as tantalus_where
+
+    _, client, _, requests = synthetic
+    discoveries = []
+
+    def discover(urls, *_args, **_kwargs):
+        discoveries.append(urls)
+        return ["http://fixture.invalid"]
+
+    for where in (phileas_where, tantalus_where):
+        monkeypatch.setattr(where, "faustus_urls", discover)
+    assert client.put("/api/modules/shipments", json={"enabled": True}).status_code == 200
+    referer = {"Referer": f"http://127.0.0.1:{PORT}/shipments/"}
+    for path, headers, identity in (
+        ("/api/copilot/info", {}, "hermes"),
+        ("/api/copilot/info", referer, "phileas"),
+        ("/shipments/api/copilot/info", {}, "phileas"),
+    ):
+        response = client.get(path, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["app_id"] == identity
+        assert response.json()["settings_url"] is None
+        assert response.json()["destination"] == "unknown"
+    assert not discoveries and not requests
+
+    refreshed = client.get("/api/copilot/info?recheck=1", headers=referer)
+    assert refreshed.status_code == 200
+    assert refreshed.json()["settings_url"] == "http://fixture.invalid/studio/settings"
+    assert refreshed.json()["destination"] == "remote"
+    assert client.get("/shipments/api/copilot/info").json() == refreshed.json()
+    assert len(discoveries) == len(requests) == 1
