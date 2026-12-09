@@ -12,6 +12,7 @@ import { dayLabel, money, num } from "../format.js";
 import PersonNameEditor from "../components/PersonNameEditor.jsx";
 import TripSplit from "../components/TripSplit.jsx";
 import TripMerge from "../components/TripMerge.jsx";
+import FamilyRelated from "../components/FamilyRelated.jsx";
 
 const ICS_ICON = "M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M12 13v5M9.5 15.5L12 18l2.5-2.5";
 
@@ -572,6 +573,7 @@ export default function Viaje({ param, query }) {
           <Section id="sec-notes" title={t("trip_notes")}>
             <NotesBox trip={trip} onSaved={after} />
           </Section>
+          <FamilyRelated key={trip.id} kind="trip" id={trip.id} title={trip.title || ""} lang={lang} />
         </div>
       )}
 

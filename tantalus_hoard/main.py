@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from . import __version__
+from . import __version__, family_related
 from .agenda import make_provider
 from .api import ROUTERS
 from .config import Config
@@ -43,6 +43,9 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     install_guard(app, port_getter=lambda: config.port, allowed_hosts=config.allowed_hosts, allowed_env="TANTALUS_ALLOWED_HOSTS")
     # the family agenda (release days): the hub asks with this app's bearer token
     fam_agenda.install_fastapi(app, make_provider(lambda: getattr(app.state, "services", None), lambda: f"http://127.0.0.1:{config.port or 5197}"))
+
+    # what other apps know about a record, and family links: asked from the stored record, personal sphere only
+    family_related.install(app)
 
     install_error_handlers(app)
 
