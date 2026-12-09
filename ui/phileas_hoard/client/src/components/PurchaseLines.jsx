@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FamilyLinks } from "../../../../shared/Family.jsx";
-import { Busy, Section } from "./ui.jsx";
+import { Busy, CopyButton, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
 import ReceiptHandoff from "./ReceiptHandoff.jsx";
 import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx";
@@ -8,10 +8,12 @@ import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx
 const copy = {
   es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente",
     quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
-    failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada." },
+    failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada.",
+    link: "Copiar enlace de la recepción", missingReceipt: "No se ha encontrado esa recepción en el envío." },
   en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending",
     quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
-    failed: "Could not record the delivery. Try again.", saved: "Delivery recorded." },
+    failed: "Could not record the delivery. Try again.", saved: "Delivery recorded.",
+    link: "Copy receipt link", missingReceipt: "That receipt could not be found in this shipment." },
 };
 
 async function load(shipment) {
@@ -20,7 +22,7 @@ async function load(shipment) {
   return response.json();
 }
 
-export default function PurchaseLines({ shipment, lang, focus }) {
+export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
   const t = copy[lang] || copy.es;
   const [data, setData] = useState(null);
   const [values, setValues] = useState({});
@@ -29,6 +31,7 @@ export default function PurchaseLines({ shipment, lang, focus }) {
   const [saved, setSaved] = useState(false);
   const attempt = useRef(null);
   const section = useRef(null);
+  const activeReceipt = useRef(null);
   const number = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
 
   useEffect(() => {
@@ -47,12 +50,17 @@ export default function PurchaseLines({ shipment, lang, focus }) {
   }, [shipment]);
   const order = data?.order;
   const orderKey = order?.key;
+  const loaded = data !== null;
+  const receiptFound = !!receiptId && !!order?.receipts.some((receipt) => receipt.id === receiptId);
   useEffect(() => {
-    if (focus && orderKey && section.current) {
-      section.current.focus({ preventScroll: true });
-      section.current.scrollIntoView({ block: "start" });
-    }
-  }, [focus, orderKey]);
+    if ((!focus && !receiptId) || !loaded) return;
+    const target = activeReceipt.current || section.current;
+    const frame = requestAnimationFrame(() => {
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focus, orderKey, receiptId, receiptFound, loaded]);
   if (!data) return null;
   const reload = async () => setData(await load(shipment));
 
@@ -89,6 +97,7 @@ export default function PurchaseLines({ shipment, lang, focus }) {
   return <div ref={section} tabIndex={-1} aria-labelledby="purchase-lines">
     <Section id="purchase-lines" title={t.title}>
     <div className="panel space-y-3">
+      {receiptId && !receiptFound && <p className="help" role="status">{t.missingReceipt}</p>}
       {order && order.origin.uri !== "hoard://hermes/shipment/" + encodeURIComponent(shipment) &&
         <p className="help">{t.origin} <FamilyLinks className="break-all" lang={lang}>{order.origin.uri}</FamilyLinks></p>}
       <PurchaseLineForm shipment={shipment} currency={order?.currency || data.currency} hasOrder={!!order} lang={lang} reload={reload} />
@@ -115,8 +124,14 @@ export default function PurchaseLines({ shipment, lang, focus }) {
       {order.receipts.length > 0 && <div>
         <h3>{t.receipts}</h3>
         <ul className="space-y-2 m-0 list-none p-0">
-          {order.receipts.map((receipt) => <li key={receipt.id} id={"receipt:" + receipt.id} className="help">
-            <time dateTime={receipt.received_at}>{clock(Date.parse(receipt.received_at) / 1000, lang)}</time>{" · "}
+          {order.receipts.map((receipt) => <li key={receipt.id} id={"receipt:" + receipt.id} className="help scroll-mt-24"
+            ref={receipt.id === receiptId ? activeReceipt : undefined} tabIndex={-1}
+            aria-current={receipt.id === receiptId ? "location" : undefined}
+            data-hoard-arrived={receipt.id === receiptId ? "" : undefined}>
+            <a className="btn-link" href={receipt.url}>
+              <time dateTime={receipt.received_at}>{clock(Date.parse(receipt.received_at) / 1000, lang)}</time>
+            </a>{" "}
+            <CopyButton text={new URL(receipt.url, window.location.origin).href} label={t.link} />{" · "}
             {receipt.lines.map((line) => (line.title || line.line_id) + " · " + number.format(line.quantity) + " " + line.unit).join(", ")}
             <ReceiptHandoff shipment={shipment} receipt={receipt} currency={order.currency} lang={lang}
               onSaved={reload} />

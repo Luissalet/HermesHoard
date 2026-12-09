@@ -3,6 +3,7 @@
 import json
 from datetime import datetime, timezone
 from decimal import Decimal
+from urllib.parse import quote
 
 from fastapi import HTTPException
 from pydantic import BaseModel, FiniteFloat, Field
@@ -11,7 +12,7 @@ from phileas_hoard.model import RETURNED
 
 from . import family_delivery as family
 from .expenses import lookup
-from .purchases import services
+from .purchases import services, shipment_address
 
 
 class Increment(BaseModel):
@@ -86,6 +87,10 @@ def track(modules, args):
     return family.once(store.db, "track_purchase_lines", args, write)
 
 
+def receipt_url(shipment, receipt):
+    return shipment_address(shipment)["url"] + "&panel=purchase-lines&receipt=" + quote(receipt, safe="")
+
+
 def view(row):
     order = (row.get("extra") or {}).get("purchase_order")
     if not order:
@@ -100,7 +105,8 @@ def view(row):
         received = totals.get(line["line_id"], Decimal(0))
         pending = max(Decimal(0), Decimal(str(line["quantity"])) - received)
         lines.append({**line, "received": float(received), "pending": float(pending)})
-    return {**order, "lines": lines}
+    receipts = [{**receipt, "url": receipt_url(row["id"], receipt["id"])} for receipt in order["receipts"]]
+    return {**order, "lines": lines, "receipts": receipts}
 
 
 def pending_orders(store):
@@ -112,7 +118,7 @@ def pending_orders(store):
     )
     pending = []
     for row in rows:
-        order = view({"extra": json.loads(row["extra"])})
+        order = view({"id": row["id"], "extra": json.loads(row["extra"])})
         lines = [line for line in order["lines"] if line["pending"] > 0]
         if lines:
             pending.append((row["id"], row["label"] or row["order_ref"], lines))
@@ -136,7 +142,8 @@ def receive(modules, args):
         receipt = {"id": args.request_id, "received_at": datetime.now(timezone.utc).isoformat(), "lines": lines}
         order["receipts"].append(receipt)
         row = store.update_shipment(row["id"], extra=extra)
-        return family.done(args.request_id, family.reference(row, "receipt:" + args.request_id), receipt=receipt)
+        return family.done(args.request_id, family.reference(row, "receipt:" + args.request_id),
+                           receipt={**receipt, "url": receipt_url(row["id"], args.request_id)})
 
     return family.once(store.db, "shipment_receive_lines", args, write)
 
