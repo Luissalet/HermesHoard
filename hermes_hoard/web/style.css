@@ -63,3 +63,6 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 }
 #hermes-search-status:not(:empty) { margin-top: 8px; }
 #hermes-search-results:not(:empty) { margin-top: 8px; max-width: 46rem; }
+#hermes-search-filters:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#hermes-search-filters button { min-height: 36px; padding: 5px 10px; }
+#hermes-search-filters button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }

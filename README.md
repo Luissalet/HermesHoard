@@ -27,7 +27,7 @@ The native interfaces are under `/products/` and `/shipments/`. Both offer Spani
 
 **Today in Hermes** brings together parcels needing action or due today, upcoming trips and current product alerts. Each item opens its detail page.
 
-**Search Hermes** finds shipments, trips, segments, watchers and products by text, reference or tracking number. Open a result and use **Back to search** to resume the same lookup.
+**Search Hermes** finds shipments, trips, segments, watchers and products by text, reference or tracking number. Filter by type and see details such as the retailer, date or price in each row. **Back to search** restores the query and filter.
 
 **Products: watching shops**
 - Watchers on product pages and shop searches for restock, price changes and thresholds, pre-orders and releases, new products; a confidence score, revalidation, and an anti-scalper policy decide what is worth an alert.
