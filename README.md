@@ -69,7 +69,7 @@ Use **Add to Agenda** on a dated preparation to link its reminder. Date and stat
 
 A dated preparation alert in **Today** names and opens the first task still due in that trip.
 
-Open **See all preparations** from Today to filter pending tasks across trips. You can open a task in its trip or complete it from the list.
+Open **See all preparations** from Today to filter pending tasks across trips. You can open a task in its trip or complete it from the list. **Back to preparations** restores the filter and returns to the task if it is still pending.
 
 Use **Send dated pending tasks to Agenda** to publish them together from a trip. The preparation panel shows how many are confirmed, still processing or failed.
 
