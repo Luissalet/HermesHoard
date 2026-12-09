@@ -2263,7 +2263,7 @@
   },
   {
     "name": "stock_notices_scan",
-    "description": "Read the shops' stock mail now (read-only) and turn fresh matches into alerts. Leer avisos de stock del correo ahora.\nRestock / on sale -> RESTOCK or SALE_OPEN, reservations -> PREORDER_OPEN, price drop -> PRICE_DROP, sold out -> ends the live alerts with the usual follow-up. Mails older than mail.notices.max_age_hours are recorded without an alert.",
+    "description": "Read stock mail and alert on fresh matches. Leer avisos de stock del correo.\nRestock / on sale -> RESTOCK or SALE_OPEN, reservations -> PREORDER_OPEN, price drop -> PRICE_DROP, sold out -> ends the live alerts with the usual follow-up. Mails older than mail.notices.max_age_hours are recorded without an alert.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -2295,7 +2295,7 @@
   },
   {
     "name": "stock_notice_set",
-    "description": "Correct a stock notice: assign it to a target (raises its alert when the mail is fresh) or ignore it. Asignar o ignorar un aviso.",
+    "description": "Assign a stock notice (alerts if fresh) or ignore it. Asignar o ignorar un aviso.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -2718,7 +2718,7 @@
   },
   {
     "name": "cart_jobs",
-    "description": "Products the browser adds to the basket the moment they can be bought, and whether it is watching. Cesta automática.\nPer job: shop, page, reload interval, last heartbeat of the browser extension, last state read and the stage reached (added, pay, password, delivery, lost). Also the extension's key. Sinónimos: cesta automática, añadir al carrito solo, compra asistida.",
+    "description": "List products queued for automatic baskets and browser status. Cesta automática.\nPer job: shop, page, reload interval, last heartbeat of the browser extension, last state read and the stage reached (added, pay, password, delivery, lost). Also the extension's key. Sinónimos: cesta automática, añadir al carrito solo, compra asistida.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -2735,7 +2735,7 @@
   },
   {
     "name": "cart_job_add",
-    "description": "Add a product page, or a list of yours at the shop, for the browser to put in the basket on restock. Añadir a la cesta al reponer.\nThe browser extension keeps the page open, adds one unit when the buy button comes alive and walks the checkout up to the page with the pay button; each stage raises an alert on every channel. It never pays. Adding a page that is already there re-arms it.",
+    "description": "Queue a shop page or list to add to the basket on restock. Añadir a la cesta al reponer.\nThe browser extension keeps the page open, adds one unit when the buy button comes alive and walks the checkout up to the page with the pay button; each stage raises an alert on every channel. It never pays. Adding a page that is already there re-arms it.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -2999,7 +2999,7 @@
   },
   {
     "name": "x_login",
-    "description": "Open a window of Hermes's browser on X's login page so the person logs in once (on a Spark: on its remote desktop). Conectar X.\nReturns when the window is closed and reads the X sources once to confirm the session. The password is typed by the person in the window and never stored by Hermes. Sinónimos: iniciar sesión en X, conectar Twitter.",
+    "description": "Open Hermes's browser for X sign-in. Conectar X.\nReturns when the window is closed and reads the X sources once to confirm the session. The password is typed by the person in the window and never stored by Hermes. Sinónimos: iniciar sesión en X, conectar Twitter.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
