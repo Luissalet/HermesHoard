@@ -5,6 +5,7 @@ Hermes reúne la vigilancia de productos, el seguimiento de envíos y la planifi
 `hermes_today` y `GET /api/today` devuelven un resumen de envíos, viajes y avisos vigentes con direcciones exactas. Cada sección devuelve su propio estado. La portada consulta cada bloque por separado y consultar el resumen no activa módulos.
 
 `hermes_search` y `GET /api/search` buscan fichas locales de los módulos activos por texto o identificadores. Aceptan el filtro opcional `kind` y devuelven vistas previas, el total de coincidencias por tipo y el estado de cada módulo.
+La consulta puede ser una dirección exacta de Hermes para abrir directamente una ficha.
 
 `hermes_saved_searches` lista las búsquedas que se han guardado. `hermes_saved_search_set` guarda una consulta con su tipo opcional o la quita con `remove=true`. Los accesos se conservan entre sesiones.
 
