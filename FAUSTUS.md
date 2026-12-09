@@ -41,6 +41,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 La ficha de la recepción toma el resultado del campo `details` confirmado por el destino. Inventario ofrece `applied` y Ledger devuelve `matched_minor` y `remaining_minor` en la unidad menor de la moneda.
 
+**Rellenar cantidades pendientes** prepara los campos de una recepción en la ficha. Las cantidades llegan a `shipment_receive_lines` al registrar la entrega.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje

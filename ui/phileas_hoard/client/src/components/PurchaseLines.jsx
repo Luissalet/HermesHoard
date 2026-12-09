@@ -4,14 +4,17 @@ import { Busy, CopyButton, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
 import ReceiptHandoff from "./ReceiptHandoff.jsx";
 import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx";
+import { fillMissingQuantities } from "./receipt-draft.js";
 
 const copy = {
   es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente",
     quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
+    fill: "Rellenar cantidades pendientes",
     failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada.",
     link: "Copiar enlace de la recepción", missingReceipt: "No se ha encontrado esa recepción en el envío." },
   en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending",
     quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
+    fill: "Fill outstanding quantities",
     failed: "Could not record the delivery. Try again.", saved: "Delivery recorded.",
     link: "Copy receipt link", missingReceipt: "That receipt could not be found in this shipment." },
 };
@@ -66,6 +69,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
 
   const lines = (order?.lines || []).map((line) => ({ line_id: line.line_id, quantity: Number(values[line.line_id]) || 0 }))
     .filter((line) => line.quantity > 0);
+  const canFill = order?.lines.some((line) => line.pending > 0 && !values[line.line_id]);
 
   async function record(event) {
     event.preventDefault();
@@ -104,6 +108,8 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
       {order && <ProjectForm shipment={shipment} order={order} lang={lang} reload={reload} />}
       {order && <>
       <form className="space-y-3" onSubmit={record}>
+        {canFill && <button type="button" className="btn btn-sm min-h-11" disabled={busy}
+          onClick={() => setValues((draft) => fillMissingQuantities(order.lines, draft))}>{t.fill}</button>}
         {order.lines.map((line) => <div key={line.line_id} id={"line:" + line.line_id} className="space-y-1">
           <strong className="break-words">{line.title || line.line_id}</strong>{" "}
           {!line.title && <FamilyLinks className="help break-all" lang={lang}>{line.item.uri}</FamilyLinks>}
