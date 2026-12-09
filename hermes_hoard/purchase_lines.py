@@ -91,10 +91,7 @@ def receipt_url(shipment, receipt):
     return shipment_address(shipment)["url"] + "&panel=purchase-lines&receipt=" + quote(receipt, safe="")
 
 
-def view(row):
-    order = (row.get("extra") or {}).get("purchase_order")
-    if not order:
-        return None
+def quantities(order):
     totals = {}
     for receipt in order["receipts"]:
         for line in receipt["lines"]:
@@ -105,8 +102,15 @@ def view(row):
         received = totals.get(line["line_id"], Decimal(0))
         pending = max(Decimal(0), Decimal(str(line["quantity"])) - received)
         lines.append({**line, "received": float(received), "pending": float(pending)})
+    return lines
+
+
+def view(row):
+    order = (row.get("extra") or {}).get("purchase_order")
+    if not order:
+        return None
     receipts = [{**receipt, "url": receipt_url(row["id"], receipt["id"])} for receipt in order["receipts"]]
-    return {**order, "lines": lines, "receipts": receipts}
+    return {**order, "lines": quantities(order), "receipts": receipts}
 
 
 def pending_orders(store):
@@ -118,8 +122,8 @@ def pending_orders(store):
     )
     pending = []
     for row in rows:
-        order = view({"id": row["id"], "extra": json.loads(row["extra"])})
-        lines = [line for line in order["lines"] if line["pending"] > 0]
+        order = json.loads(row["extra"])["purchase_order"]
+        lines = [line for line in quantities(order) if line["pending"] > 0]
         if lines:
             pending.append((row["id"], row["label"] or row["order_ref"], lines))
     return pending

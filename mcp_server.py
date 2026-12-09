@@ -32,6 +32,7 @@ def catalog():
     from hermes_hoard.search import TOOL as search_tool
     from hermes_hoard.shipment_transfers import TOOLS as shipment_transfer_tools
     from hermes_hoard.today import TOOL as today_tool
+    from hermes_hoard.today import PENDING_TOOL as pending_receipts_tool
     from hermes_hoard.trip_budget import TOOL as budget_tool
     from hermes_hoard.trip_sources import TOOLS as trip_source_tools
     from importlib import import_module
@@ -43,6 +44,7 @@ def catalog():
         purchase_tool,
         expense_tool,
         today_tool,
+        pending_receipts_tool,
         search_tool,
         pickup_deadline_tool,
         itinerary_tool,

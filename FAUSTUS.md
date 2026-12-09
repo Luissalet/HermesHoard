@@ -37,6 +37,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_purchase_lines` devuelve una dirección web relativa `url` por recepción que abre y enfoca esa entrega en la ficha.
 
+`hermes_pending_receipts` pagina los pedidos con algo por recibir. Devuelve cada línea pendiente con su cantidad y unidad, más el enlace a las líneas del envío.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje

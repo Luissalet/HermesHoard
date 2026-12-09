@@ -6,6 +6,8 @@ const labels = {
     title: "Hoy en Hermes", shipments: "Envíos", travel: "Viajes", products: "Productos",
     loading: "Cargando…", off: "Módulo desactivado", empty: "Nada pendiente.", error: "No se ha podido cargar este apartado.",
     retry: "Reintentar", more: "Ver todo", shipment: "Envío", trip: "Viaje", segment: "Tramo", target: "Producto", watcher: "Vigilante",
+    receiptList: "Recepciones pendientes", allReceipts: "Ver todas las recepciones pendientes", back: "Volver a Hoy",
+    previous: "Anterior", next: "Siguiente", range: (first, last, count) => first + "–" + last + " de " + count,
     arrival: "Entrega prevista hoy", pickup: "Recoger paquete", customs_payment: "Pagar aduanas", customs_documents: "Presentar documentos",
     address: "Corregir dirección", failed_attempt: "Entrega fallida", exception: "Incidencia", checkin: "Facturación",
     RESTOCK: "Reposición", PREORDER_OPEN: "Preventa", SALE_OPEN: "Venta abierta", PRICE_DROP: "Bajada de precio", alert: "Aviso",
@@ -19,6 +21,8 @@ const labels = {
     title: "Today in Hermes", shipments: "Shipments", travel: "Trips", products: "Products",
     loading: "Loading…", off: "Module is off", empty: "Nothing pending.", error: "This section could not be loaded.",
     retry: "Retry", more: "View all", shipment: "Shipment", trip: "Trip", segment: "Segment", target: "Product", watcher: "Watcher",
+    receiptList: "Pending receipts", allReceipts: "See all pending receipts", back: "Back to Today",
+    previous: "Previous", next: "Next", range: (first, last, count) => first + "–" + last + " of " + count,
     arrival: "Expected today", pickup: "Collect parcel", customs_payment: "Pay customs", customs_documents: "Provide documents",
     address: "Correct address", failed_attempt: "Delivery attempt failed", exception: "Delivery issue", checkin: "Check-in",
     RESTOCK: "Restock", PREORDER_OPEN: "Pre-order", SALE_OPEN: "On sale", PRICE_DROP: "Price drop", alert: "Alert",
@@ -51,6 +55,7 @@ function section(key) {
   const title = node("h3", text[key], { id: "today-" + key });
   area.setAttribute("aria-labelledby", title.id);
   const body = node("div");
+  const receipts = key === "shipments" && node("a", text.allReceipts, { href: "#pending-receipts", className: "today-more" });
   const status = (message) => {
     const p = node("p", message);
     p.setAttribute("role", "status");
@@ -67,7 +72,11 @@ function section(key) {
       if (ticket !== current) return;
       if (result.state === "error") throw new Error();
       if (result.state === "off") return status(text.off);
-      if (!result.items.length) return status(text.empty);
+      if (!result.items.length) {
+        status(text.empty);
+        if (receipts) body.append(receipts);
+        return;
+      }
       const list = node("ul", "", { className: "today-list" });
       for (const record of result.items) {
         const row = node("li");
@@ -77,6 +86,7 @@ function section(key) {
         list.append(row);
       }
       body.replaceChildren(list, node("a", text.more, { href: destinations[key], className: "today-more" }));
+      if (receipts) body.append(node("br"), receipts);
     } catch {
       if (ticket !== current) return;
       status(text.error);
@@ -87,8 +97,83 @@ function section(key) {
   }
   return load;
 }
+
+const pendingPanel = document.getElementById("pending-receipts");
+const pendingTitle = document.getElementById("pending-receipts-title");
+const pendingItems = document.getElementById("pending-receipts-items");
+document.getElementById("pending-receipts-back").textContent = text.back;
+pendingTitle.textContent = text.receiptList;
+const pageSize = 12;
+
+function pageAddress(page) {
+  return "#pending-receipts" + (page > 1 ? "?page=" + page : "");
+}
+
+let receiptVersion = 0;
+async function loadReceipts(focus = false) {
+  const version = ++receiptVersion;
+  const [hash, query] = location.hash.split("?");
+  pendingPanel.hidden = hash !== "#pending-receipts";
+  if (pendingPanel.hidden) return;
+  if (focus) {
+    pendingTitle.focus({ preventScroll: true });
+    pendingPanel.scrollIntoView();
+  }
+  const page = Math.max(1, parseInt(new URLSearchParams(query).get("page"), 10) || 1);
+  const status = node("p", text.loading);
+  status.setAttribute("role", "status");
+  pendingItems.replaceChildren(status);
+  try {
+    const result = await request("/api/pending-receipts?" + new URLSearchParams({ offset: (page - 1) * pageSize, limit: pageSize }));
+    if (version !== receiptVersion) return;
+    if (result.state === "error") throw new Error();
+    if (result.state === "off") {
+      status.textContent = text.off;
+      return;
+    }
+    if (!result.items.length) {
+      if (page > 1 && result.count) location.replace(pageAddress(Math.ceil(result.count / pageSize)));
+      else status.textContent = text.empty;
+      return;
+    }
+    const list = node("ul", "", { className: "today-list" });
+    for (const record of result.items) {
+      const row = node("li");
+      const link = node("a", "", { href: record.url });
+      link.append(node("strong", record.title || text.shipment));
+      for (const line of record.lines) {
+        link.append(node("span", line.title + " · " + quantityFormat.format(line.quantity) + " " + line.unit));
+      }
+      row.append(link);
+      list.append(row);
+    }
+    pendingItems.replaceChildren(list);
+    if (result.count > result.limit) {
+      const pager = node("div", "", { className: "receipt-pager" });
+      if (page > 1) pager.append(node("a", text.previous, { href: pageAddress(page - 1), className: "today-more" }));
+      pager.append(node("span", text.range(result.offset + 1, result.offset + result.items.length, result.count)));
+      if (result.offset + result.items.length < result.count) {
+        pager.append(node("a", text.next, { href: pageAddress(page + 1), className: "today-more" }));
+      }
+      pendingItems.append(pager);
+    }
+  } catch {
+    if (version !== receiptVersion) return;
+    status.textContent = text.error;
+    const retry = node("button", text.retry, { type: "button", className: "secondary" });
+    retry.onclick = () => loadReceipts();
+    pendingItems.append(retry);
+  }
+}
+
 const reload = Object.keys(destinations).map(section);
-const refresh = () => { reload.forEach((load) => void load()); };
+const refresh = () => { reload.forEach((load) => void load()); void loadReceipts(); };
 document.addEventListener("hermes-modules-changed", refresh);
 window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
+window.addEventListener("hashchange", () => void loadReceipts(true));
 refresh();
+if (location.hash.startsWith("#pending-receipts")) {
+  window.addEventListener("load", () => {
+    requestAnimationFrame(() => { if (!pendingPanel.hidden) pendingPanel.scrollIntoView(); });
+  }, { once: true });
+}

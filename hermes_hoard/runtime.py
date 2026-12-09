@@ -290,7 +290,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         return {"service": product + "-hoard", "tools": controls
                 + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL, trip_budget.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS + trip_sources.TOOLS
-                + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS + [destination_search.TOOL]
+                + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS
+                + [destination_search.TOOL, today.PENDING_TOOL]
                 + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog],
                 "instructions": "Independent modules, all OFF on first use. Never enable a collector merely to discover its tools. Existing tool names and schemas are preserved."}
 
@@ -305,6 +306,11 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             return await toggle_module(args.get("module"), Toggle(enabled=args.get("enabled")))
         if tool == today.TOOL["name"]:
             return await today.all_sections(modules)
+        if tool == today.PENDING_TOOL["name"]:
+            try:
+                return await today.receipt_page(modules, today.ReceiptPage.model_validate(args))
+            except ValidationError as exc:
+                raise HTTPException(422, detail="invalid_receipt_page") from exc
         if tool in purchase_lines.OPERATIONS:
             try:
                 return purchase_lines.call(modules, tool, args)
