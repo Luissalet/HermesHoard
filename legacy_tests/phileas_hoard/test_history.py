@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 import mails as M
-from conftest import tool
+from .conftest import tool
 from mails import D, T0, msg
 from phileas_hoard.mail import parse
 

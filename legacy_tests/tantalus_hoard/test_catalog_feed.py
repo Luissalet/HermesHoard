@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import json
 
-from conftest import T0, tool
+from .conftest import T0, tool
 
 from tantalus_hoard.extract import adapter_for, catalog, extract
 from tantalus_hoard.model import FetchResult

@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 
 import mails as M
-from conftest import NoBrowser, make_config
+from .conftest import NoBrowser, make_config
 from phileas_hoard.carriers import Carriers, correos, dhl, track17, ups
 
 FIX = Path(__file__).parent / "fixtures"
@@ -87,7 +87,7 @@ def test_plans(tmp_path):
 
 
 def test_refresh_applies_carrier_events(svc, clock):
-    from conftest import build, FakeMail
+    from .conftest import build, FakeMail
     data = load("correos_delivered.json")
     transport = httpx.MockTransport(lambda req: httpx.Response(200, json=data))
     s2 = build(svc.config, clock, FakeMail(), transport=transport)
@@ -105,7 +105,7 @@ def test_refresh_applies_carrier_events(svc, clock):
 
 
 def test_ups_web_through_the_browser_rung(tmp_path, clock):
-    from conftest import build, FakeMail
+    from .conftest import build, FakeMail
 
     class FakeBrowser(NoBrowser):
         channel = "msedge"

@@ -7,7 +7,7 @@ import json
 import pytest
 
 import travel_mails as tm
-from conftest import FakeHub, build, tool
+from .conftest import FakeHub, build, tool
 from phileas_hoard.services import GATE_VERSION
 from phileas_hoard.travel.analyze import analyze_travel
 

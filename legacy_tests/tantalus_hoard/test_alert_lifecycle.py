@@ -4,10 +4,10 @@ is covered in test_radar.py and the shops' own mail in test_stock_notices.py."""
 
 from __future__ import annotations
 
-from conftest import T0, tool
+from .conftest import T0, tool
 
-from test_engine import URL, ScriptedFetcher, make_watcher, page
-from test_open_window import FOOT, HEAD, MEW, MEWTWO, OUT, ROW, ULTRA, FakeModel, make, model_reading, page_text
+from .test_engine import URL, ScriptedFetcher, make_watcher, page
+from .test_open_window import FOOT, HEAD, MEW, MEWTWO, OUT, ROW, ULTRA, FakeModel, make, model_reading, page_text
 
 
 def swap_clock(svc, value):

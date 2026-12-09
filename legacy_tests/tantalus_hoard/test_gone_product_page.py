@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import T0, tool
+from .conftest import T0, tool
 
 from tantalus_hoard.extract import extract
 from tantalus_hoard.model import FetchResult

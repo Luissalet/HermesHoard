@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from conftest import T0, tool
+from .conftest import T0, tool
 
 from tantalus_hoard.config import Config
 from tantalus_hoard.db import Database

@@ -3,7 +3,7 @@ and an offer another watcher already alerted is not alerted twice."""
 
 from __future__ import annotations
 
-from test_radar import events, radar_svc, read  # noqa: F401 - radar_svc is the fixture
+from .test_radar import events, radar_svc, read  # noqa: F401 - radar_svc is the fixture
 from tantalus_hoard.radar import stocktcg as st
 from tantalus_hoard.radar.core import shelf_price
 

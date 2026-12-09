@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from conftest import FakeHub, build
+from .conftest import FakeHub, build
 from phileas_hoard.hoard_link.ics import fold_line, ics_escape
 from phileas_hoard.travel import airports
 

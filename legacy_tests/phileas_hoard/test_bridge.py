@@ -25,9 +25,14 @@ def free_port() -> int:
 @pytest.fixture
 def server(tmp_path):
     port = free_port()
-    env = {**os.environ, "PHILEAS_DATA_DIR": str(tmp_path / "data"), "PHILEAS_PORT": str(port), "PORT_STRICT": "1", "PYTHONUNBUFFERED": "1",
-           "PHILEAS_SCHEDULER": "0", "PHILEAS_OFFLINE": "1"}
-    proc = subprocess.Popen([sys.executable, "-m", "phileas_hoard"], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    data = tmp_path / "data"
+    env = {**os.environ, "HERMES_DATA_DIR": str(data), "HERMES_PORT": str(port),
+           "HOARD_HUB_URL": "http://localhost:1", "HOARD_HUB_AUTOSTART": "0",
+           "PHILEAS_SCHEDULER": "0", "PHILEAS_OFFLINE": "1",
+           "TANTALUS_SCHEDULER": "0", "TANTALUS_OFFLINE": "1"}
+    run = "from hermes_hoard.app import create_app; import uvicorn; uvicorn.run(create_app(), port={port})"
+    proc = subprocess.Popen([sys.executable, "-c", run.format(port=port)], cwd=ROOT, env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
     try:
         for _ in range(100):
@@ -35,10 +40,13 @@ def server(tmp_path):
                 if httpx.get(f"{url}/api/health", timeout=1, trust_env=False).status_code == 200:
                     break
             except httpx.HTTPError:
-                time.sleep(0.2)
+                pass
+            time.sleep(0.2)
         else:
             pytest.fail("server did not start")
-        yield url, tmp_path / "data", env
+        enabled = httpx.put(url + "/api/modules/shipments", json={"enabled": True}, timeout=20, trust_env=False)
+        assert enabled.status_code == 200
+        yield url, data, env
     finally:
         proc.terminate()
         try:
@@ -55,13 +63,13 @@ def rpc(proc, payload):
 
 def test_bridge_roundtrip(server):
     url, data, env = server
-    benv = {**env, "PHILEAS_URL": url, "PHILEAS_TOKEN_FILE": str(data / "mcp-token"), "PHILEAS_BRIDGE_AUTOSTART": "0"}
+    benv = {**env, "HERMES_URL": url, "HERMES_TOKEN_FILE": str(data / "mcp-token")}
     proc = subprocess.Popen([sys.executable, str(ROOT / "mcp_server.py")], cwd=ROOT, env=benv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL)
     try:
         init = rpc(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {},
                                                                                        "clientInfo": {"name": "t", "version": "0"}}})
-        assert init["result"]["serverInfo"]["name"] == "phileas-hoard"
+        assert init["result"]["serverInfo"]["name"] == "hermes-hoard"
         proc.stdin.write((json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n").encode())
         proc.stdin.flush()
         tools = rpc(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]

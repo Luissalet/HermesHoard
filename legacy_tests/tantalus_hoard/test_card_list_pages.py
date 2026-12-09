@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bs4 import BeautifulSoup
-from conftest import T0, tool
+from .conftest import T0, tool
 
 from tantalus_hoard import rules
 from tantalus_hoard.engine import offer_matches

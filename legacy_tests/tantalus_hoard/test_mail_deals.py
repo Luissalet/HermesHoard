@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import T0, tool
+from .conftest import T0, tool
 from tantalus_hoard.errors import TantalusError
 from tantalus_hoard.hoard_link import fam_mail, family, mail_helper
 from tantalus_hoard.hoard_link.fam_mail import FaustusHelper
