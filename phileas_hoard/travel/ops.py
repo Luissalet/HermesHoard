@@ -558,11 +558,16 @@ class Ops:
         trip = self.t.trip(trip_id)
         people = self.t.people(trip_id)
         rows = self.t.expenses(trip_id)
-        if not people and not rows:
-            return {"people": [], "expenses": [], "summary": exp.summary([], [], trip.get("currency") or "EUR"), "currency": trip.get("currency") or "EUR"}
-        people = self.ensure_people(trip_id)
-        return {"people": people, "expenses": [self._expense_row(e, people) for e in rows], "currency": trip.get("currency") or "EUR",
-                "summary": exp.summary(people, rows, trip.get("currency") or "EUR")}
+        if people or rows:
+            people = self.ensure_people(trip_id)
+        currency = trip.get("currency") or "EUR"
+        summary = exp.summary(people, rows, currency)
+        limit = (trip.get("extra") or {}).get("budget_cents")
+        budget = None if limit is None else {
+            "limit": limit / 100, "remaining": (limit - exp.cents(summary["total"])) / 100,
+        }
+        return {"people": people, "expenses": [self._expense_row(e, people) for e in rows],
+                "currency": currency, "summary": summary, "budget": budget}
 
     def expense_from_segment(self, sid: str, payer: str = "") -> dict[str, Any]:
         seg = self.t.segment(sid)

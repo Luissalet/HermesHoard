@@ -27,6 +27,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `trip_itinerary_archive` archiva el itinerario como texto en la biblioteca de documentos. Incluye la dirección del viaje, las fechas y los tramos vigentes. Devuelve la dirección del documento y la conserva en el viaje.
 
+`trip_budget_set` fija o quita el presupuesto de grupo en la moneda del viaje. `trip_expenses` devuelve el importe y el margen frente a los gastos registrados.
+
 ## Direcciones y memoria central
 
 `segment_get` devuelve el tramo, su viaje si lo tiene y su dirección estable. Las fichas de envíos, viajes, vigilantes y productos consultan **Relacionado en la familia**. Las cinco clases de elemento se pueden abrir desde su dirección o copiarla desde su ficha.

@@ -12,6 +12,7 @@ import { dayLabel, money, num } from "../format.js";
 import PersonNameEditor from "../components/PersonNameEditor.jsx";
 import TripSplit from "../components/TripSplit.jsx";
 import TripMerge from "../components/TripMerge.jsx";
+import TripBudget from "../components/TripBudget.jsx";
 import { FamilyLinks, hasFamilyUri } from "../../../../shared/Family.jsx";
 import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
 
@@ -337,6 +338,8 @@ function ExpensesTab({ trip }) {
   return (
     <div className="space-y-5">
       <ErrorBox error={view.error} />
+      <TripBudget key={trip.id} tripId={trip.id} budget={data.budget} total={summary.total}
+        currency={data.currency || cur} lang={lang} onSaved={view.reload} />
       <PeopleBox tripId={trip.id} tripTitle={trip.title} people={people} suggested={detail.data?.suggested_people || []} onChanged={reload} />
 
       <Section id="sec-expenses" title={t("exp_list")} count={data.expenses.length} actions={<button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing({})} disabled={!people.length}><Icon d={ICONS.plus} size={14} />{t("exp_add")}</button>}>
