@@ -66,6 +66,7 @@ Use **Ctrl+K** from either module to go to Search. Arrow keys move between resul
 - The trip list shows how many preparations are pending. Open **Preparations** to add, date, edit or complete tasks. Today shows the next deadline and opens the trip's preparation panel. Tasks follow the trip when trips are merged.
 - **Archive itinerary in Documents** files the current itinerary and links to the document from the trip.
 - Set a group budget in the trip's **Expenses** tab to see recorded spending and the amount remaining or over budget.
+- **Family references** in the trip plan lets you search family memory or paste a family address, then attach and reopen it from the trip.
 - **Copy address** is available for trips and their segments, as well as shipments, watchers and watched products. Opening a family address focuses the item. A segment address takes you to the exact segment.
 - Trips with segments (flights, trains, hotels, transport) imported from booking mail or added by hand, with gate, coach, seat and class notes.
 - Check-in and departure reminders, document-expiry checks, calendar export, and a budget with currency helpers.

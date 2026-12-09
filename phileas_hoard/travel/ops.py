@@ -120,6 +120,7 @@ class Ops:
         people = self.t.people(trip["id"])
         passengers = sorted({p for s in segs for p in s.get("passengers") or []})
         return {"trip": card, "segments": views, "timeline": self.timeline(trip, segs, cfg.lang), "links": links,
+                "family_sources": (trip.get("extra") or {}).get("family_sources", []),
                 "people": people, "suggested_people": [p for p in passengers if fold(p) not in {fold(x["name"]) for x in people}],
                 "expenses": self.expenses_view(trip["id"]), "mails": self._trip_mails(segs), "unassigned_hint": len(self.t.segments(unassigned=True))}
 

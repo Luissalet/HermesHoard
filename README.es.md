@@ -66,6 +66,7 @@ Usa **Ctrl+K** desde cualquiera de los módulos para ir a Buscar. Las flechas re
 - La lista de viajes muestra cuántos preparativos quedan pendientes. En cada viaje, **Preparativos** permite añadir, fechar, editar y completar tareas propias. Hoy muestra el próximo vencimiento y abre el panel del viaje. Los preparativos se conservan al fusionar viajes.
 - **Archivar itinerario en Documentos** guarda el calendario de tramos actual y enlaza al documento desde el viaje.
 - En **Gastos** puedes fijar un presupuesto de grupo y ver cuánto queda o cuánto se ha superado.
+- En **Referencias de la familia** puedes buscar en la memoria o pegar una dirección y dejarla adjunta al plan del viaje.
 - **Copiar dirección** está disponible en las fichas de viaje y en sus tramos, además de en envíos, vigilantes y productos. Al abrir una dirección desde la familia, Hermes enfoca el elemento. La dirección de un tramo lleva al tramo exacto.
 - Viajes con tramos (vuelos, trenes, hoteles, transporte) importados del correo de reservas o añadidos a mano, con notas de puerta, vagón, asiento y clase.
 - Recordatorios de facturación y salida, comprobación de caducidad de documentos, exportación al calendario y presupuesto con ayudas de moneda.
