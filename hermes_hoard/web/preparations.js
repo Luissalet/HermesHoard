@@ -7,24 +7,37 @@ const copy = {
     retry: "Reintentar", label: "Nuevo preparativo", due: "Fecha límite (opcional)", overdue: "fuera de plazo",
     add: "Añadir", remove: "Quitar", save: "Guardar", close: "Cerrar", reuse: "Copiar de otro viaje",
     source: "Viaje de origen", choose: "Elige un viaje", none: "No hay otros viajes con preparativos.",
-    copied: (count) => count ? "Preparativos copiados: " + count : "Los preparativos de este viaje ya estaban copiados." },
+    copied: (count) => count ? "Preparativos copiados: " + count : "Los preparativos de este viaje ya estaban copiados.",
+    agenda: "Añadir a Agenda", agendaUpdate: "Actualizar Agenda", agendaProject: "Proyecto de Atlas",
+    agendaRevision: "Revisión, si no consta en la memoria", agendaSave: "Guardar en Agenda", agendaDate: "Indica una fecha para el preparativo.",
+    agendaPending: "Agenda está procesando el preparativo.", agendaError: "No se ha podido guardar en Agenda. Reinténtalo.",
+    agendaReady: "Preparativo en Agenda", agendaCancelled: "Cancelado desde Agenda" },
   en: { title: "Preparations", pending: "pending", loading: "Loading preparations…",
     empty: "Add what you still need to do before the trip.", failed: "Preparations could not be loaded or saved.",
     retry: "Retry", label: "New preparation", due: "Due date (optional)", overdue: "overdue",
     add: "Add", remove: "Remove", save: "Save", close: "Close", reuse: "Copy from another trip",
     source: "Source trip", choose: "Choose a trip", none: "No other trips have preparations.",
-    copied: (count) => count ? "Preparations copied: " + count : "Preparations from this trip were already copied." },
+    copied: (count) => count ? "Preparations copied: " + count : "Preparations from this trip were already copied.",
+    agenda: "Add to Agenda", agendaUpdate: "Update Agenda", agendaProject: "Atlas project",
+    agendaRevision: "Revision, if unavailable in memory", agendaSave: "Save to Agenda", agendaDate: "Enter a date for the preparation.",
+    agendaPending: "Agenda is processing the preparation.", agendaError: "Could not save to Agenda. Try again.",
+    agendaReady: "Preparation in Agenda", agendaCancelled: "Cancelled from Agenda" },
 };
 
 let renderVersion = 0;
+let familyLinks;
+let linkController;
 async function render() {
   const version = ++renderVersion;
+  linkController?.disconnect();
+  linkController = undefined;
   document.getElementById("trip-preparations")?.remove();
   document.getElementById("trip-preparations-toggle")?.remove();
   const match = /^#\/?viaje\/([^/?]+)(?:\?|$)/.exec(location.hash);
   if (!match) return;
   const trip = decodeURIComponent(match[1]);
-  const words = copy[document.documentElement.lang === "en" ? "en" : "es"];
+  const lang = document.documentElement.lang === "en" ? "en" : "es";
+  const words = copy[lang];
   const opened = new URLSearchParams(location.hash.split("?")[1]).get("panel") === "preparations";
   const button = node("button", words.title, { type: "button", className: "fusion-purchase-link", id: "trip-preparations-toggle" });
   button.setAttribute("aria-expanded", String(opened));
@@ -54,7 +67,18 @@ async function render() {
   const copyButton = node("button", words.reuse, { type: "submit", disabled: true });
   reuseForm.append(sourceLabel, copyButton);
   reuse.append(node("summary", words.reuse), reuseStatus, reuseForm);
-  section.append(title, status, list, form, reuse, retry);
+  const agendaStatus = node("p", "", { hidden: true });
+  agendaStatus.setAttribute("role", "status");
+  const agendaForm = node("form", "", { hidden: true });
+  const projectLabel = node("label", words.agendaProject);
+  const projectUri = node("input", "", { required: true });
+  projectLabel.append(projectUri);
+  const revisionLabel = node("label", words.agendaRevision);
+  const revision = node("input");
+  revisionLabel.append(revision);
+  const agendaSave = node("button", words.agendaSave, { type: "submit" });
+  agendaForm.append(projectLabel, revisionLabel, agendaSave);
+  section.append(title, status, list, agendaStatus, agendaForm, form, reuse, retry);
   bar.after(section);
   bar.append(button);
   button.onclick = () => {
@@ -84,6 +108,48 @@ async function render() {
     if (choice.value) void change({ source: choice.value });
   };
 
+  let agendaTarget;
+  let agendaBusy = false;
+  function agendaMessage(message) {
+    agendaStatus.textContent = message;
+    agendaStatus.hidden = !message;
+  }
+  async function publish(item, project, control) {
+    if (agendaBusy) return;
+    agendaTarget = item;
+    agendaBusy = true;
+    control.disabled = true;
+    agendaMessage("");
+    try {
+      const answer = await request("/api/trip-preparation-agenda", "POST", { trip, task: item.id, project });
+      if (version !== renderVersion) return;
+      if (answer.code === "missing_project") {
+        agendaForm.hidden = false;
+        if (project) agendaMessage(words.agendaError);
+        projectUri.focus();
+        return;
+      }
+      if (answer.preparations) show(answer.preparations);
+      if (answer.status === "done") {
+        agendaForm.hidden = true;
+        agendaMessage(words.agendaReady);
+      } else {
+        agendaMessage(answer.status === "pending" ? words.agendaPending : answer.code === "missing_preparation_date" ? words.agendaDate : words.agendaError);
+      }
+    } catch {
+      if (version === renderVersion) agendaMessage(words.agendaError);
+    } finally {
+      control.disabled = false;
+      agendaBusy = false;
+    }
+  }
+  agendaForm.onsubmit = (event) => {
+    event.preventDefault();
+    if (agendaTarget && projectUri.value.trim()) {
+      void publish(agendaTarget, { uri: projectUri.value.trim(), revision: revision.value.trim() }, agendaSave);
+    }
+  };
+
   function show(data) {
     button.textContent = words.title + " (" + data.pending + ")";
     status.textContent = data.items.length
@@ -109,8 +175,32 @@ async function render() {
         void change({ task: item.id, title: name.value, due: due.value });
       };
       remove.onclick = () => void change({ task: item.id, remove: true });
+      const linked = item.agenda?.receipt?.result?.uri;
+      if (item.due) {
+        const agenda = node("button", linked ? words.agendaUpdate : words.agenda, { type: "button" });
+        agenda.setAttribute("aria-label", agenda.textContent + " · " + item.title);
+        agenda.onclick = () => void publish(item, undefined, agenda);
+        row.append(agenda);
+      }
+      if (item.cancelled) row.append(node("span", words.agendaCancelled));
+      if (linked) row.append(node("span", linked, { className: "preparation-agenda-link" }));
       return row;
     }));
+    if (data.items.some((item) => item.agenda?.receipt?.result?.uri)) {
+      if (linkController) {
+        linkController.refresh();
+      } else {
+        familyLinks ??= import("/shipments/api/family/uri-links.js").catch(() => {
+          familyLinks = undefined;
+          return null;
+        });
+        void familyLinks.then((module) => {
+          if (module && version === renderVersion && !linkController) {
+            linkController = module.enhance(section, { lang, endpoint: "/shipments/api/family/open", describe: false });
+          }
+        });
+      }
+    }
   }
 
   let pending = false;

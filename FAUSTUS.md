@@ -51,6 +51,8 @@ La ficha de la recepción toma el resultado del campo `details` confirmado por e
 
 `trip_preparation_sources` lista los viajes con preparativos reutilizables. `trip_preparations_copy` copia los preparativos al viaje actual, adapta las fechas al nuevo inicio cuando sea posible y evita duplicarlos en un reintento.
 
+`trip_preparation_to_agenda` publica el recordatorio de un preparativo con fecha. `agenda_apply_change` aplica los cambios que vuelven de Agenda, tanto a las recogidas de envíos como a los preparativos de viaje.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje

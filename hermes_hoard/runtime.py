@@ -181,7 +181,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     app.state.token = token
     app.state.data_dir = data_dir
     from . import (
-        destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparations,
+        destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparation_agenda, preparations,
         product_memory, purchase_handoffs, purchase_lines, purchases,
         saved_searches, search, shipment_transfers, today, trip_budget, trip_sources,
     )
@@ -196,6 +196,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     destination_search.install(app, modules)
     shipment_transfers.install(app, modules, handoff_lock)
     preparations.install(app, modules)
+    preparation_agenda.install(app, modules, handoff_lock)
     product_memory.install(app, modules)
     today.install(app, modules)
     family_intake.install(app, modules)
@@ -288,7 +289,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     @app.get("/api/agent/tools")
     async def tools():
         return {"service": product + "-hoard", "tools": controls
-                + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL, trip_budget.TOOL]
+                + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL, trip_budget.TOOL,
+                   preparation_agenda.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS + trip_sources.TOOLS
                 + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS
                 + [destination_search.TOOL, today.PENDING_TOOL]
@@ -336,6 +338,11 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
                 return await pickup_agenda.call(modules, handoff_lock, tool, args)
             except ValidationError as exc:
                 raise HTTPException(422, detail="invalid_pickup_agenda") from exc
+        if tool == preparation_agenda.TOOL["name"]:
+            try:
+                return await preparation_agenda.publish(modules, handoff_lock, preparation_agenda.PreparationSend.model_validate(args))
+            except ValidationError as exc:
+                raise HTTPException(422, detail="invalid_preparation_agenda") from exc
         if tool in ("shipment_transfers", "shipment_transfer_resume"):
             try:
                 if tool == "shipment_transfers":

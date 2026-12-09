@@ -26,3 +26,4 @@
 .preparations-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
 .preparations-list li form:not([hidden]) { margin: 0; align-items: center; flex: 1 1 12rem; }
 .preparations-list li input[type="checkbox"] { width: 18px; min-height: 18px; accent-color: var(--hoard-accent); }
+.preparation-agenda-link { min-width: 0; overflow-wrap: anywhere; }
