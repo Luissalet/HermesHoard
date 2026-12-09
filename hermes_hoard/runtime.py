@@ -180,9 +180,10 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     app.state.modules = modules
     app.state.token = token
     app.state.data_dir = data_dir
-    from . import expenses, family_intake, pickup_deadlines, preparations, product_memory, purchases, saved_searches, search, today
+    from . import expenses, family_intake, itinerary_archive, pickup_deadlines, preparations, product_memory, purchases, saved_searches, search, today
     expense_lock = asyncio.Lock()
     pickup_lock = asyncio.Lock()
+    itinerary_lock = asyncio.Lock()
     expenses.install(app, modules, expense_lock)
     purchases.install(app, modules)
     preparations.install(app, modules)
@@ -191,6 +192,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     family_intake.install(app, modules)
     search.install(app, modules)
     pickup_deadlines.install(app, modules, pickup_lock)
+    itinerary_archive.install(app, modules, itinerary_lock)
     saved_search_path = data_dir / "saved-searches.json"
     saved_searches.install(app, saved_search_path)
 
@@ -273,7 +275,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
 
     @app.get("/api/agent/tools")
     async def tools():
-        return {"service": product + "-hoard", "tools": controls + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL]
+        return {"service": product + "-hoard", "tools": controls
+                + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS
                 + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog],
                 "instructions": "Independent modules, all OFF on first use. Never enable a collector merely to discover its tools. Existing tool names and schemas are preserved."}
@@ -299,6 +302,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             return saved_searches.change(saved_search_path, body)
         if tool == pickup_deadlines.TOOL["name"]:
             return await pickup_deadlines.save(modules, str(args.get("shipment") or ""), pickup_lock)
+        if tool == itinerary_archive.TOOL["name"]:
+            return await itinerary_archive.archive(modules, str(args.get("trip") or ""), itinerary_lock)
         if tool == "watcher_family_search":
             return await family_intake.search(modules, str(args.get("query") or ""))
         if tool == "watcher_from_family":
