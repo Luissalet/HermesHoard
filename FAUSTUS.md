@@ -25,3 +25,5 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 `HERMES_KNOWLEDGE_BACKEND=shadow` contrasta si los envíos, viajes y tramos consultados aparecen en el catálogo central. La respuesta de detalle se sirve desde Hermes.
 
 `product_memory_get` consulta la ficha central de un vigilante o producto a partir de su dirección. `product_memory_save` publica el título, el estado y la dirección en el ámbito personal. Si el servicio no responde y el cliente conserva el envío, la operación devuelve `queued`.
+
+`watcher_family_search` busca fichas de la familia en la memoria central. `watcher_from_family` lee la ficha de origen, crea o recupera el vigilante y devuelve la dirección exacta en Hermes. El vigilante conserva un enlace de vuelta y publica la referencia mediante el servicio de enlaces de la familia.

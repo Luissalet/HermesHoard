@@ -5,6 +5,7 @@ import { CandidateRow, EventCard, InfoRow, ListingCard } from "../components/car
 import WatcherForm from "../components/WatcherForm.jsx";
 import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
 import ProductMemory from "../components/ProductMemory.jsx";
+import FamilyIntake from "../components/FamilyIntake.jsx";
 import FamilyLinks, { hasFamilyUri } from "../components/FamilyLinks.jsx";
 import { Busy, Chip, Confidence, Empty, ErrorBox, ExtLink, Field, Icon, ModeChip, Price, Rel, Section, StatePill, Switch, Tabs, useBusy, useLoad } from "../components/ui.jsx";
 import { clock, hostOf, joinList, parseNum, safeUrl, splitLines } from "../format.js";
@@ -93,7 +94,7 @@ function ImportExport({ onImported }) {
 }
 
 function WatcherList() {
-  const { t, dash, refreshDash, notify, confirm } = useApp();
+  const { t, lang, dash, refreshDash, notify, confirm } = useApp();
   const [busy, run] = useBusy();
   if (!dash) return <p className="help">…</p>;
   const watchers = dash.watchers;
@@ -124,6 +125,7 @@ function WatcherList() {
         <ImportExport onImported={refreshDash} />
         <a className="btn btn-primary" href="#/watchers/new"><Icon d="M12 5v14M5 12h14" size={14} />{t("new_watcher")}</a>
       </header>
+      <FamilyIntake lang={lang} onCreated={refreshDash} />
       {watchers.length === 0 ? (
         <Empty>{t("no_watchers")}</Empty>
       ) : (
@@ -553,6 +555,10 @@ function WatcherDetail({ id, editing, fromFamily }) {
           <span>{t("next_run")}: <Rel ts={w.next_run_ts} /></span>
         </div>
         {busy.run && <p className="help" role="status">{t("may_take_long")}</p>}
+        {!editing && hasFamilyUri(w.config?.source_ref) && <div className="help break-all">
+          {lang === "en" ? "Family source" : "Origen en la familia"}{" "}
+          <FamilyLinks lang={lang}>{w.config.source_ref}</FamilyLinks>
+        </div>}
         {w.last_error && <div className="banner banner-danger">{w.last_error}</div>}
       </Arrival>
 
