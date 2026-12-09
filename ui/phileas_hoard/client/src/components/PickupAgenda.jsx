@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy } from "./ui.jsx";
+import FamilyDestination from "./FamilyDestination.jsx";
 
 const copy = {
-  es: { add: "Añadir a Agenda", update: "Actualizar Agenda", project: "Dirección del proyecto de Atlas",
-    revision: "Revisión, si no consta en la memoria", linked: "Hito en Agenda", changed: "Actualizado desde Agenda",
+  es: { add: "Añadir a Agenda", update: "Actualizar Agenda", linked: "Hito en Agenda", changed: "Actualizado desde Agenda",
     planned: "Previsto", done: "Completado", cancelled: "Cancelado", pending: "Agenda está procesando el hito.",
     missing: "Indica una referencia de proyecto con su revisión.", failed: "No se ha podido actualizar Agenda. Reinténtalo." },
-  en: { add: "Add to Agenda", update: "Update Agenda", project: "Atlas project address",
-    revision: "Revision, if unavailable in memory", linked: "Agenda milestone", changed: "Updated from Agenda",
+  en: { add: "Add to Agenda", update: "Update Agenda", linked: "Agenda milestone", changed: "Updated from Agenda",
     planned: "Planned", done: "Complete", cancelled: "Cancelled", pending: "Agenda is processing the milestone.",
     missing: "Enter a project reference with its revision.", failed: "Could not update Agenda. Try again." },
 };
@@ -22,8 +21,7 @@ async function load(shipment) {
 export default function PickupAgenda({ shipment, lang }) {
   const t = copy[lang] || copy.es;
   const [agenda, setAgenda] = useState(null);
-  const [uri, setUri] = useState("");
-  const [revision, setRevision] = useState("");
+  const [project, setProject] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -52,7 +50,7 @@ export default function PickupAgenda({ shipment, lang }) {
     setMessage("");
     try {
       const body = { shipment };
-      if (uri.trim()) body.project = { uri: uri.trim(), revision: revision.trim() };
+      if (project?.uri) body.project = { ...project, revision: project.revision.trim() };
       const response = await fetch("/api/shipment-agenda", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
@@ -74,17 +72,9 @@ export default function PickupAgenda({ shipment, lang }) {
 
   return <div id="pickup-agenda">
     {agenda && <form className="flex flex-wrap items-end gap-2" onSubmit={send}>
-      {!agenda.has_project && <>
-        <label className="grid min-w-0 gap-1">
-          <span>{t.project}</span>
-          <input value={uri} onChange={(event) => setUri(event.target.value)} />
-        </label>
-        <label className="grid min-w-0 gap-1">
-          <span>{t.revision}</span>
-          <input value={revision} onChange={(event) => setRevision(event.target.value)} />
-        </label>
-      </>}
-      <Busy type="submit" className="btn btn-sm" busy={busy} disabled={!agenda.has_project && !uri.trim()}>
+      {!agenda.has_project && <FamilyDestination shipment={shipment} kind="project" lang={lang}
+        value={project} onChange={setProject} disabled={busy} />}
+      <Busy type="submit" className="btn btn-sm" busy={busy} disabled={!agenda.has_project && !project?.uri}>
         {agenda.result ? t.update : t.add}
       </Busy>
     </form>}

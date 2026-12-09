@@ -17,6 +17,7 @@ app = Server(PRODUCT + "-hoard")
 
 def catalog():
     tools = json.loads((ROOT / (PRODUCT + "_hoard") / "catalog.json").read_text(encoding="utf-8"))
+    from hermes_hoard.destination_search import TOOL as destination_tool
     from hermes_hoard.expenses import TOOL as expense_tool
     from hermes_hoard.family_intake import TOOLS as intake_tools
     from hermes_hoard.itinerary_archive import TOOL as itinerary_tool
@@ -46,6 +47,7 @@ def catalog():
         pickup_deadline_tool,
         itinerary_tool,
         budget_tool,
+        destination_tool,
     ] + preparation_tools + memory_tools + intake_tools + saved_search_tools + trip_source_tools + purchase_line_tools + purchase_handoff_tools + agenda_tools + shipment_transfer_tools + [
         {k: v for k, v in t.items() if k not in {"module", "native_name"}} for t in tools
     ]
