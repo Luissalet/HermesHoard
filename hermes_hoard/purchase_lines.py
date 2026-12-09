@@ -70,6 +70,11 @@ class ProjectEdit(ShipmentQuery):
     project: family.TargetRef
 
 
+class InventoryItemEdit(ShipmentQuery):
+    line_id: str
+    item: family.TargetRef
+
+
 def track(modules, args):
     svc = services(modules, "shipments")
     store = svc.store
@@ -87,6 +92,8 @@ def track(modules, args):
                  "origin": args.origin.model_dump(mode="json", exclude_none=True), "flow_id": args.flow_id,
                  "scope": args.scope.model_dump(exclude_none=True), "project": args.project.model_dump(exclude_none=True),
                  "lines": list(lines.values()), "receipts": previous.get("receipts", [])}
+        if previous.get("inventory_items"):
+            order["inventory_items"] = previous["inventory_items"]
         new_extra = {**extra, "purchase_order": order}
         if row:
             row = store.update_shipment(row["id"], extra=new_extra)
@@ -112,7 +119,9 @@ def quantities(order):
     for line in order["lines"]:
         received = totals.get(line["line_id"], Decimal(0))
         pending = max(Decimal(0), Decimal(str(line["quantity"])) - received)
-        lines.append({**line, "received": float(received), "pending": float(pending)})
+        link = order.get("inventory_items", {}).get(line["line_id"])
+        lines.append({**line, "received": float(received), "pending": float(pending),
+                      **({"inventory_item": link} if link else {})})
     return lines
 
 
@@ -244,6 +253,25 @@ async def set_project(modules, args):
     return {"project": project}
 
 
+async def set_inventory_item(modules, args):
+    svc, row = lookup(modules, args.shipment)
+    order = (row["extra"] or {}).get("purchase_order")
+    if not order:
+        raise HTTPException(404, detail="missing_purchase_order")
+    item = await family.resolve(args.item, order["scope"])
+    if not item:
+        raise HTTPException(422, detail="missing_item_revision")
+    store = svc.store
+    with store.db.transaction():
+        extra = store.shipment(row["id"])["extra"]
+        current = extra.get("purchase_order") or {}
+        if not any(line["line_id"] == args.line_id for line in current.get("lines", [])):
+            raise HTTPException(404, detail="missing_purchase_line")
+        current.setdefault("inventory_items", {})[args.line_id] = item
+        store.update_shipment(row["id"], extra=extra)
+    return {"line_id": args.line_id, "inventory_item": item}
+
+
 def delivery_get(modules, args):
     svc = services(modules, "shipments")
     return family.status(svc.store.db, args.request_id)
@@ -260,7 +288,8 @@ OPERATIONS = {
 TOOLS = [family.tool(name, description, schema, run in (get, delivery_get))
          for name, (schema, run, description) in OPERATIONS.items()]
 PROJECT_TOOL = family.tool("shipment_purchase_project_set", "Link a shipment's purchase lines to an Atlas project.", ProjectEdit)
-TOOLS.append(PROJECT_TOOL)
+ITEM_TOOL = family.tool("shipment_purchase_item_set", "Link a purchase line to its inventory or pantry item.", InventoryItemEdit)
+TOOLS.extend((PROJECT_TOOL, ITEM_TOOL))
 
 
 def call(modules, name, args):
@@ -292,6 +321,10 @@ def install(app, modules):
     @app.post("/api/shipment-purchase-project")
     async def project(args: ProjectEdit):
         return await set_project(modules, args)
+
+    @app.post("/api/shipment-purchase-item")
+    async def inventory_item(args: InventoryItemEdit):
+        return await set_inventory_item(modules, args)
 
     @app.get("/api/family-deliveries/{request_id}")
     async def recovery(request_id: str):

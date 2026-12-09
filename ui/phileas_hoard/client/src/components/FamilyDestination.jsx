@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 
 const copy = {
   es: { inventory: "Ubicación de la despensa o el inventario", ledger: "Movimiento del libro de cuentas",
-    project: "Proyecto de Atlas", document: "Justificante (opcional)", search: "Buscar destino",
+    project: "Proyecto de Atlas", document: "Justificante (opcional)", inventory_item: "Artículo del inventario o la despensa",
+    search: "Buscar destino", searchItem: "Buscar artículo",
     searchDocument: "Buscar justificante", label: "Nombre o dirección",
     revision: "Revisión, si no consta en la memoria", loading: "Buscando en la memoria…",
     empty: "No hay destinos que coincidan.", error: "No se ha podido buscar en la memoria. Reinténtalo." },
   en: { inventory: "Pantry or inventory location", ledger: "Ledger movement", project: "Atlas project",
-    document: "Supporting document (optional)", search: "Find destination", searchDocument: "Find supporting document",
+    document: "Supporting document (optional)", inventory_item: "Inventory or pantry item", search: "Find destination",
+    searchItem: "Find item", searchDocument: "Find supporting document",
     label: "Name or address", revision: "Revision, if unavailable in memory",
     loading: "Searching family memory…", empty: "No matching destinations.", error: "Could not search family memory. Try again." },
 };
@@ -19,6 +21,7 @@ export default function FamilyDestination({ shipment, kind, value, onChange, lan
   const [records, setRecords] = useState([]);
   const [state, setState] = useState("");
   const request = useRef(null);
+  const searchLabel = { document: t.searchDocument, inventory_item: t.searchItem }[kind] || t.search;
   useEffect(() => () => request.current?.abort(), []);
 
   function edit(text) {
@@ -69,7 +72,7 @@ export default function FamilyDestination({ shipment, kind, value, onChange, lan
           }} />
       </label>
       {!value?.uri && <button type="button" className="btn btn-sm" onClick={find}
-        disabled={disabled || !query.trim() || state === "loading"}>{kind === "document" ? t.searchDocument : t.search}</button>}
+        disabled={disabled || !query.trim() || state === "loading"}>{searchLabel}</button>}
       {value?.uri && !picked?.ref.revision && <label className="grid min-w-0 gap-1">
         <span>{t.revision}</span>
         <input value={value.revision} onChange={(event) => onChange({ ...value, revision: event.target.value })} disabled={disabled} />
