@@ -40,9 +40,16 @@ TOOLS = [
 ]
 
 
-def result(ident, tasks, today):
+def project_context(trip):
+    return (trip.get("extra") or {}).get("preparation_agenda_context")
+
+
+def result(ident, tasks, today, trip=None):
     ordered = sorted(tasks, key=lambda task: (task["done"], task.get("due") or "9999"))
-    return {"trip": ident, "items": ordered, **summary(tasks, today)}
+    data = {"trip": ident, "items": ordered, **summary(tasks, today)}
+    if trip and project_context(trip):
+        data["agenda_project"] = True
+    return data
 
 
 def lookup_trip(modules, ident):
@@ -101,7 +108,7 @@ def copy_tasks(modules, args):
         if added:
             tasks.extend(added)
             persist(store, args.trip, tasks)
-    return {**result(args.trip, tasks, svc.travel.today().isoformat()), "copied": len(added)}
+    return {**result(args.trip, tasks, svc.travel.today().isoformat(), target), "copied": len(added)}
 
 
 def run(modules, args):
@@ -110,7 +117,7 @@ def run(modules, args):
     tasks = items_for(trip)
     today = svc.travel.today().isoformat()
     if type(args) is TripRef:
-        return result(args.trip, tasks, today)
+        return result(args.trip, tasks, today, trip)
 
     title = args.title.strip() if args.title is not None else None
     if title == "" or (args.task is None and (not title or args.remove)):
@@ -137,10 +144,11 @@ def run(modules, args):
                 task["title"] = title
             if args.done is not None:
                 task["done"] = args.done
+                task.pop("cancelled", None)
             if due is not None:
                 task["due"] = due
     persist(store, args.trip, tasks)
-    return result(args.trip, tasks, today)
+    return result(args.trip, tasks, today, trip)
 
 
 def install(app, modules):

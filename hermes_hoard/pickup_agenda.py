@@ -10,6 +10,7 @@ from phileas_hoard.errors import PhileasError
 from phileas_hoard.model import DELIVERED, RETURNED
 
 from . import family_delivery as family
+from . import preparation_agenda
 from .expenses import lookup
 from .purchase_handoffs import context
 from .purchase_lines import ShipmentQuery
@@ -82,6 +83,9 @@ async def publish(modules, lock, args):
 
 
 def apply(modules, args):
+    target_trip = preparation_agenda.trip_id(args.payload.original.uri)
+    if target_trip:
+        return preparation_agenda.apply(modules, args, target_trip)
     svc = services(modules, "shipments")
     store = svc.store
     change = args.payload
@@ -107,7 +111,7 @@ def apply(modules, args):
 SCHEMAS = {"shipment_pickup_to_agenda": AgendaSend, "agenda_apply_change": Incoming}
 TOOLS = [
     family.tool("shipment_pickup_to_agenda", "Publish a shipment collection milestone to the family agenda.", AgendaSend),
-    family.tool("agenda_apply_change", "Apply an agenda edit to the originating shipment pickup milestone.", Incoming),
+    family.tool("agenda_apply_change", "Apply an agenda edit to the originating shipment pickup or trip preparation.", Incoming),
 ]
 
 
@@ -128,5 +132,6 @@ def install(app, modules, lock):
         return await publish(modules, lock, args)
 
     @app.post("/api/shipment-agenda/change")
+    @app.post("/api/trip-preparation-agenda/change")
     async def update(args: Incoming):
         return apply(modules, args)
