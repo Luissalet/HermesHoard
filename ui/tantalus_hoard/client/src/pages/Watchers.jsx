@@ -525,6 +525,7 @@ function WatcherDetail({ id, editing, fromFamily }) {
     });
   };
   const targets = Array.isArray(w.targets) ? w.targets : [];
+  const bestPrices = w.best_prices || [];
   const proposed = (w.candidates || []).filter((c) => c.status === "proposed");
   const needPacks = editing && w.mode === "secondhand" && !packs;
 
@@ -556,6 +557,19 @@ function WatcherDetail({ id, editing, fromFamily }) {
       </Arrival>
 
       {!editing && w.mode === "availability" && <PurchasePanel key={w.id} watcher={w} onChanged={refreshAll} />}
+
+      {!editing && w.mode === "availability" && targets.length > 1 &&
+        <Section id="sec-best-prices" title={lang === "en" ? "Best prices by currency" : "Mejores precios por moneda"}>
+          {bestPrices.length ? <ul className="space-y-2">
+            {bestPrices.map((offer) => <li key={offer.currency} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Price value={offer.price} currency={offer.currency} />
+              <a className="btn-link break-words" href={`#/target/${encodeURIComponent(offer.target_id)}`}>{offer.label}</a>
+              <span className="help">{offer.retailer}</span>
+              <StatePill state={offer.state} />
+              {offer.checked_at > 0 && <span className="help"><Rel ts={offer.checked_at} /></span>}
+            </li>)}
+          </ul> : <p className="help">{lang === "en" ? "No available offer has a recorded price yet." : "Aún no hay ofertas disponibles con precio registrado."}</p>}
+        </Section>}
 
       {editing ? (
         needPacks ? <p className="help">…</p> : <WatcherForm watcher={w} onCancel={() => go(`#/watchers/${encodeURIComponent(w.id)}`)} onSaved={() => { refreshAll(); go(`#/watchers/${encodeURIComponent(w.id)}`); }} />

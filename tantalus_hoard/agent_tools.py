@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from .errors import TantalusError
 from .extract import adapter_for, extract
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
-from .model import EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
+from .model import BUYABLE, EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
 from .notify import CHANNELS
 from .presets import list_presets
 from .secondhand import build_source, get_pack, list_packs, score_listing
@@ -256,6 +256,20 @@ def _watcher_view(svc: Services, w: dict[str, Any], *, detail: bool = False) -> 
     if w["mode"] == MODE_AVAILABILITY:
         ts = svc.store.targets(watcher_id=w["id"])
         out["targets"] = [svc._target_card(t) for t in ts] if detail else len(ts)
+        if detail:
+            best = {}
+            for target in ts:
+                currency = (target.get("last_currency") or "").upper()
+                price = target.get("last_price")
+                if target["status"] != "active" or target.get("last_state") not in BUYABLE or price is None or not currency:
+                    continue
+                checked = target.get("last_check_ts") or 0
+                current = best.get(currency)
+                if current is None or (price, -checked) < (current["price"], -current["checked_at"]):
+                    best[currency] = {"target_id": target["id"], "price": price, "currency": currency, "checked_at": checked,
+                                      "label": target.get("last_title") or target.get("label") or target["host"],
+                                      "retailer": target.get("retailer") or target["host"], "state": target["last_state"]}
+            out["best_prices"] = [best[currency] for currency in sorted(best)]
         pending = [t["next_check_ts"] for t in ts if t.get("next_check_ts") and t["status"] != "paused"]
         out["next_run_ts"] = min(pending) if pending and w["enabled"] else None
     if w["mode"] == MODE_INFORMATION and detail:

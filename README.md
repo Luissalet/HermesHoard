@@ -42,6 +42,7 @@ The native interfaces are under `/products/` and `/shipments/`. Both offer Spani
 - Gift-idea watchers requested by the people app, purchase matching, and budget shown in alerts.
 - Mark a watcher as bought (with an optional local reference) to stop checking it.
 - **Central memory** looks up or saves a watcher or product with its title, state and family address.
+- Watchers with multiple targets show the lowest recorded available price in each currency, with the time checked and a link to the target.
 
 **Shipments**
 - From a watcher or watched product, **Track shipment** fills in the item and retailer and opens the saved shipment. You can add the tracking number later. The shipment links back to its source. The same operation is available as `shipment_from_purchase` over MCP.
