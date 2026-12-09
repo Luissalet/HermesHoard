@@ -1,3 +1,5 @@
+import { node, request } from "./module-actions.js";
+
 const bar = document.querySelector(".fusion-bar");
 const text = {
   es: {
@@ -20,21 +22,6 @@ const text = {
   },
 };
 const words = () => text[document.documentElement.lang === "en" ? "en" : "es"];
-
-function node(tag, value = "", attributes = {}) {
-  const element = Object.assign(document.createElement(tag), attributes);
-  element.textContent = value;
-  return element;
-}
-
-async function request(path, method = "GET", data) {
-  const response = await fetch(path, method === "GET" ? {} : {
-    method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.detail || "failure");
-  return result;
-}
 
 function field(name, label) {
   const input = node("input", "", { name, autocomplete: "off" });

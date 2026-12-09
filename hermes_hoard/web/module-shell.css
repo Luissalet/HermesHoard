@@ -22,3 +22,7 @@
 .fusion-purchase button, button.fusion-purchase-link { color: var(--hoard-accent); background: var(--hoard-elevated); }
 .fusion-purchase button:hover, button.fusion-purchase-link:hover { border-color: var(--hoard-accent); }
 .fusion-purchase :focus-visible, .fusion-purchase-link:focus-visible { outline: 2px solid var(--hoard-accent); outline-offset: 3px; }
+.preparations-list { padding: 0; margin: 0 0 12px; }
+.preparations-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
+.preparations-list li form:not([hidden]) { margin: 0; align-items: center; flex: 1 1 12rem; }
+.preparations-list li input[type="checkbox"] { width: 18px; min-height: 18px; accent-color: var(--hoard-accent); }

@@ -244,7 +244,11 @@ class Ops:
             split = {k: ({mapping.get(i, i): v for i, v in val.items()} if isinstance(val, dict) else [mapping.get(i, i) for i in val]) for k, val in (e.get("split") or {}).items()}
             self.t._set_expense_trip(e["id"], keep["id"], mapping.get(e["payer_id"], e["payer_id"]), split)
         notes = "\n".join(x for x in (keep.get("notes"), drop.get("notes")) if x)
-        self.t.update_trip(keep["id"], notes=notes, pinned=True)
+        extra = self.t.trip(keep["id"]).get("extra") or {}
+        preparations = (drop.get("extra") or {}).get("preparations") or []
+        if preparations:
+            extra["preparations"] = [*extra.get("preparations", []), *preparations]
+        self.t.update_trip(keep["id"], notes=notes, pinned=True, extra=extra)
         self.t.delete_trip(drop["id"])
         self.regroup(quiet=True)
         return self.trip_detail(keep["id"])

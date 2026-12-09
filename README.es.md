@@ -52,6 +52,7 @@ Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen cas
 - Marca un paquete como recibido para dejar de seguirlo y conservarlo en el Historial. Usa **Volver a seguir** para deshacer la recepción manual. Puedes unir registros duplicados desde el detalle del envío. Las compras entregadas pueden crear plazos de garantía en la app de papeleo. Consulta [Envíos y viajes](provenance/phileas_hoard/README.es.md) para ver los ajustes, herramientas y rutas del módulo.
 
 **Viajes**
+- En cada viaje, **Preparativos** muestra el número de tareas pendientes y permite añadir, editar y completar tareas propias. Se conservan al fusionar viajes.
 - Viajes con tramos (vuelos, trenes, hoteles, transporte) importados del correo de reservas o añadidos a mano, con notas de puerta, vagón, asiento y clase.
 - Recordatorios de facturación y salida, comprobación de caducidad de documentos, exportación al calendario y presupuesto con ayudas de moneda.
 - Gastos con personas, pagadores y repartos, renombrar a una persona, fusionar dos viajes o separar reservas seleccionadas en un viaje nuevo. Los gastos pueden pasarse al libro de cuentas.
