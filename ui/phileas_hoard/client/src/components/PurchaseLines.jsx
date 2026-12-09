@@ -11,12 +11,12 @@ import { fillMissingQuantities } from "./receipt-draft.js";
 const copy = {
   es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente",
     quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
-    fill: "Rellenar cantidades pendientes",
+    fill: "Rellenar cantidades pendientes", returnPending: "Volver a recepciones pendientes",
     failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada.",
     link: "Copiar enlace de la recepción", missingReceipt: "No se ha encontrado esa recepción en el envío." },
   en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending",
     quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
-    fill: "Fill outstanding quantities",
+    fill: "Fill outstanding quantities", returnPending: "Back to pending receipts",
     failed: "Could not record the delivery. Try again.", saved: "Delivery recorded.",
     link: "Copy receipt link", missingReceipt: "That receipt could not be found in this shipment." },
 };
@@ -27,7 +27,7 @@ async function load(shipment) {
   return response.json();
 }
 
-export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
+export default function PurchaseLines({ shipment, lang, focus, receiptId, pendingPage }) {
   const t = copy[lang] || copy.es;
   const [data, setData] = useState(null);
   const [values, setValues] = useState({});
@@ -73,6 +73,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
     .filter((line) => line.quantity > 0);
   const canFill = order?.lines.some((line) => line.pending > 0 && !values[line.line_id]);
   const draftForm = "receipt-draft-" + shipment;
+  const back = pendingPage && "/#pending-receipts?" + new URLSearchParams({ page: pendingPage, shipment });
 
   async function record(event) {
     event.preventDefault();
@@ -102,6 +103,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
   }
 
   return <div ref={section} tabIndex={-1} aria-labelledby="purchase-lines">
+    {back && <a className="btn-link inline-flex min-h-11 items-center" href={back}>{t.returnPending}</a>}
     <Section id="purchase-lines" title={t.title}>
     <div className="panel space-y-3">
       {receiptId && !receiptFound && <p className="help" role="status">{t.missingReceipt}</p>}
@@ -139,7 +141,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
             ref={receipt.id === receiptId ? activeReceipt : undefined} tabIndex={-1}
             aria-current={receipt.id === receiptId ? "location" : undefined}
             data-hoard-arrived={receipt.id === receiptId ? "" : undefined}>
-            <a className="btn-link" href={receipt.url}>
+            <a className="btn-link" href={receipt.url + (pendingPage ? "&pending_page=" + encodeURIComponent(pendingPage) : "")}>
               <time dateTime={receipt.received_at}>{clock(Date.parse(receipt.received_at) / 1000, lang)}</time>
             </a>{" "}
             <CopyButton text={new URL(receipt.url, window.location.origin).href} label={t.link} />{" · "}
