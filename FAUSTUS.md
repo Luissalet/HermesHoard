@@ -35,6 +35,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `segment_get` devuelve el tramo, su viaje si lo tiene y su dirección estable. Las fichas de envíos, viajes, vigilantes y productos consultan **Relacionado en la familia**. Las cinco clases de elemento se pueden abrir desde su dirección o copiarla desde su ficha.
 
+Desde Buscar, **Fichas recientes** guarda en el navegador las últimas fichas abiertas por esa persona y permite volver a ellas o borrar la lista.
+
 `HERMES_KNOWLEDGE_BACKEND=shadow` contrasta si los envíos, viajes y tramos consultados aparecen en el catálogo central. La respuesta de detalle se sirve desde Hermes.
 
 `product_memory_get` consulta la ficha central de un vigilante o producto a partir de su dirección. `product_memory_save` publica el título, el estado y la dirección en el ámbito personal. Si el servicio no responde y el cliente conserva el envío, la operación devuelve `queued`.

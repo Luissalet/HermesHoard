@@ -74,3 +74,8 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 .saved-search-list button { min-height: 36px; }
 .saved-search-list .saved-search-run { display: grid; flex: 1 1 11rem; min-width: 0; padding: 6px 0; border: 0; background: transparent; color: var(--accent); text-align: left; overflow-wrap: anywhere; }
 .saved-search-run span { color: var(--muted); font-size: 12px; }
+#recent-results { margin-top: 16px; max-width: 46rem; }
+.recent-results-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.recent-results-header h3 { margin: 0; font-size: 16px; }
+.recent-results-header button { min-height: 36px; }
+#recent-results li { border-bottom: 1px solid var(--line); }
