@@ -24,6 +24,7 @@ def catalog():
     from hermes_hoard.pickup_agenda import TOOLS as agenda_tools
     from hermes_hoard.pickup_deadlines import TOOL as pickup_deadline_tool
     from hermes_hoard.preparation_agenda import TOOL as preparation_agenda_tool
+    from hermes_hoard.preparation_board import TOOL as preparation_board_tool
     from hermes_hoard.preparations import TOOLS as preparation_tools
     from hermes_hoard.product_memory import TOOLS as memory_tools
     from hermes_hoard.purchase_handoffs import TOOLS as purchase_handoff_tools
@@ -49,6 +50,7 @@ def catalog():
         search_tool,
         pickup_deadline_tool,
         preparation_agenda_tool,
+        preparation_board_tool,
         itinerary_tool,
         budget_tool,
         destination_tool,

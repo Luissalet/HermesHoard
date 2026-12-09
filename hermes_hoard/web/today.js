@@ -7,6 +7,7 @@ const labels = {
     loading: "Cargando…", off: "Módulo desactivado", empty: "Nada pendiente.", error: "No se ha podido cargar este apartado.",
     retry: "Reintentar", more: "Ver todo", shipment: "Envío", trip: "Viaje", segment: "Tramo", target: "Producto", watcher: "Vigilante",
     receiptList: "Recepciones pendientes", allReceipts: "Ver todas las recepciones pendientes", back: "Volver a Hoy",
+    allPreparations: "Ver todos los preparativos",
     previous: "Anterior", next: "Siguiente", range: (first, last, count) => first + "–" + last + " de " + count,
     arrival: "Entrega prevista hoy", pickup: "Recoger paquete", customs_payment: "Pagar aduanas", customs_documents: "Presentar documentos",
     address: "Corregir dirección", failed_attempt: "Entrega fallida", exception: "Incidencia", checkin: "Facturación",
@@ -22,6 +23,7 @@ const labels = {
     loading: "Loading…", off: "Module is off", empty: "Nothing pending.", error: "This section could not be loaded.",
     retry: "Retry", more: "View all", shipment: "Shipment", trip: "Trip", segment: "Segment", target: "Product", watcher: "Watcher",
     receiptList: "Pending receipts", allReceipts: "See all pending receipts", back: "Back to Today",
+    allPreparations: "See all preparations",
     previous: "Previous", next: "Next", range: (first, last, count) => first + "–" + last + " of " + count,
     arrival: "Expected today", pickup: "Collect parcel", customs_payment: "Pay customs", customs_documents: "Provide documents",
     address: "Correct address", failed_attempt: "Delivery attempt failed", exception: "Delivery issue", checkin: "Check-in",
@@ -56,7 +58,8 @@ function section(key) {
   const title = node("h3", text[key], { id: "today-" + key });
   area.setAttribute("aria-labelledby", title.id);
   const body = node("div");
-  const receipts = key === "shipments" && node("a", text.allReceipts, { href: "#pending-receipts", className: "today-more" });
+  const extra = key === "shipments" ? node("a", text.allReceipts, { href: "#pending-receipts", className: "today-more" })
+    : key === "travel" ? node("a", text.allPreparations, { href: "#trip-preparations-board", className: "today-more" }) : null;
   const status = (message) => {
     const p = node("p", message);
     p.setAttribute("role", "status");
@@ -75,7 +78,7 @@ function section(key) {
       if (result.state === "off") return status(text.off);
       if (!result.items.length) {
         status(text.empty);
-        if (receipts) body.append(receipts);
+        if (extra) body.append(extra);
         return;
       }
       const list = node("ul", "", { className: "today-list" });
@@ -87,7 +90,7 @@ function section(key) {
         list.append(row);
       }
       body.replaceChildren(list, node("a", text.more, { href: destinations[key], className: "today-more" }));
-      if (receipts) body.append(node("br"), receipts);
+      if (extra) body.append(node("br"), extra);
     } catch {
       if (ticket !== current) return;
       status(text.error);
@@ -194,6 +197,7 @@ async function loadReceipts(focus = false) {
 const reload = Object.keys(destinations).map(section);
 const refresh = () => { reload.forEach((load) => void load()); void loadReceipts(); };
 document.addEventListener("hermes-modules-changed", refresh);
+document.addEventListener("hermes-preparation-changed", refresh);
 window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
 window.addEventListener("hashchange", () => void loadReceipts(true));
 refresh();

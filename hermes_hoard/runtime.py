@@ -181,7 +181,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     app.state.token = token
     app.state.data_dir = data_dir
     from . import (
-        destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparation_agenda, preparations,
+        destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparation_agenda,
+        preparation_board, preparations,
         product_memory, purchase_handoffs, purchase_lines, purchases,
         saved_searches, search, shipment_transfers, today, trip_budget, trip_sources,
     )
@@ -196,6 +197,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     destination_search.install(app, modules)
     shipment_transfers.install(app, modules, handoff_lock)
     preparations.install(app, modules)
+    preparation_board.install(app, modules)
     preparation_agenda.install(app, modules, handoff_lock)
     product_memory.install(app, modules)
     today.install(app, modules)
@@ -290,7 +292,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     async def tools():
         return {"service": product + "-hoard", "tools": controls
                 + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL, trip_budget.TOOL,
-                   preparation_agenda.TOOL]
+                   preparation_agenda.TOOL, preparation_board.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS + trip_sources.TOOLS
                 + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS
                 + [destination_search.TOOL, today.PENDING_TOOL]
@@ -308,6 +310,11 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             return await toggle_module(args.get("module"), Toggle(enabled=args.get("enabled")))
         if tool == today.TOOL["name"]:
             return await today.all_sections(modules)
+        if tool == preparation_board.TOOL["name"]:
+            try:
+                return await preparation_board.board(modules, preparation_board.BoardQuery.model_validate(args))
+            except ValidationError as exc:
+                raise HTTPException(422, detail="invalid_preparation_board") from exc
         if tool == today.PENDING_TOOL["name"]:
             try:
                 return await today.receipt_page(modules, today.ReceiptPage.model_validate(args))
