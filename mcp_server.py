@@ -23,6 +23,7 @@ def catalog():
     from hermes_hoard.pickup_deadlines import TOOL as pickup_deadline_tool
     from hermes_hoard.preparations import TOOLS as preparation_tools
     from hermes_hoard.product_memory import TOOLS as memory_tools
+    from hermes_hoard.purchase_handoffs import TOOLS as purchase_handoff_tools
     from hermes_hoard.purchase_lines import TOOLS as purchase_line_tools
     from hermes_hoard.purchases import TOOL as purchase_tool
     from hermes_hoard.saved_searches import TOOLS as saved_search_tools
@@ -43,7 +44,7 @@ def catalog():
         pickup_deadline_tool,
         itinerary_tool,
         budget_tool,
-    ] + preparation_tools + memory_tools + intake_tools + saved_search_tools + trip_source_tools + purchase_line_tools + [
+    ] + preparation_tools + memory_tools + intake_tools + saved_search_tools + trip_source_tools + purchase_line_tools + purchase_handoff_tools + [
         {k: v for k, v in t.items() if k not in {"module", "native_name"}} for t in tools
     ]
 

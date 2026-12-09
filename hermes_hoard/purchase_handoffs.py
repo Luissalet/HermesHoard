@@ -1,0 +1,99 @@
+"""Send the quantities or spending from a specific delivery to a family app."""
+
+from urllib.parse import urlsplit
+
+from fastapi import HTTPException
+
+from . import family_delivery as family
+from .expenses import lookup
+from .purchase_lines import ShipmentQuery
+
+
+class ReceiptRef(ShipmentQuery):
+    receipt: str
+
+
+class InventorySend(ReceiptRef):
+    place: family.TargetRef
+
+
+class LedgerSend(ReceiptRef):
+    movement: family.TargetRef
+    document: family.Ref | None = None
+    payments: dict[str, int]
+
+
+def context(order):
+    return {key: order[key] for key in ("flow_id", "scope", "project")}
+
+
+def from_receipt(svc, row, ident):
+    order = (row["extra"] or {}).get("purchase_order") or {}
+    receipt = next((entry for entry in order.get("receipts", []) if entry["id"] == ident), None)
+    registered = family.status(svc.store.db, ident)
+    if receipt is None or registered["status"] != "done":
+        raise HTTPException(404, detail="missing_receipt")
+    return order, receipt, registered["result"]
+
+
+def remember(svc, shipment, receipt, operation, response):
+    row = svc.store.shipment(shipment)
+    extra = row["extra"]
+    match = next(entry for entry in extra["purchase_order"]["receipts"] if entry["id"] == receipt)
+    match.setdefault("handoffs", {})[response["request_id"]] = {**response, "operation": operation}
+    svc.store.update_shipment(shipment, extra=extra)
+
+
+async def deliver(modules, lock, args, *, ledger):
+    async with lock:
+        svc, row = lookup(modules, args.shipment)
+        order, receipt, origin = from_receipt(svc, row, args.receipt)
+        target = args.movement if ledger else args.place
+        app = urlsplit(target.uri).netloc
+        if app not in (("ledger",) if ledger else ("homehoard", "cookhoard")):
+            raise HTTPException(422, detail="wrong_destination")
+        resolved = await family.resolve(target, order["scope"])
+        if not resolved:
+            raise HTTPException(422, detail="missing_destination_revision")
+        if ledger:
+            operation = "reconcile_purchase"
+            quantities = {}
+            for line in receipt["lines"]:
+                ident = line["line_id"]
+                quantities[ident] = {**line, "quantity": quantities.get(ident, {}).get("quantity", 0) + line["quantity"]}
+            lines = [{"line_id": ident, "item": line["item"], "unit": line["unit"], "received": line["quantity"],
+                      "paid_minor": args.payments[ident]} for ident, line in quantities.items() if args.payments.get(ident, 0) > 0]
+            if not lines:
+                raise HTTPException(422, detail="missing_payments")
+            payload = {"lines": lines, "movement": resolved, "currency": order["currency"]}
+            if args.document:
+                payload["document"] = args.document.model_dump(exclude_none=True)
+        else:
+            operation = "receive_delivery_lines"
+            payload = {"shipment": origin, "lines": receipt["lines"], "received_at": receipt["received_at"], "place": resolved}
+        identity = [origin["uri"], receipt["id"], target.uri, target.locator]
+        envelope = family.outgoing(operation, origin, context(order), payload, identity=identity)
+        return await family.deliver(svc, app, operation, envelope,
+                                    lambda response: remember(svc, row["id"], args.receipt, operation, response))
+
+
+OPERATIONS = {
+    "shipment_send_delivery_lines": (InventorySend, False, "Send a specific receipt's quantities to a pantry or inventory location."),
+    "shipment_reconcile_receipt": (LedgerSend, True, "Reconcile a receipt's paid lines with a ledger movement using minor units."),
+}
+TOOLS = [family.tool(name, description, schema) for name, (schema, _, description) in OPERATIONS.items()]
+
+
+async def call(modules, lock, name, args):
+    schema, ledger, _ = OPERATIONS[name]
+    return await deliver(modules, lock, schema.model_validate(args), ledger=ledger)
+
+
+def install(app, modules, lock):
+    @app.post("/api/shipment-delivery-inventory")
+    async def inventory(args: InventorySend):
+        return await deliver(modules, lock, args, ledger=False)
+
+    @app.post("/api/shipment-delivery-ledger")
+    async def ledger(args: LedgerSend):
+        return await deliver(modules, lock, args, ledger=True)

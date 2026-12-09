@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
+import ReceiptHandoff from "./ReceiptHandoff.jsx";
 
 const copy = {
   es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente",
@@ -93,6 +94,8 @@ export default function PurchaseLines({ shipment, lang }) {
           {order.receipts.map((receipt) => <li key={receipt.id} id={"receipt:" + receipt.id} className="help">
             <time dateTime={receipt.received_at}>{clock(Date.parse(receipt.received_at) / 1000, lang)}</time>{" · "}
             {receipt.lines.map((line) => line.line_id + " · " + number.format(line.quantity) + " " + line.unit).join(", ")}
+            <ReceiptHandoff shipment={shipment} receipt={receipt} currency={order.currency} lang={lang}
+              onSaved={async () => setOrder(await load(shipment))} />
           </li>)}
         </ul>
       </div>}
