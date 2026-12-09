@@ -88,6 +88,7 @@ export function TripCard({ trip, today }) {
       <div className="flex flex-wrap items-center gap-1.5">
         {trip.kinds.map((k) => <span key={k} className="chip" title={t(`kind_${k}`)}><KindIcon kind={k} size={13} />{t(`kind_${k}`)}</span>)}
         {trip.needs_review > 0 && <Chip className="chip-amber">{t("trip_review_n", { n: trip.needs_review })}</Chip>}
+        {trip.preparations_pending > 0 && <Chip>{t("trip_preparations_n", { n: trip.preparations_pending })}</Chip>}
         {trip.muted && <Chip>{t("trip_muted")}</Chip>}
         {trip.docs?.status === "problem" && <Chip className="chip-danger">{t("docs_status_problem")}</Chip>}
       </div>

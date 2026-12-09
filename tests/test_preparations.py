@@ -18,6 +18,9 @@ def test_preparations_persist_and_follow_a_merged_trip(tmp_path, monkeypatch):
         created = client.post(edit, json={"trip": second["id"], "title": "Collect the tickets"}).json()
         item = created["items"][0]
         assert created["pending"] == 1 and item["done"] is False
+        listing = client.post("/shipments/api/ui/call", json={"name": "trips_list", "arguments": {"filter": "all"}})
+        card = next(trip for trip in listing.json()["trips"] if trip["id"] == second["id"])
+        assert card["preparations_pending"] == 1
         reply = client.post("/api/agent/call", headers={"Authorization": "Bearer " + app.state.token},
                             json={"name": "trip_preparation_set",
                                   "arguments": {"trip": second["id"], "task": item["id"], "done": True}})

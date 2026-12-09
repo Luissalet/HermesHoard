@@ -55,7 +55,7 @@ The native interfaces are under `/products/` and `/shipments/`. Both offer Spani
 - Mark a parcel as received to stop tracking it and keep it in History. Use **Resume tracking** to undo a manual receipt. Merge duplicate records from the shipment details. Delivered purchases can create warranty deadlines in the paperwork app. See [Shipments and travel](provenance/phileas_hoard/README.md) for the module's settings, tools and routes.
 
 **Trips**
-- **Preparations** shows the pending task count for each trip and lets you add, edit and complete your own tasks. Tasks follow the trip when trips are merged.
+- The trip list shows how many preparations are pending. Open **Preparations** in a trip to add, edit or complete tasks. Tasks follow the trip when trips are merged.
 - **Copy address** is available for trips and their segments, as well as shipments, watchers and watched products. Opening a family address focuses the item. A segment address takes you to the exact segment.
 - Trips with segments (flights, trains, hotels, transport) imported from booking mail or added by hand, with gate, coach, seat and class notes.
 - Check-in and departure reminders, document-expiry checks, calendar export, and a budget with currency helpers.

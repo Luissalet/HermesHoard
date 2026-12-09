@@ -89,6 +89,7 @@ class Ops:
         start = tripslib._d(trip.get("start_date") or "")
         live = [s for s in segs if s["status"] != CANCELLED]
         nxt = min((s for s in live if (s.get("dep_ts") or 0) >= self.now() and s["kind"] in TRANSPORT), key=lambda s: s["dep_ts"], default=None)
+        extra = trip.get("extra") or {}
         return {"id": trip["id"], "title": trip.get("title") or "", "destination": trip.get("destination") or "",
                 "destination_label": airports.city_name(trip.get("destination") or "", cfg.lang), "destination_country": trip.get("destination_country") or "",
                 "start_date": trip.get("start_date") or "", "end_date": trip.get("end_date") or "", "status": status, "currency": trip.get("currency") or "EUR",
@@ -96,7 +97,8 @@ class Ops:
                 "cancelled": trip.get("cancelled"), "notes": trip.get("notes") or "", "segments": len(segs), "active_segments": len(live),
                 "kinds": sorted({s["kind"] for s in live}), "needs_review": sum(1 for s in segs if s.get("needs_review")),
                 "next": ({"id": nxt["id"], "label": notices.label(nxt, cfg.lang), "dep_local": nxt.get("dep_local")} if nxt else None),
-                "docs": (trip.get("extra") or {}).get("docs"), "history_only": trip.get("history_only"),
+                "docs": extra.get("docs"), "history_only": trip.get("history_only"),
+                "preparations_pending": sum(not task["done"] for task in extra.get("preparations", [])),
                 "expenses": len(self.t.expenses(trip["id"]))}
 
     def trip_detail(self, key: str) -> dict[str, Any]:

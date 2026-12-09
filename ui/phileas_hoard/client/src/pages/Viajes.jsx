@@ -128,7 +128,9 @@ export default function Viajes() {
               <tbody>
                 {past.map((x) => (
                   <tr key={x.id}>
-                    <td><a href={`#/viaje/${encodeURIComponent(x.id)}`}>{x.title}</a><div className="help">{segCount(t, x.active_segments)}</div></td>
+                    <td><a href={`#/viaje/${encodeURIComponent(x.id)}`}>{x.title}</a><div className="help">
+                      {segCount(t, x.active_segments)}{x.preparations_pending > 0 && ` · ${t("trip_preparations_n", { n: x.preparations_pending })}`}
+                    </div></td>
                     <td className="r">{tripWhen(x, lang)}</td>
                     <td className="r"><StatusChip status="past" /></td>
                   </tr>
