@@ -14,6 +14,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_expense_save` registra el importe de un envío en el libro de cuentas, usando la cuenta y categoría indicadas. Devuelve la dirección del movimiento y recupera el existente en un reintento. El importe se expresa en la moneda de la cuenta.
 
+`shipment_pickup_deadline_save` envía el plazo de recogida que consta en el envío al gestor de papeleo. Devuelve la dirección del plazo y su fecha. La siguiente llamada actualiza el mismo plazo y conserva la dirección del envío como origen.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje
