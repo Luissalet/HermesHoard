@@ -91,6 +91,8 @@ The Hoard Hub's **Run on** control can move Hermes to a DGX Spark and back. Targ
 - **Copilot**. Both interfaces carry the floating Faustus panel and keep their own conversation spaces. Text-model requests use the family's configured global model service.
 - **Skills**: `hoard-daily-digest`, `hoard-what-happened`, `web-to-clean-markdown` and `unattended-brief` are offered to connecting agents.
 
+**Addresses, related records and family links.** Every shipment, trip, watcher and watched product has a family address: `hoard://hermes/shipment/<id>`, `hoard://hermes/trip/<id>`, `hoard://hermes/watcher/<id>` and `hoard://hermes/target/<id>`. The manifest (`x-family.open`) tells the Hub which page shows each one, so a search result or a link in another app opens the exact shipment, trip, watcher or product. Their detail pages show **Related across the family**: what the other apps know about that record. Hermes builds the question itself from the stored record and sends only what was bought and the shop's name (a trip: its title and destination; a watcher: its name; a product: its label and shop), always in the personal sphere. Tracking numbers, order references, pickup codes, addresses, prices, notes and anything from the mails behind a shipment never travel, and whatever the page sends besides the address is ignored. An address that is not one of these records is refused without asking. A `hoard://` reference saved on a bought watcher is shown as a link that opens the record in the app that owns it. Each module serves its own routes (`/shipments/api/family/…`, `/products/api/family/…`). Code: `phileas_hoard/family_related.py`, `tantalus_hoard/family_related.py`; tests: `tests/test_family_related.py`.
+
 ## Project layout
 
 | Path | Contents |

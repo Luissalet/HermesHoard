@@ -3,6 +3,7 @@ import { changedFields } from "../copilot-context.js";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { EventCard } from "../components/cards.jsx";
+import FamilyRelated from "../components/FamilyRelated.jsx";
 import { Busy, Chip, Confidence, Empty, ErrorBox, ExtLink, Field, Icon, PriceChart, Price, Rel, Section, StatePill, Thumb, useBusy, useLoad } from "../components/ui.jsx";
 import { clock, hostOf, joinList, parseNum, shortClock, splitList } from "../format.js";
 import { SELLER_POLICIES } from "../meta.js";
@@ -146,7 +147,7 @@ function ObservationsTable({ observations: all }) {
 }
 
 export default function Target({ param: id, sub }) {
-  const { t, dash, refreshDash, notify, confirm } = useApp();
+  const { t, lang, dash, refreshDash, notify, confirm } = useApp();
   const [busy, run] = useBusy();
   const editing = sub === "edit";
   const hist = useLoad(() => api.history(id, 300), [id]);
@@ -251,6 +252,7 @@ export default function Target({ param: id, sub }) {
         {evs.data && !events.length && <Empty>{t("no_events")}</Empty>}
         <div className="card-grid">{events.map((e) => <EventCard key={e.id} event={e} compact onChanged={reload} />)}</div>
       </Section>
+      {!editing && <FamilyRelated key={tg.id} kind="target" id={tg.id} title={tg.label || tg.last_title || ""} lang={lang} />}
     </div>
   );
 }

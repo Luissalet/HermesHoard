@@ -5,6 +5,7 @@ import { Eta, ReceivedButton, TrackingNumber, useRefresh } from "../components/c
 import { Busy, Chip, Confidence, CopyButton, Empty, ErrorBox, ExtLink, Field, Icon, ICONS, Progress, Rel, Section, StatusPill, useBusy, useLoad } from "../components/ui.jsx";
 import { useContextProvider, useRebasedDraft } from "../components/hooks.js";
 import ShipmentMerge from "../components/ShipmentMerge.jsx";
+import FamilyRelated from "../components/FamilyRelated.jsx";
 import { clock, dayLabel, shortClock, windowLabel } from "../format.js";
 import { BASIS_ICON, STATUS_META } from "../meta.js";
 
@@ -298,7 +299,7 @@ function SourcesPanel({ s, sources }) {
 }
 
 export default function Detalle({ param }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const { data, error, loading, reload } = useLoad(() => api.shipment(param), [param]);
   if (loading && !data) return <div className="space-y-3"><a href="#/" className="btn-link">{t("back_to_list")}</a><p className="help">…</p></div>;
   if (!data) {
@@ -325,6 +326,7 @@ export default function Detalle({ param }) {
           <SourcesPanel s={s} sources={data.sources || []} />
         </div>
       </div>
+      <FamilyRelated key={s.id} kind="shipment" id={s.id} title={s.label || s.item || ""} lang={lang} />
       <EditForm s={s} onChanged={reload} />
     </div>
   );

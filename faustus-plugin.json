@@ -158,6 +158,12 @@
     "absorbs": [
       "tantalus_hoard",
       "phileas_hoard"
+    ],
+    "open": [
+      {"uri": "hoard://hermes/shipment/{id}", "path": "/shipments/#/envio/{id}"},
+      {"uri": "hoard://hermes/trip/{id}", "path": "/shipments/#/viaje/{id}"},
+      {"uri": "hoard://hermes/watcher/{id}", "path": "/products/#/watchers/{id}"},
+      {"uri": "hoard://hermes/target/{id}", "path": "/products/#/target/{id}"}
     ]
   },
   "skills": {"slugs": ["hoard-daily-digest", "hoard-what-happened", "web-to-clean-markdown", "unattended-brief"], "limit": 4},

@@ -3,6 +3,8 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { CandidateRow, EventCard, InfoRow, ListingCard } from "../components/cards.jsx";
 import WatcherForm from "../components/WatcherForm.jsx";
+import FamilyRelated from "../components/FamilyRelated.jsx";
+import FamilyLinks, { hasFamilyUri } from "../components/FamilyLinks.jsx";
 import { Busy, Chip, Confidence, Empty, ErrorBox, ExtLink, Field, Icon, ModeChip, Price, Rel, Section, StatePill, Switch, Tabs, useBusy, useLoad } from "../components/ui.jsx";
 import { clock, hostOf, joinList, parseNum, safeUrl, splitLines } from "../format.js";
 import { MODE_META, SELLER_POLICIES } from "../meta.js";
@@ -461,7 +463,9 @@ function PurchasePanel({ watcher, onChanged }) {
         <div className="space-y-2">
           <dl className="m-0 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
             <dt className="help">{t("purchase_marked_at")}</dt><dd className="m-0">{bought.ts ? clock(bought.ts, lang) : "—"}</dd>
-            <dt className="help">{t("purchase_reference_saved")}</dt><dd className="m-0 min-w-0 break-all">{bought.purchase_ref || "—"}</dd>
+            <dt className="help">{t("purchase_reference_saved")}</dt>{hasFamilyUri(bought.purchase_ref)
+              ? <FamilyLinks as="dd" key={bought.purchase_ref} lang={lang} className="m-0 min-w-0 break-all">{bought.purchase_ref}</FamilyLinks>
+              : <dd className="m-0 min-w-0 break-all">{bought.purchase_ref || "—"}</dd>}
           </dl>
           <p className="help">{t("purchase_resume_hint")}</p>
         </div>
@@ -487,7 +491,7 @@ function PurchasePanel({ watcher, onChanged }) {
 }
 
 function WatcherDetail({ id, editing }) {
-  const { t, refreshDash, notify, confirm, packs, loadPacks } = useApp();
+  const { t, lang, refreshDash, notify, confirm, packs, loadPacks } = useApp();
   const [busy, run] = useBusy();
   const { data: w, error, reload } = useLoad(() => api.call("watcher_get", { watcher_id: id }), [id]);
   useEffect(() => { loadPacks(); }, [loadPacks]);
@@ -580,6 +584,7 @@ function WatcherDetail({ id, editing }) {
           <div className="card-grid">{(w.recent_events || []).map((e) => <EventCard key={e.id} event={e} compact onChanged={reload} />)}</div>
         </Section>
       )}
+      {!editing && <FamilyRelated key={w.id} kind="watcher" id={w.id} title={w.name || ""} lang={lang} />}
     </div>
   );
 }
