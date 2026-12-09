@@ -19,6 +19,7 @@ def catalog():
     tools = json.loads((ROOT / (PRODUCT + "_hoard") / "catalog.json").read_text(encoding="utf-8"))
     from hermes_hoard.expenses import TOOL as expense_tool
     from hermes_hoard.family_intake import TOOLS as intake_tools
+    from hermes_hoard.pickup_deadlines import TOOL as pickup_deadline_tool
     from hermes_hoard.preparations import TOOLS as preparation_tools
     from hermes_hoard.product_memory import TOOLS as memory_tools
     from hermes_hoard.purchases import TOOL as purchase_tool
@@ -34,6 +35,7 @@ def catalog():
         expense_tool,
         today_tool,
         search_tool,
+        pickup_deadline_tool,
     ] + preparation_tools + memory_tools + intake_tools + [{k: v for k, v in t.items() if k not in {"module", "native_name"}} for t in tools]
 
 

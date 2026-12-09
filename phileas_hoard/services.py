@@ -300,7 +300,7 @@ class Services:
                              "promise_min_days": s.get("promise_min_days"), "promise_max_days": s.get("promise_max_days"),
                              "promise_business": s.get("promise_business"), "check_count": s.get("check_count"),
                              "fail_count": s.get("fail_count"), "sub_ref": s.get("sub_ref"), "origin_city": s.get("origin_city"),
-                             "dest_country": s.get("dest_country")},
+                             "dest_country": s.get("dest_country"), "pickup_deadline_ref": extra.get("pickup_deadline_ref")},
                 "events": self.store.events(s["id"]),
                 "mails": [{k: m.get(k) for k in ("message_id", "ts", "from_address", "subject", "kind", "snippet")}
                           for m in self.store.mails(shipment_id=s["id"], limit=50)],

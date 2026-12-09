@@ -5,7 +5,7 @@ import { Eta, ReceivedButton, TrackingNumber, useRefresh } from "../components/c
 import { Busy, Chip, Confidence, CopyButton, Empty, ErrorBox, ExtLink, Field, Icon, ICONS, Progress, Rel, Section, StatusPill, useBusy, useLoad } from "../components/ui.jsx";
 import { useContextProvider, useRebasedDraft } from "../components/hooks.js";
 import ShipmentMerge from "../components/ShipmentMerge.jsx";
-import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
+import FamilyRelated, { Arrival, CopyAddress, DetailStatus, FamilyLinks, RelatedJump } from "../components/FamilyRelated.jsx";
 import ShipmentExpense from "../components/ShipmentExpense.jsx";
 import { clock, dayLabel, shortClock, windowLabel } from "../format.js";
 import { BASIS_ICON, STATUS_META } from "../meta.js";
@@ -162,6 +162,42 @@ function EtaPanel({ s, similar, onChanged }) {
   );
 }
 
+function PickupDeadlineAction({ shipment, lang }) {
+  const [saved, setSaved] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+  const receipt = saved || shipment.pickup_deadline_ref;
+  const copy = lang === "en"
+    ? { add: "Send deadline to paperwork", update: "Update paperwork deadline", saving: "Saving deadline…",
+      saved: "Deadline saved", error: "Could not save the deadline. Try again when paperwork is available." }
+    : { add: "Enviar plazo a Papeleo", update: "Actualizar plazo en Papeleo", saving: "Guardando plazo…",
+      saved: "Plazo guardado", error: "No se ha podido guardar el plazo. Reintenta cuando Papeleo esté disponible." };
+  async function save() {
+    setSaving(true);
+    setError(false);
+    try {
+      const response = await fetch("/api/shipment-pickup-deadlines", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shipment: shipment.id }),
+      });
+      if (!response.ok) throw new Error();
+      setSaved(await response.json());
+    } catch {
+      setError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return <div className="space-y-2">
+    <button className="btn btn-sm" type="button" disabled={saving} onClick={save}>
+      {saving ? copy.saving : receipt ? copy.update : copy.add}
+    </button>
+    {receipt && <div className="help break-all" role="status">
+      {copy.saved}{" · "}<FamilyLinks lang={lang}>{receipt.uri}</FamilyLinks>
+    </div>}
+    {error && <p className="help" role="alert">{copy.error}</p>}
+  </div>;
+}
+
 function PickupPanel({ s }) {
   const { t, lang } = useApp();
   const [shown, setShown] = useState(false);
@@ -183,6 +219,7 @@ function PickupPanel({ s }) {
             </>
           )}
         </dl>
+        {s.pickup_deadline && <PickupDeadlineAction key={s.id} shipment={s} lang={lang} />}
       </div>
     </Section>
   );
