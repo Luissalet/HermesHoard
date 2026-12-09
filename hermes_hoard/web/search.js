@@ -1,4 +1,5 @@
 import { node, rootLanguage } from "./module-actions.js";
+import { mountRecentResults } from "./recent-results.js";
 import { mountSavedSearches } from "./saved-searches.js";
 
 const labels = {
@@ -48,6 +49,8 @@ if (form) {
     kind = Object.hasOwn(copy.types, entry.kind) ? entry.kind : "";
     void search();
   });
+  const recent = mountRecentResults(language, copy, input);
+  const resultLinks = () => [...results.querySelectorAll("a")];
   const buttons = Object.entries(copy.types).map(([type, label]) => {
     const button = node("button", label, { type: "button", className: "secondary" });
     button.onclick = () => {
@@ -119,8 +122,13 @@ if (form) {
       status.textContent = [summary, ...availability].join("  |  ");
       results.replaceChildren(...data.items.map((row) => {
         const li = node("li");
-        const link = node("a", "", { href: row.url + "&return=search" });
+        const url = row.url + "&return=search";
+        const link = node("a", "", { href: url });
         link.append(node("strong", row.title || copy[row.kind]), node("span", preview(row)));
+        link.addEventListener("click", () => recent.remember(row, url));
+        link.addEventListener("auxclick", (event) => {
+          if (event.button === 1) recent.remember(row, url);
+        });
         li.append(link);
         return li;
       }));
@@ -146,7 +154,7 @@ if (form) {
   });
   input.addEventListener("keydown", (event) => {
     if (event.isComposing || displayed !== input.value.trim()) return;
-    const links = [...results.querySelectorAll("a")];
+    const links = input.value.trim() ? resultLinks() : recent.links();
     if (!links.length) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -156,8 +164,8 @@ if (form) {
       links[0].click();
     }
   });
-  results.addEventListener("keydown", (event) => {
-    const links = [...results.querySelectorAll("a")];
+  document.getElementById("search").addEventListener("keydown", (event) => {
+    const links = results.contains(event.target) ? resultLinks() : recent.links();
     const index = links.indexOf(event.target);
     if (index < 0 || !["ArrowDown", "ArrowUp", "Escape"].includes(event.key)) return;
     event.preventDefault();
