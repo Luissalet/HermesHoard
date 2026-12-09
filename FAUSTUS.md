@@ -57,6 +57,8 @@ Los avisos fechados de viaje en `hermes_today` incluyen el título y el enlace d
 
 `hermes_preparations_board` pagina los preparativos pendientes de los viajes activos. Puedes filtrar por vencidos, próximos o sin fecha y completar una tarea con `trip_preparation_set`.
 
+`trip_preparations_to_agenda` envía juntos los preparativos pendientes con fecha de un viaje. Devuelve el resultado de cada tarea y los totales confirmados, en curso y con error.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje
