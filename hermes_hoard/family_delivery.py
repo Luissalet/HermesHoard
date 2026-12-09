@@ -132,7 +132,7 @@ async def deliver(svc, app, operation, args, save):
             Ref.model_validate(response.get("result"))
         except ValidationError:
             return failed(request_id, "missing_destination_reference", retryable=True)
-    if response.get("status") in ("pending", "done"):
+    if response.get("status") in ("pending", "done", "failed"):
         with db.transaction():
             if response["status"] == "done":
                 save(response)
