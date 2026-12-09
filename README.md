@@ -52,6 +52,7 @@ The native interfaces are under `/products/` and `/shipments/`. Both offer Spani
 - Mark a parcel as received to stop tracking it and keep it in History. Use **Resume tracking** to undo a manual receipt. Merge duplicate records from the shipment details. Delivered purchases can create warranty deadlines in the paperwork app. See [Shipments and travel](provenance/phileas_hoard/README.md) for the module's settings, tools and routes.
 
 **Trips**
+- **Preparations** shows the pending task count for each trip and lets you add, edit and complete your own tasks. Tasks follow the trip when trips are merged.
 - Trips with segments (flights, trains, hotels, transport) imported from booking mail or added by hand, with gate, coach, seat and class notes.
 - Check-in and departure reminders, document-expiry checks, calendar export, and a budget with currency helpers.
 - Expenses with people, payers and splits, rename a person, merge two trips, or split selected bookings into a new trip. Expenses can be handed to the money ledger.

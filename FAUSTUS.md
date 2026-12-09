@@ -7,3 +7,7 @@ Hermes reúne la vigilancia de productos, el seguimiento de envíos y la planifi
 `shipment_from_purchase` guarda un envío a partir de la dirección de un producto vigilado o un vigilante. Acepta una referencia de pedido y un número de seguimiento opcionales. Devuelve la dirección `hoard://hermes/shipment/…` y la ruta para abrir el envío. El envío conserva el origen. Para una compra con varios paquetes, se puede indicar el número de seguimiento de cada uno.
 
 La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módulos de Productos y Envíos se activan desde Funciones o con `hermes_set_module`.
+
+## Preparativos de viaje
+
+`trip_preparations` lista los preparativos de un viaje y el número de pendientes. `trip_preparation_set` añade un preparativo por título o modifica uno existente mediante su identificador. Se puede marcar como hecho, reabrir, renombrar o quitar.

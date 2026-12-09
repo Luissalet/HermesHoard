@@ -19,7 +19,8 @@ class NativeResponse(Response):
             body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + name + " · " + self.module.spec["name"] + "</title>").encode(), body, count=1)
             body = re.sub(rb'data-hoard-app="[^"]*"', f'data-hoard-app="{product}"'.encode(), body)
             extra = (b'<link rel="stylesheet" href="/static/product-theme.css"><link rel="stylesheet" href="/static/module-shell.css">'
-                     b'<script type="module" src="/static/purchases.js"></script>')
+                     b'<script type="module" src="/static/purchases.js"></script>'
+                     b'<script type="module" src="/static/preparations.js"></script>')
             body = body.replace(b"</head>", extra + b"</head>", 1)
             bar = (f'<nav class="fusion-bar" aria-label="{name}"><a href="/"><img src="/static/icon-192.png" width="28" height="28" alt="">{name}</a>'
                    f'<span>{self.module.spec["name"]}</span><a class="fusion-functions" href="/">Funciones</a></nav>').encode()
