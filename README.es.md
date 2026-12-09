@@ -42,6 +42,7 @@ Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen cas
 - Vigilantes de ideas de regalo pedidos por la app de personas, cotejo de compras y presupuesto mostrado en los avisos.
 - Marcar un vigilante como comprado (con una referencia local opcional) para dejar de comprobarlo.
 - **Memoria central** consulta o guarda la ficha de un vigilante o producto con su título, estado y dirección de la familia.
+- Los vigilantes con varios productos muestran el menor precio disponible registrado en cada moneda, con acceso a la ficha y hora de lectura.
 
 **Envíos**
 - Desde un vigilante o un producto vigilado, **Seguir envío** rellena el artículo y la tienda y abre el envío guardado. Puedes añadir el número de seguimiento más tarde. El envío conserva un enlace a su origen. La operación también está disponible como `shipment_from_purchase` por MCP.
