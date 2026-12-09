@@ -17,7 +17,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, StrictBool, ValidationError
 
 
 DRAIN_S = 10.0     # how long turning a module off waits for calls in flight before cancelling them
@@ -180,6 +180,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     app.state.modules = modules
     app.state.token = token
     app.state.data_dir = data_dir
+    from . import purchases
+    purchases.install(app, modules)
 
     @app.middleware("http")
     async def local_request_guard(request, call_next):
@@ -260,7 +262,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
 
     @app.get("/api/agent/tools")
     async def tools():
-        return {"service": product + "-hoard", "tools": controls + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog],
+        return {"service": product + "-hoard", "tools": controls + [purchases.TOOL] + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog],
                 "instructions": "Independent modules, all OFF on first use. Never enable a collector merely to discover its tools. Existing tool names and schemas are preserved."}
 
     @app.post("/api/agent/call")
@@ -272,6 +274,12 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             return await module_list()
         if tool == product + "_set_module":
             return await toggle_module(args.get("module"), Toggle(enabled=args.get("enabled")))
+        if tool == purchases.TOOL["name"]:
+            try:
+                body = purchases.PurchaseShipment.model_validate(args)
+            except ValidationError as exc:
+                raise HTTPException(422, detail="invalid_purchase_shipment") from exc
+            return purchases.register(modules, body)
         if tool not in by_name:
             raise HTTPException(404, "Unknown tool")
         module = modules[by_name[tool]["module"]]
