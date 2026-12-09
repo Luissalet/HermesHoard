@@ -39,6 +39,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `hermes_pending_receipts` pagina los pedidos con algo por recibir. Devuelve cada línea pendiente con su cantidad y unidad, más el enlace a las líneas del envío.
 
+La ficha de la recepción toma el resultado del campo `details` confirmado por el destino. Inventario ofrece `applied` y Ledger devuelve `matched_minor` y `remaining_minor` en la unidad menor de la moneda.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje

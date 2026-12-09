@@ -1,20 +1,49 @@
 import React, { useState } from "react";
 import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy } from "./ui.jsx";
+import { locale, money } from "../format.js";
 import FamilyDestination from "./FamilyDestination.jsx";
+import { receiptOutcome } from "./receipt-result.js";
 
 const copy = {
   es: { inventory: "Enviar a inventario", ledger: "Conciliar movimiento", paid: "Pagado",
     pending: "El destino sigue procesando el envío.", check: "Consultar de nuevo", saved: "Envío confirmado",
     missing: "Indica la revisión de la ficha de destino.", project: "Asocia un proyecto al pedido para enviar la recepción.",
     document: "Justificante", documentRevision: "Indica la revisión del justificante.",
+    inventoryOutcome: "Inventario", ledgerOutcome: "Conciliación", applied: "Cantidades aplicadas",
+    noApplied: "No se han aplicado cantidades.", matched: "Importe conciliado", remaining: "Importe por conciliar",
     failed: "No se ha podido completar el envío. Reinténtalo." },
   en: { inventory: "Send to inventory", ledger: "Reconcile movement", paid: "Paid",
     pending: "The destination is still processing the delivery.", check: "Check again", saved: "Delivery confirmed",
     missing: "Enter the revision of the destination record.", project: "Link a project to the order to send the receipt.",
     document: "Supporting document", documentRevision: "Enter the supporting document revision.",
+    inventoryOutcome: "Inventory", ledgerOutcome: "Reconciliation", applied: "Applied quantities",
+    noApplied: "No quantities applied.", matched: "Matched amount", remaining: "Amount left to reconcile",
     failed: "Could not complete the delivery. Try again." },
 };
+
+function Outcome({ handoff, receipt, ledger, currency, lang, scale, t }) {
+  const { amounts, applied } = receiptOutcome(handoff.details, receipt.lines, scale);
+  const quantity = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
+  return <div className="space-y-1" data-receipt-outcome={handoff.operation}>
+    <p><strong>{ledger ? t.ledgerOutcome : t.inventoryOutcome}</strong> · {t.saved} ·{" "}
+      <FamilyLinks className="break-all" lang={lang}>{handoff.result.uri}</FamilyLinks>
+    </p>
+    {handoff.document && <p>{t.document} · <FamilyLinks className="break-all" lang={lang}>{handoff.document.uri}</FamilyLinks></p>}
+    {ledger && (amounts.matched !== null || amounts.remaining !== null) && <dl className="flex flex-wrap gap-x-6 gap-y-1">
+      {Object.entries(amounts).filter(([, amount]) => amount !== null).map(([field, amount]) =>
+        <div key={field}><dt>{t[field]}</dt><dd className="m-0 num">{money(amount, currency, lang)}</dd></div>)}
+    </dl>}
+    {!ledger && applied && (applied.length ? <div>
+      <p>{t.applied}</p>
+      <ul className="m-0 list-none p-0">
+        {applied.map((line, index) => <li key={line.line_id + ":" + index}>
+          {line.title} · {quantity.format(line.quantity)} {line.unit}
+        </li>)}
+      </ul>
+    </div> : <p>{t.noApplied}</p>)}
+  </div>;
+}
 
 function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
   const t = copy[lang] || copy.es;
@@ -23,7 +52,9 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
   const [payments, setPayments] = useState({});
   const [state, setState] = useState("");
   const [busy, setBusy] = useState(false);
-  const digits = new Intl.NumberFormat(lang, { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+  let digits = 2;
+  try { digits = new Intl.NumberFormat(locale(lang), { style: "currency", currency }).resolvedOptions().maximumFractionDigits; }
+  catch { /* Older records can contain a currency label instead of a code. */ }
   const scale = 10 ** digits;
   const operation = ledger ? "reconcile_purchase" : "receive_delivery_lines";
   const known = Object.values(receipt.handoffs || {}).filter((handoff) => handoff.operation === operation);
@@ -62,12 +93,11 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
     }
   }
 
-  return <details>
+  return <>
+    {known.map((handoff) => <Outcome key={handoff.request_id} handoff={handoff} receipt={receipt}
+      ledger={ledger} currency={currency} lang={lang} scale={scale} t={t} />)}
+    <details>
     <summary className="font-semibold">{ledger ? t.ledger : t.inventory}</summary>
-    {known.map((handoff) => <div key={handoff.request_id} className="help">
-      <p>{t.saved} · <FamilyLinks className="break-all" lang={lang}>{handoff.result.uri}</FamilyLinks></p>
-      {handoff.document && <p>{t.document} · <FamilyLinks className="break-all" lang={lang}>{handoff.document.uri}</FamilyLinks></p>}
-    </div>)}
     <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={send}>
       <FamilyDestination shipment={shipment} kind={ledger ? "ledger" : "inventory"} lang={lang}
         value={target} onChange={setTarget} disabled={busy} />
@@ -84,7 +114,8 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
       </Busy>
     </form>
     {state && <p className="help" role={state === "pending" ? "status" : "alert"}>{t[state]}</p>}
-  </details>;
+    </details>
+  </>;
 }
 
 export default function ReceiptHandoff(props) {
