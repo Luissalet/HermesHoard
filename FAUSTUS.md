@@ -33,6 +33,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_purchase_line_add` añade una línea a un envío existente. `shipment_purchase_project_set` asocia el proyecto que se usará al enviar sus recepciones a la familia.
 
+`shipment_reconcile_receipt` admite un `document` opcional y conserva la referencia del justificante junto al movimiento confirmado. Puedes buscar documentos con `shipment_destination_search` y `kind: "document"`.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje
