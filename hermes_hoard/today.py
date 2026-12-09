@@ -4,11 +4,13 @@ from datetime import date
 from urllib.parse import quote
 
 from fastapi import HTTPException
+from pydantic import BaseModel
 
 from phileas_hoard.action import action_required, sort_key as action_sort_key
 from phileas_hoard.model import OUT_FOR_DELIVERY
 
 from .purchase_lines import pending_orders
+from .family_delivery import tool
 
 TOOL = {
     "name": "hermes_today",
@@ -16,6 +18,15 @@ TOOL = {
     "inputSchema": {"type": "object", "properties": {}},
     "annotations": {"readOnlyHint": True},
 }
+
+
+class ReceiptPage(BaseModel):
+    offset: int = 0
+    limit: int = 20
+
+
+PENDING_TOOL = tool("hermes_pending_receipts", "List shipments with order lines still to receive.",
+                    ReceiptPage, read_only=True)
 
 ROUTES = {
     "shipment": "/shipments/#/envio/",
@@ -32,17 +43,26 @@ def item(kind, ident, title, **metadata):
             "url": ROUTES[kind] + encoded + "?from=family", **metadata}
 
 
-def shipments(svc):
-    today = date.fromtimestamp(svc.clock())
-    arrivals, actions = [], []
-    pending = {}
+def receipt_rows(svc):
+    pending = []
     for ident, title, lines in pending_orders(svc.store):
-        metadata = {"reason": "purchase_receipt", "pending": len(lines)}
+        metadata = {
+            "reason": "purchase_receipt", "pending": len(lines),
+            "lines": [{"line_id": line["line_id"], "title": line.get("title") or line["line_id"],
+                       "quantity": line["pending"], "unit": line["unit"]} for line in lines],
+        }
         if len(lines) == 1:
             metadata.update({"quantity": lines[0]["pending"], "unit": lines[0]["unit"]})
         row = item("shipment", ident, title, **metadata)
         row["url"] += "&panel=purchase-lines"
-        pending[ident] = row
+        pending.append((ident, row))
+    return pending
+
+
+def shipments(svc):
+    today = date.fromtimestamp(svc.clock())
+    arrivals, actions = [], []
+    pending = dict(receipt_rows(svc))
     for row in svc.store.shipments(active=True, limit=300):
         action = action_required(row, today)
         label = row["label"] or row["item"] or row["merchant"]
@@ -91,8 +111,7 @@ SECTIONS = {
 }
 
 
-async def section(modules, key):
-    module_key, read = SECTIONS[key]
+async def read_section(modules, module_key, read, offset=0, limit=4):
     module = modules[module_key]
     app = module.app
     if app is None or module.stopping:
@@ -103,7 +122,23 @@ async def section(modules, key):
         if module.stopping or module.app is not app:
             return {"state": "off", "items": [], "count": 0}
         return {"state": "error", "items": [], "count": 0}
-    return {"state": "ready", "items": rows[:4], "count": len(rows)}
+    return {"state": "ready", "items": rows[offset:offset + limit], "count": len(rows)}
+
+
+async def section(modules, key):
+    module_key, read = SECTIONS[key]
+    return await read_section(modules, module_key, read)
+
+
+def pending_receipts(svc):
+    return [row for _, row in receipt_rows(svc)]
+
+
+async def receipt_page(modules, args):
+    offset = max(args.offset, 0)
+    limit = min(100, max(args.limit, 1))
+    page = await read_section(modules, "shipments", pending_receipts, offset, limit)
+    return {**page, "offset": offset, "limit": limit}
 
 
 async def all_sections(modules):
@@ -111,6 +146,10 @@ async def all_sections(modules):
 
 
 def install(app, modules):
+    @app.get("/api/pending-receipts")
+    async def receipts(offset: int = 0, limit: int = 20):
+        return await receipt_page(modules, ReceiptPage(offset=offset, limit=limit))
+
     @app.get("/api/today")
     async def today():
         return await all_sections(modules)
