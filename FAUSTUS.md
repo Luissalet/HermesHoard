@@ -4,6 +4,8 @@ Hermes reúne la vigilancia de productos, el seguimiento de envíos y la planifi
 
 `hermes_today` y `GET /api/today` devuelven un resumen de envíos, viajes y avisos vigentes con direcciones exactas. Cada sección devuelve su propio estado. La portada consulta cada bloque por separado y consultar el resumen no activa módulos.
 
+`hermes_search` y `GET /api/search` buscan fichas locales de los módulos activos por texto o identificadores. Devuelven los resultados ordenados, el total de coincidencias y el estado de cada módulo.
+
 ## Compras y envíos
 
 `shipment_from_purchase` guarda un envío a partir de la dirección de un producto vigilado o un vigilante. Acepta una referencia de pedido y un número de seguimiento opcionales. Devuelve la dirección `hoard://hermes/shipment/…` y la ruta para abrir el envío. El envío conserva el origen. Para una compra con varios paquetes, se puede indicar el número de seguimiento de cada uno.

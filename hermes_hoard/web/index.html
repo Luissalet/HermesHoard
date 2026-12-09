@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/static/family.css">
   <script type="module" src="/static/app.js"></script>
   <script type="module" src="/static/today.js"></script>
+  <script type="module" src="/static/search.js"></script>
   <script type="module" src="/api/copilot/launcher.js"></script>
 </head>
 <body>
@@ -24,6 +25,15 @@
     <div class="title-row"><div><h1>Funciones</h1><p>Activa solo lo que quieras usar.</p></div><button id="stop-all" type="button" class="secondary">Desactivar todas</button></div>
     <div class="summary" role="status" aria-live="polite"><span class="indicator" aria-hidden="true"></span><span id="summary">Conectando…</span></div>
     <p id="error" role="alert" hidden></p>
+    <section id="search" aria-labelledby="search-title">
+      <h2 id="search-title">Buscar en Hermes</h2>
+      <form id="hermes-search-form" role="search" class="hermes-search-form">
+        <input type="search" id="hermes-search-input" aria-labelledby="search-title" autocomplete="off">
+        <button type="submit" class="secondary">Buscar</button>
+      </form>
+      <p id="hermes-search-status" role="status"></p>
+      <ul id="hermes-search-results" class="today-list"></ul>
+    </section>
     <section id="today" aria-labelledby="today-title">
       <h2 id="today-title">Hoy en Hermes</h2>
       <div id="today-sections" class="today-grid"></div>

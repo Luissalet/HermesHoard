@@ -48,7 +48,18 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 .today-column { min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
 .today-column h3 { margin: 0 0 6px; font-size: 16px; }
 .today-list { list-style: none; margin: 0 0 8px; padding: 0; }
-.today-list a { display: grid; min-height: 44px; padding: 6px 0; overflow-wrap: anywhere; }
+.today-list a { display: grid; min-height: 44px; padding: 6px 0; overflow-wrap: anywhere; text-decoration: none; }
+.today-list a:hover strong { text-decoration: underline; }
 .today-list span { color: var(--muted); font-size: 13px; }
 .today-more { display: inline-flex; min-height: 36px; align-items: center; }
 @media (max-width: 720px) { .today-grid { grid-template-columns: 1fr; gap: 10px; } }
+
+#search { margin: 0 0 28px; scroll-margin-top: 16px; }
+#search h2 { margin: 0 0 10px; font-size: 22px; }
+.hermes-search-form { display: flex; flex-wrap: wrap; gap: 8px; max-width: 46rem; }
+.hermes-search-form input {
+  min-width: 0; flex: 1 1 13rem; min-height: 44px; padding: 8px 12px; font: inherit;
+  background: var(--hoard-sunken); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+}
+#hermes-search-status:not(:empty) { margin-top: 8px; }
+#hermes-search-results:not(:empty) { margin-top: 8px; max-width: 46rem; }
