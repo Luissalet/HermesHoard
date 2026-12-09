@@ -6,6 +6,7 @@ import { Busy, Chip, Confidence, CopyButton, Empty, ErrorBox, ExtLink, Field, Ic
 import { useContextProvider, useRebasedDraft } from "../components/hooks.js";
 import ShipmentMerge from "../components/ShipmentMerge.jsx";
 import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
+import ShipmentExpense from "../components/ShipmentExpense.jsx";
 import { clock, dayLabel, shortClock, windowLabel } from "../format.js";
 import { BASIS_ICON, STATUS_META } from "../meta.js";
 
@@ -316,6 +317,7 @@ export default function Detalle({ param, query }) {
       <ErrorBox error={error} />
       <EtaPanel s={s} similar={data.similar || []} onChanged={reload} />
       <PickupPanel s={s} />
+      <ShipmentExpense key={s.id} shipment={s.id} lang={lang} />
       <div className="grid gap-6 xl:grid-cols-2">
         <Timeline events={data.events || []} />
         <div className="space-y-6">

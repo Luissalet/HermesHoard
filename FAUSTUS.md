@@ -8,6 +8,8 @@ Hermes reúne la vigilancia de productos, el seguimiento de envíos y la planifi
 
 La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módulos de Productos y Envíos se activan desde Funciones o con `hermes_set_module`.
 
+`shipment_expense_save` registra el importe de un envío en el libro de cuentas, usando la cuenta y categoría indicadas. Devuelve la dirección del movimiento y recupera el existente en un reintento. El importe se expresa en la moneda de la cuenta.
+
 ## Preparativos de viaje
 
 `trip_preparations` lista los preparativos de un viaje y el número de pendientes. `trip_preparation_set` añade un preparativo por título o modifica uno existente mediante su identificador. Se puede marcar como hecho, reabrir, renombrar o quitar.
