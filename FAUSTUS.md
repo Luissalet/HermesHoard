@@ -6,6 +6,8 @@ Hermes reúne la vigilancia de productos, el seguimiento de envíos y la planifi
 
 `hermes_search` y `GET /api/search` buscan fichas locales de los módulos activos por texto o identificadores. Aceptan el filtro opcional `kind` y devuelven vistas previas, el total de coincidencias por tipo y el estado de cada módulo.
 
+`hermes_saved_searches` lista las búsquedas que se han guardado. `hermes_saved_search_set` guarda una consulta con su tipo opcional o la quita con `remove=true`. Los accesos se conservan entre sesiones.
+
 ## Compras y envíos
 
 `shipment_from_purchase` guarda un envío a partir de la dirección de un producto vigilado o un vigilante. Acepta una referencia de pedido y un número de seguimiento opcionales. Devuelve la dirección `hoard://hermes/shipment/…` y la ruta para abrir el envío. El envío conserva el origen. Para una compra con varios paquetes, se puede indicar el número de seguimiento de cada uno.
