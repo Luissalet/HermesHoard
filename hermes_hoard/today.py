@@ -8,9 +8,11 @@ from fastapi import HTTPException
 from phileas_hoard.action import action_required, sort_key as action_sort_key
 from phileas_hoard.model import OUT_FOR_DELIVERY
 
+from .purchase_lines import pending_orders
+
 TOOL = {
     "name": "hermes_today",
-    "description": "See today's parcels, travel preparations and product alerts with their exact family addresses.",
+    "description": "See today's parcels, outstanding order quantities, travel preparations and product alerts.",
     "inputSchema": {"type": "object", "properties": {}},
     "annotations": {"readOnlyHint": True},
 }
@@ -33,17 +35,25 @@ def item(kind, ident, title, **metadata):
 def shipments(svc):
     today = date.fromtimestamp(svc.clock())
     arrivals, actions = [], []
+    pending = {}
+    for ident, title, lines in pending_orders(svc.store):
+        metadata = {"reason": "purchase_receipt", "pending": len(lines)}
+        if len(lines) == 1:
+            metadata.update({"quantity": lines[0]["pending"], "unit": lines[0]["unit"]})
+        row = item("shipment", ident, title, **metadata)
+        row["url"] += "&panel=purchase-lines"
+        pending[ident] = row
     for row in svc.store.shipments(active=True, limit=300):
         action = action_required(row, today)
         label = row["label"] or row["item"] or row["merchant"]
         if action:
             actions.append(item("shipment", row["id"], label, action=action, date=action["deadline"]))
-        elif row["status"] == OUT_FOR_DELIVERY or row["eta_likely"] == today.isoformat():
+        elif row["id"] not in pending and (row["status"] == OUT_FOR_DELIVERY or row["eta_likely"] == today.isoformat()):
             arrivals.append(item("shipment", row["id"], label, reason="arrival", date=row["eta_likely"]))
     actions.sort(key=action_sort_key)
     for row in actions:
         row["reason"] = row.pop("action")["kind"]
-    return actions + arrivals
+    return actions + list(pending.values()) + arrivals
 
 
 def travel(svc):

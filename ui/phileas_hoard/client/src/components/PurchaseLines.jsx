@@ -19,7 +19,7 @@ async function load(shipment) {
   return (await response.json()).order;
 }
 
-export default function PurchaseLines({ shipment, lang }) {
+export default function PurchaseLines({ shipment, lang, focus }) {
   const t = copy[lang] || copy.es;
   const [order, setOrder] = useState(null);
   const [values, setValues] = useState({});
@@ -27,6 +27,7 @@ export default function PurchaseLines({ shipment, lang }) {
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
   const attempt = useRef(null);
+  const section = useRef(null);
   const number = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
 
   useEffect(() => {
@@ -43,6 +44,13 @@ export default function PurchaseLines({ shipment, lang }) {
       window.removeEventListener("shipment-transfer-complete", refresh);
     };
   }, [shipment]);
+  const orderKey = order?.key;
+  useEffect(() => {
+    if (focus && orderKey && section.current) {
+      section.current.focus({ preventScroll: true });
+      section.current.scrollIntoView({ block: "start" });
+    }
+  }, [focus, orderKey]);
   if (!order) return null;
 
   const lines = order.lines.map((line) => ({ line_id: line.line_id, quantity: Number(values[line.line_id]) || 0 }))
@@ -76,7 +84,8 @@ export default function PurchaseLines({ shipment, lang }) {
     }
   }
 
-  return <Section id="purchase-lines" title={t.title}>
+  return <div ref={section} tabIndex={-1} aria-labelledby="purchase-lines">
+    <Section id="purchase-lines" title={t.title}>
     <div className="panel space-y-3">
       <p className="help">{t.origin} <FamilyLinks className="break-all" lang={lang}>{order.origin.uri}</FamilyLinks></p>
       <form className="space-y-3" onSubmit={record}>
@@ -109,5 +118,6 @@ export default function PurchaseLines({ shipment, lang }) {
         </ul>
       </div>}
     </div>
-  </Section>;
+    </Section>
+  </div>;
 }
