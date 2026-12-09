@@ -8,6 +8,7 @@ import ShipmentMerge from "../components/ShipmentMerge.jsx";
 import FamilyRelated, { Arrival, CopyAddress, DetailStatus, FamilyLinks, RelatedJump } from "../components/FamilyRelated.jsx";
 import ShipmentExpense from "../components/ShipmentExpense.jsx";
 import PurchaseLines from "../components/PurchaseLines.jsx";
+import PickupAgenda from "../components/PickupAgenda.jsx";
 import { clock, dayLabel, shortClock, windowLabel } from "../format.js";
 import { BASIS_ICON, STATUS_META } from "../meta.js";
 
@@ -221,6 +222,7 @@ function PickupPanel({ s }) {
           )}
         </dl>
         {s.pickup_deadline && <PickupDeadlineAction key={s.id} shipment={s} lang={lang} />}
+        {s.pickup_deadline && <PickupAgenda key={"agenda-" + s.id} shipment={s.id} lang={lang} />}
       </div>
     </Section>
   );
