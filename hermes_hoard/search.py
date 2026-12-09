@@ -1,6 +1,7 @@
 """Local cross-module search. Results use the same addresses as family links."""
 import asyncio
 from collections import Counter
+from urllib.parse import unquote, urlsplit
 
 from phileas_hoard.action import fold
 
@@ -9,7 +10,7 @@ from .today import item
 
 TOOL = {
     "name": "hermes_search",
-    "description": "Search local records by text and optional kind, with previews and counts for every kind.",
+    "description": "Search local records by text or family address, with previews and counts by kind.",
     "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}, "kind": {"type": "string"}}, "required": ["query"]},
     "annotations": {"readOnlyHint": True},
 }
@@ -33,32 +34,54 @@ LIMIT = 24
 PREVIEW = ("context", "date", "status", "price", "currency")
 
 
-def matches(db, queries, phrase):
+def address(query):
+    if not query.lower().startswith("hoard://"):
+        return None
+    try:
+        uri = urlsplit(query)
+    except ValueError:
+        return None
+    _, _, path = uri.path.partition("/")
+    kind, _, ident = path.partition("/")
+    for module, types in QUERIES.items():
+        if ident and kind in types and uri.netloc.lower() in ("hermes", "phileas" if module == "shipments" else "tantalus"):
+            return module, kind, unquote(ident)
+    return None
+
+
+def matches(db, queries, phrase, ident=None):
     words = phrase.split()
     hits = []
     for kind, sql in queries.items():
-        for row in db.query(sql):
+        rows = db.query(sql) if ident is None else db.query(sql + " WHERE id = ?", (ident,))
+        for row in rows:
             title = fold(row["title"])
             text = " ".join(fold(row[key]) for key in row.keys() if key != "id")
-            if all(word in text for word in words):
+            if ident is not None or all(word in text for word in words):
                 rank = 0 if title == phrase else 1 if title.startswith(phrase) else 2 if phrase in title else 3
                 preview = {key: row[key] for key in PREVIEW if key in row.keys() and row[key] not in (None, "")}
                 hits.append((rank, title, item(kind, row["id"], row["title"], preview=preview)))
     return hits
 
 
-async def module_matches(module, queries, phrase):
+async def module_matches(module, queries, phrase, ident=None):
     app = module.app
     if app is None or module.stopping:
         return "off", []
     try:
         db = app.state.services.store.db
-        return "ready", await asyncio.to_thread(matches, db, queries, phrase)
+        return "ready", await asyncio.to_thread(matches, db, queries, phrase, ident)
     except Exception:
         return ("off" if module.stopping or module.app is not app else "error"), []
 
 
 async def search(modules, query, kind=""):
+    direct = address(query.strip())
+    if direct is not None:
+        module, target, ident = direct
+        state, rows = await module_matches(modules[module], {target: QUERIES[module][target]}, "", ident)
+        return {"items": [row[2] for row in rows], "count": len(rows), "counts": {target: len(rows)} if rows else {},
+                "modules": {module: state}, "direct": True}
     phrase = " ".join(fold(query).split())
     if not phrase:
         return {"items": [], "count": 0, "counts": {}, "modules": {}}

@@ -34,10 +34,12 @@ if (form) {
   const results = document.getElementById("hermes-search-results");
   const filters = document.getElementById("hermes-search-filters");
   filters.setAttribute("aria-label", copy.filters);
+  input.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
   document.getElementById("search-title").textContent = copy.title;
   form.querySelector("button").textContent = copy.nav;
   let controller;
   let timer;
+  let displayed = "";
   let kind = "";
   try { kind = sessionStorage.getItem(kindKey) || ""; } catch { /* Start with all kinds. */ }
   if (!Object.hasOwn(copy.types, kind)) kind = "";
@@ -84,6 +86,7 @@ if (form) {
   async function search() {
     clearTimeout(timer);
     controller?.abort();
+    displayed = "";
     const query = input.value.trim();
     setSavedSearch(query, kind);
     try {
@@ -104,6 +107,11 @@ if (form) {
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (job.signal.aborted) return;
+      if (data.direct && kind) {
+        kind = "";
+        setSavedSearch(query, kind);
+        try { sessionStorage.setItem(kindKey, kind); } catch { /* The exact result is still available. */ }
+      }
       showFilters(data.counts);
       const summary = data.count ? copy.count(data.items.length, data.count) : copy.empty;
       const unavailable = Object.entries(data.modules).filter(([, state]) => state !== "ready");
@@ -116,8 +124,10 @@ if (form) {
         li.append(link);
         return li;
       }));
+      displayed = query;
     } catch (error) {
       if (error.name === "AbortError") return;
+      displayed = "";
       status.textContent = copy.failed;
       results.replaceChildren();
     }
@@ -130,8 +140,29 @@ if (form) {
   input.addEventListener("input", () => {
     clearTimeout(timer);
     controller?.abort();
+    displayed = "";
     setSavedSearch(input.value.trim(), kind);
     timer = setTimeout(search, 180);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.isComposing || displayed !== input.value.trim()) return;
+    const links = [...results.querySelectorAll("a")];
+    if (!links.length) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      links[event.key === "ArrowDown" ? 0 : links.length - 1].focus();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      links[0].click();
+    }
+  });
+  results.addEventListener("keydown", (event) => {
+    const links = [...results.querySelectorAll("a")];
+    const index = links.indexOf(event.target);
+    if (index < 0 || !["ArrowDown", "ArrowUp", "Escape"].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === "Escape") input.focus();
+    else (links[index + (event.key === "ArrowDown" ? 1 : -1)] || input).focus();
   });
   document.addEventListener("hermes-modules-changed", () => { if (input.value.trim()) void search(); });
   function restore() {
@@ -139,14 +170,23 @@ if (form) {
     if (!input.value) {
       try { input.value = sessionStorage.getItem(storageKey) || ""; } catch { /* Use the visible query. */ }
     }
-    input.focus({ preventScroll: true });
     if (input.value) void search();
   }
-  window.addEventListener("hashchange", restore);
+  window.addEventListener("hashchange", () => {
+    restore();
+    if (location.hash === "#search") input.focus({ preventScroll: true });
+  });
+  window.addEventListener("load", () => {
+    // The browser can reset focus while it scrolls to the initial fragment.
+    requestAnimationFrame(() => {
+      if (location.hash === "#search" && document.activeElement === document.body) input.focus({ preventScroll: true });
+    });
+  }, { once: true });
   restore();
 }
 if (bar) {
   const link = node("a", "", { href: "/#search" });
+  link.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
   bar.append(link);
   function update() {
     const copy = labels[document.documentElement.lang] || labels.es;
@@ -157,4 +197,16 @@ if (bar) {
   new MutationObserver(update).observe(document.documentElement, { attributeFilter: ["lang"] });
   window.addEventListener("hashchange", update);
   update();
+}
+if (form || bar) {
+  document.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+    event.preventDefault();
+    if (form) {
+      if (location.hash !== "#search") location.hash = "search";
+      document.getElementById("hermes-search-input").focus();
+    } else {
+      location.assign("/#search");
+    }
+  });
 }

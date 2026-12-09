@@ -29,6 +29,7 @@ The native interfaces are under `/products/` and `/shipments/`. Both offer Spani
 
 **Search Hermes** finds shipments, trips, segments, watchers and products by text, reference or tracking number. Filter by type and see details such as the retailer, date or price in each row. **Back to search** restores the query and filter.
 Save a search with its type filter to run it again from the home page.
+Use **Ctrl+K** from either module to go to Search. Arrow keys move between results and Enter opens a record. You can also search by an exact Hermes address.
 
 **Products: watching shops**
 - Watchers on product pages and shop searches for restock, price changes and thresholds, pre-orders and releases, new products; a confidence score, revalidation, and an anti-scalper policy decide what is worth an alert.

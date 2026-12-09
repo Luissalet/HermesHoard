@@ -29,6 +29,7 @@ Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen cas
 
 **Buscar en Hermes** encuentra envíos, viajes, tramos, vigilantes y productos por texto, referencias o número de seguimiento. Puedes filtrar por tipo y ver datos como la tienda, la fecha o el precio en la fila. Al volver de una ficha se recuperan la consulta y el filtro.
 Puedes guardar una búsqueda con su filtro de tipo y volver a ejecutarla desde la portada.
+Usa **Ctrl+K** desde cualquiera de los módulos para ir a Buscar. Las flechas recorren los resultados e Intro abre la ficha. También puedes buscar por la dirección exacta de Hermes.
 
 **Productos: vigilancia de tiendas**
 - Vigilantes sobre páginas de producto y búsquedas de tiendas para reposición, cambios y umbrales de precio, reservas y lanzamientos, y productos nuevos; una puntuación de confianza, la revalidación y una política antirrevendedores deciden qué merece un aviso.
