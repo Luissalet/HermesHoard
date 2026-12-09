@@ -53,6 +53,8 @@ La ficha de la recepción toma el resultado del campo `details` confirmado por e
 
 `trip_preparation_to_agenda` publica el recordatorio de un preparativo con fecha. `agenda_apply_change` aplica los cambios que vuelven de Agenda, tanto a las recogidas de envíos como a los preparativos de viaje.
 
+Los avisos fechados de viaje en `hermes_today` incluyen el título y el enlace del preparativo pendiente que vence primero.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje

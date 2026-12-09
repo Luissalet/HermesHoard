@@ -102,6 +102,7 @@ class Ops:
                 "docs": extra.get("docs"), "history_only": trip.get("history_only"),
                 "itinerary_document": extra.get("itinerary_document"),
                 "preparations_pending": preparations["pending"], "preparations_due": preparations["next_due"],
+                "preparations_next_task": preparations["next_task"], "preparations_next_title": preparations["next_title"],
                 "preparations_overdue": preparations["overdue"],
                 "expenses": len(self.t.expenses(trip["id"]))}
 

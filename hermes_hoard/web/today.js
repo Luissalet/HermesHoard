@@ -47,7 +47,8 @@ function context(record) {
     : text[record.reason] || text.alert;
   const day = record.date?.slice(0, 10);
   const date = day && new Date(day + "T12:00:00");
-  return date && !Number.isNaN(date.valueOf()) ? reason + " · " + formatter.format(date) : reason;
+  const detail = date && !Number.isNaN(date.valueOf()) ? reason + " · " + formatter.format(date) : reason;
+  return record.preparation ? record.preparation + " · " + detail : detail;
 }
 
 function section(key) {

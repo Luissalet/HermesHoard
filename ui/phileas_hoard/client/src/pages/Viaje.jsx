@@ -517,7 +517,8 @@ export default function Viaje({ param, query }) {
   const trip = data.trip;
   const segments = data.segments;
   const segmentId = query?.get("segment");
-  const fromFamily = query?.get("from") === "family";
+  const preparationsOpen = query?.get("panel") === "preparations" || !!query?.get("preparation");
+  const fromFamily = query?.get("from") === "family" && !preparationsOpen;
   if (segmentId && !segments.some((segment) => segment.id === segmentId)) {
     return <DetailStatus missing lang={lang} back="#/viajes" />;
   }
