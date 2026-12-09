@@ -9,12 +9,12 @@ const TAG = "hermes-related";
 const HEADINGS = {
   es: { jump: "Relacionado", arrival: "Abierto desde la familia", missing: "Este elemento ya no está",
     copy: "Copiar dirección", copied: "Dirección copiada", copyFailed: "Selecciona la dirección para copiarla.",
-    error: "No se ha podido cargar este elemento.", retry: "Reintentar", list: "Volver a la lista",
+    error: "No se ha podido cargar este elemento.", loading: "Cargando ficha…", retry: "Reintentar", list: "Volver a la lista",
     waiting: "Sigue buscando…", stopped: "La memoria central no está en marcha.",
     failed: "La memoria central no ha podido contestar.", private: "Elemento privado: no se consulta la memoria." },
   en: { jump: "Related", arrival: "Opened from the family", missing: "This item is no longer available",
     copy: "Copy address", copied: "Address copied", copyFailed: "Select the address to copy it.",
-    error: "This item could not be loaded.", retry: "Retry", list: "Back to the list",
+    error: "This item could not be loaded.", loading: "Loading item…", retry: "Retry", list: "Back to the list",
     waiting: "Still looking…", stopped: "The central memory is not running.",
     failed: "The central memory could not answer.", private: "Private item: the memory is not asked." },
 };
@@ -129,7 +129,7 @@ export function Arrival({ as: Tag = "header", active, title, lang, children, ...
 
 export function DetailStatus({ error, missing, lang, back, reload }) {
   const words = copy(lang);
-  if (!error && !missing) return <p className="help" role="status">…</p>;
+  if (!error && !missing) return <p className="help" role="status">{words.loading}</p>;
   const gone = missing || error?.status === 404 || error?.code === "not_found";
   return <div className="space-y-3">
     <p className="banner banner-warn" role="alert">{gone ? words.missing : words.error}</p>
