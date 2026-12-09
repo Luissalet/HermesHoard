@@ -1207,12 +1207,12 @@ TOOLS: list[Tool] = [
          "Sinónimos: vuelve a estar disponible, avisos de reposición por correo, lista de deseos, ya puedes reservar, bajada de precio.",
          StockNoticesArgs, _ann(True), run_stock_notices),
     Tool("stock_notices_scan",
-         "Read the shops' stock mail now (read-only) and turn fresh matches into alerts. Leer avisos de stock del correo ahora.\n"
+         "Read stock mail and alert on fresh matches. Leer avisos de stock del correo.\n"
          "Restock / on sale -> RESTOCK or SALE_OPEN, reservations -> PREORDER_OPEN, price drop -> PRICE_DROP, sold out -> ends the live "
          "alerts with the usual follow-up. Mails older than mail.notices.max_age_hours are recorded without an alert.",
          StockNoticesScanArgs, _ann(False, idempotent=False, open_world=True), run_stock_notices_scan),
     Tool("stock_notice_set",
-         "Correct a stock notice: assign it to a target (raises its alert when the mail is fresh) or ignore it. Asignar o ignorar un aviso.",
+         "Assign a stock notice (alerts if fresh) or ignore it. Asignar o ignorar un aviso.",
          StockNoticeSetArgs, _ann(False), run_stock_notice_set),
     Tool("radar_status",
          "Aggregator radar: shops with stock now per chain (Carrefour, GAME, El Corte Inglés...). Radar de tiendas.\n"
@@ -1248,12 +1248,12 @@ TOOLS: list[Tool] = [
          "Sinónimos: vigila esto, avísame cuando baje de precio, regalo, lista de deseos.",
          WatcherAddArgs, _ann(False, idempotent=False), run_watcher_add),
     Tool("cart_jobs",
-         "Products the browser adds to the basket the moment they can be bought, and whether it is watching. Cesta automática.\n"
+         "List products queued for automatic baskets and browser status. Cesta automática.\n"
          "Per job: shop, page, reload interval, last heartbeat of the browser extension, last state read and the stage reached (added, "
          "pay, password, delivery, lost). Also the extension's key. Sinónimos: cesta automática, añadir al carrito solo, compra asistida.",
          Empty, _ann(True), run_cart_jobs),
     Tool("cart_job_add",
-         "Add a product page, or a list of yours at the shop, for the browser to put in the basket on restock. Añadir a la cesta al reponer.\n"
+         "Queue a shop page or list to add to the basket on restock. Añadir a la cesta al reponer.\n"
          "The browser extension keeps the page open, adds one unit when the buy button comes alive and walks the checkout up to the page "
          "with the pay button; each stage raises an alert on every channel. It never pays. Adding a page that is already there re-arms it.",
          CartJobAddArgs, _ann(False, idempotent=False), run_cart_job_add),
@@ -1268,8 +1268,7 @@ TOOLS: list[Tool] = [
          "(x.interval_s) and the last run's counts. Sinónimos: chivatazos de stock, cuentas de X, Twitter, avisos de gente.",
          Empty, _ann(True), run_x_status),
     Tool("x_login",
-         "Open a window of Hermes's browser on X's login page so the person logs in once (on a Spark: on its remote desktop). "
-         "Conectar X.\nReturns when the window is closed and reads the X sources once to confirm the session. The password is typed "
+         "Open Hermes's browser for X sign-in. Conectar X.\nReturns when the window is closed and reads the X sources once to confirm the session. The password is typed "
          "by the person in the window and never stored by Hermes. Sinónimos: iniciar sesión en X, conectar Twitter.",
          Empty, _ann(False, idempotent=False, open_world=True), run_x_login),
     Tool("x_read",
