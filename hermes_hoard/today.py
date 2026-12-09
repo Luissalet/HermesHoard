@@ -92,6 +92,9 @@ def travel(svc):
                    date=trip["preparations_due"] or trip["start_date"], pending=pending, overdue=trip["preparations_overdue"])
         if pending:
             row["url"] += "&panel=preparations"
+            if task := trip.get("preparations_next_task"):
+                row["url"] += "&preparation=" + quote(task, safe="")
+                row["preparation"] = trip["preparations_next_title"]
         rows.append(row)
     return checkins + rows
 

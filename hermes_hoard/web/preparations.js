@@ -11,7 +11,8 @@ const copy = {
     agenda: "Añadir a Agenda", agendaUpdate: "Actualizar Agenda", agendaProject: "Proyecto de Atlas",
     agendaRevision: "Revisión, si no consta en la memoria", agendaSave: "Guardar en Agenda", agendaDate: "Indica una fecha para el preparativo.",
     agendaPending: "Agenda está procesando el preparativo.", agendaError: "No se ha podido guardar en Agenda. Reinténtalo.",
-    agendaReady: "Preparativo en Agenda", agendaCancelled: "Cancelado desde Agenda" },
+    agendaReady: "Preparativo en Agenda", agendaCancelled: "Cancelado desde Agenda",
+    missing: "Este preparativo ya no está en la lista." },
   en: { title: "Preparations", pending: "pending", loading: "Loading preparations…",
     empty: "Add what you still need to do before the trip.", failed: "Preparations could not be loaded or saved.",
     retry: "Retry", label: "New preparation", due: "Due date (optional)", overdue: "overdue",
@@ -21,7 +22,8 @@ const copy = {
     agenda: "Add to Agenda", agendaUpdate: "Update Agenda", agendaProject: "Atlas project",
     agendaRevision: "Revision, if unavailable in memory", agendaSave: "Save to Agenda", agendaDate: "Enter a date for the preparation.",
     agendaPending: "Agenda is processing the preparation.", agendaError: "Could not save to Agenda. Try again.",
-    agendaReady: "Preparation in Agenda", agendaCancelled: "Cancelled from Agenda" },
+    agendaReady: "Preparation in Agenda", agendaCancelled: "Cancelled from Agenda",
+    missing: "This preparation is no longer in the list." },
 };
 
 let renderVersion = 0;
@@ -38,12 +40,14 @@ async function render() {
   const trip = decodeURIComponent(match[1]);
   const lang = document.documentElement.lang === "en" ? "en" : "es";
   const words = copy[lang];
-  const opened = new URLSearchParams(location.hash.split("?")[1]).get("panel") === "preparations";
+  const query = new URLSearchParams(location.hash.split("?")[1]);
+  const requestedTask = query.get("preparation");
+  const opened = query.get("panel") === "preparations" || !!requestedTask;
   const button = node("button", words.title, { type: "button", className: "fusion-purchase-link", id: "trip-preparations-toggle" });
   button.setAttribute("aria-expanded", String(opened));
   button.setAttribute("aria-controls", "trip-preparations");
   const section = node("section", "", { className: "fusion-purchase", id: "trip-preparations", hidden: !opened });
-  const title = node("h2", words.title, { id: "trip-preparations-title" });
+  const title = node("h2", words.title, { id: "trip-preparations-title", tabIndex: -1 });
   section.setAttribute("aria-labelledby", title.id);
   const status = node("p", words.loading);
   status.setAttribute("role", "status");
@@ -150,14 +154,21 @@ async function render() {
     }
   };
 
+  let arrived = false;
   function show(data) {
     button.textContent = words.title + " (" + data.pending + ")";
     status.textContent = data.items.length
       ? data.pending + " " + words.pending + (data.overdue ? " · " + data.overdue + " " + words.overdue : "")
       : words.empty;
     form.hidden = false;
+    let activeRow;
     list.replaceChildren(...data.items.map((item) => {
       const row = node("li");
+      if (item.id === requestedTask) {
+        row.tabIndex = -1;
+        row.setAttribute("data-hoard-arrived", "");
+        activeRow = row;
+      }
       const check = node("input", "", { type: "checkbox", checked: item.done });
       check.setAttribute("aria-label", item.title);
       const edit = node("form");
@@ -186,6 +197,16 @@ async function render() {
       if (linked) row.append(node("span", linked, { className: "preparation-agenda-link" }));
       return row;
     }));
+    if (opened && !arrived) {
+      arrived = true;
+      if (requestedTask && !activeRow) status.textContent += " · " + words.missing;
+      const target = activeRow || title;
+      requestAnimationFrame(() => {
+        if (version !== renderVersion || !target.isConnected) return;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "nearest" });
+      });
+    }
     if (data.items.some((item) => item.agenda?.receipt?.result?.uri)) {
       if (linkController) {
         linkController.refresh();

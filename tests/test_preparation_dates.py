@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from hermes_hoard.app import create_app
 
 
-def test_preparation_dates_order_pending_work_and_open_the_panel_from_today(tmp_path, monkeypatch):
+def test_preparation_dates_open_the_earliest_pending_task_from_today(tmp_path, monkeypatch):
     monkeypatch.setenv("PHILEAS_OFFLINE", "1")
     monkeypatch.setenv("HOARD_EVENTS", "0")
     app = create_app(tmp_path, port=5221)
@@ -17,6 +17,10 @@ def test_preparation_dates_order_pending_work_and_open_the_panel_from_today(tmp_
         first = listing["items"][0]
         assert first["title"] == "Print directions" and listing["overdue"] == 1
         overview = client.get("/api/today/travel").json()["items"][0]
-        assert overview["date"] == "2001-01-02" and overview["url"].endswith("&panel=preparations")
+        assert overview["date"] == "2001-01-02" and overview["preparation"] == first["title"]
+        assert overview["url"].endswith("&panel=preparations&preparation=" + first["id"])
         updated = client.post(edit, json={"trip": trip, "task": first["id"], "done": True}).json()
         assert updated["next_due"] == "2099-11-30" and updated["overdue"] == 0
+        following = client.get("/api/today/travel").json()["items"][0]
+        assert following["preparation"] == "Collect maps"
+        assert following["url"].endswith("&preparation=" + updated["next_task"])
