@@ -44,6 +44,7 @@ The native interfaces are under `/products/` and `/shipments/`. Both offer Spani
 - Gift-idea watchers requested by the people app, purchase matching, and budget shown in alerts.
 - Mark a watcher as bought (with an optional local reference) to stop checking it.
 - **Central memory** looks up or saves a watcher or product with its title, state and family address.
+- **From the family** finds records in central memory. Open the result in its app or create a watcher that links back to the original record.
 - Watchers with multiple targets show the lowest recorded available price in each currency, with the time checked and a link to the target.
 
 **Shipments**

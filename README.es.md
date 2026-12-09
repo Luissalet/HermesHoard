@@ -44,6 +44,7 @@ Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen cas
 - Vigilantes de ideas de regalo pedidos por la app de personas, cotejo de compras y presupuesto mostrado en los avisos.
 - Marcar un vigilante como comprado (con una referencia local opcional) para dejar de comprobarlo.
 - **Memoria central** consulta o guarda la ficha de un vigilante o producto con su título, estado y dirección de la familia.
+- **Desde la familia** busca fichas en la memoria central. Puedes abrir el resultado en su aplicación, o crear un vigilante que conserva un enlace a la ficha de origen.
 - Los vigilantes con varios productos muestran el menor precio disponible registrado en cada moneda, con acceso a la ficha y hora de lectura.
 
 **Envíos**

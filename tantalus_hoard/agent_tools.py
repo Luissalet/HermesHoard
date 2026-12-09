@@ -718,7 +718,7 @@ def run_watcher_mark_bought(svc: Services, a: WatcherMarkBoughtArgs) -> dict[str
             "purchase_ref": (cfg.get("bought") or {}).get("purchase_ref", ref), "checks": "stopped; history kept"}
 
 
-def run_watcher_add(svc: Services, a: WatcherAddArgs) -> dict[str, Any]:
+def run_watcher_add(svc: Services, a: WatcherAddArgs, *, family_owner: str = "tantalus") -> dict[str, Any]:
     from .purchase_match import STOPWORDS
     from .extract import source_level_for_host, retailer_for_host
     name = (a.name or a.title or a.text).strip()
@@ -756,7 +756,7 @@ def run_watcher_add(svc: Services, a: WatcherAddArgs) -> dict[str, Any]:
                                          retailer=retailer_for_host(a.url) or "", source_level=added_source_level(a.url))
     svc._emit("tantalus.watcher.added", {"watcher_id": w["id"], "name": w["name"], "source_ref": ref})
     if ref.startswith("hoard://"):
-        _bg(svc, lambda: svc.refs_link(f"hoard://tantalus/watcher/{w['id']}", ref, "source", from_label=w["name"]))
+        _bg(svc, lambda: svc.refs_link(f"hoard://{family_owner}/watcher/{w['id']}", ref, "source", from_label=w["name"]))
     return {"ok": True, "existing": False, "watcher_id": w["id"], "name": w["name"], "terms": words,
             "target_id": target["id"] if target else "", "price_threshold": price,
             "note": "The first check runs on the next scheduler tick." if target else "No URL yet: discovery looks for product pages (candidates_list)."}
