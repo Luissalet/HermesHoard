@@ -24,11 +24,19 @@ class PreparationEdit(TripRef):
     remove: bool = False
 
 
+class PreparationCopy(TripRef):
+    source: str
+
+
 TOOLS = [
     {"name": "trip_preparations", "description": "List preparation tasks and the pending count for a trip.",
      "inputSchema": TripRef.model_json_schema(), "annotations": {"readOnlyHint": True}},
     {"name": "trip_preparation_set", "description": "Add, date, rename, complete, reopen or remove a preparation task for a trip.",
      "inputSchema": PreparationEdit.model_json_schema(), "annotations": {"readOnlyHint": False}},
+    {"name": "trip_preparation_sources", "description": "List other trips with preparations that can be copied.",
+     "inputSchema": TripRef.model_json_schema(), "annotations": {"readOnlyHint": True}},
+    {"name": "trip_preparations_copy", "description": "Reuse another trip's preparations and shift their due dates.",
+     "inputSchema": PreparationCopy.model_json_schema(), "annotations": {"idempotentHint": True, "readOnlyHint": False}},
 ]
 
 
@@ -37,13 +45,68 @@ def result(ident, tasks, today):
     return {"trip": ident, "items": ordered, **summary(tasks, today)}
 
 
-def run(modules, args):
+def lookup_trip(modules, ident):
     svc = services(modules, "shipments")
-    store = svc.tstore
     try:
-        trip = store.trip(args.trip)
+        return svc, svc.tstore.trip(ident)
     except PhileasError as exc:
         raise HTTPException(404, detail="trip_not_found") from exc
+
+
+def persist(store, ident, tasks):
+    store.db.execute("UPDATE trips SET extra = json_set(extra, '$.preparations', json(?)), updated_ts = ? WHERE id = ?",
+                     (json.dumps(tasks, ensure_ascii=False), store.clock(), ident))
+
+
+def sources(modules, args):
+    svc, _ = lookup_trip(modules, args.trip)
+    rows = []
+    for trip in reversed(svc.tstore.trips()):
+        tasks = items_for(trip)
+        if trip["id"] != args.trip and tasks:
+            rows.append({"trip": trip["id"], "title": trip.get("title") or "", "start": trip.get("start_date") or "", "count": len(tasks)})
+    return {"items": rows}
+
+
+def shifted_due(task, source, target):
+    try:
+        before = date.fromisoformat(source.get("start_date") or "")
+        after = date.fromisoformat(target.get("start_date") or "")
+        due = date.fromisoformat(task.get("due") or "")
+        return (after + (due - before)).isoformat()
+    except (ValueError, OverflowError):
+        return ""
+
+
+def copy_tasks(modules, args):
+    svc, _ = lookup_trip(modules, args.trip)
+    store = svc.tstore
+    with store.db.transaction():
+        _, target = lookup_trip(modules, args.trip)
+        _, source = lookup_trip(modules, args.source)
+        tasks = items_for(target)
+        seen = {(task.get("copied_from") or {}).get("task") for task in tasks
+                if (task.get("copied_from") or {}).get("trip") == args.source}
+        added = []
+        if args.source != args.trip:
+            for task in items_for(source):
+                if task["id"] in seen:
+                    continue
+                entry = {"id": uuid4().hex, "title": task["title"], "done": False,
+                         "copied_from": {"trip": args.source, "task": task["id"]}}
+                due = shifted_due(task, source, target)
+                if due:
+                    entry["due"] = due
+                added.append(entry)
+        if added:
+            tasks.extend(added)
+            persist(store, args.trip, tasks)
+    return {**result(args.trip, tasks, svc.travel.today().isoformat()), "copied": len(added)}
+
+
+def run(modules, args):
+    svc, trip = lookup_trip(modules, args.trip)
+    store = svc.tstore
     tasks = items_for(trip)
     today = svc.travel.today().isoformat()
     if type(args) is TripRef:
@@ -76,8 +139,7 @@ def run(modules, args):
                 task["done"] = args.done
             if due is not None:
                 task["due"] = due
-    store.db.execute("UPDATE trips SET extra = json_set(extra, '$.preparations', json(?)), updated_ts = ? WHERE id = ?",
-                     (json.dumps(tasks, ensure_ascii=False), store.clock(), args.trip))
+    persist(store, args.trip, tasks)
     return result(args.trip, tasks, today)
 
 
@@ -89,3 +151,11 @@ def install(app, modules):
     @app.post("/api/trip-preparations")
     async def edit(args: PreparationEdit):
         return run(modules, args)
+
+    @app.get("/api/trips/{trip}/preparation-sources")
+    async def source_trips(trip: str):
+        return sources(modules, TripRef(trip=trip))
+
+    @app.post("/api/trip-preparations/copy")
+    async def copy(args: PreparationCopy):
+        return copy_tasks(modules, args)

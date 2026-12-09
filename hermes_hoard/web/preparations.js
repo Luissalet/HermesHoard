@@ -5,11 +5,15 @@ const copy = {
   es: { title: "Preparativos", pending: "pendientes", loading: "Cargando preparativos…",
     empty: "Añade lo que te queda por preparar para el viaje.", failed: "No se han podido cargar o guardar los preparativos.",
     retry: "Reintentar", label: "Nuevo preparativo", due: "Fecha límite (opcional)", overdue: "fuera de plazo",
-    add: "Añadir", remove: "Quitar", save: "Guardar", close: "Cerrar" },
+    add: "Añadir", remove: "Quitar", save: "Guardar", close: "Cerrar", reuse: "Copiar de otro viaje",
+    source: "Viaje de origen", choose: "Elige un viaje", none: "No hay otros viajes con preparativos.",
+    copied: (count) => count ? "Preparativos copiados: " + count : "Los preparativos de este viaje ya estaban copiados." },
   en: { title: "Preparations", pending: "pending", loading: "Loading preparations…",
     empty: "Add what you still need to do before the trip.", failed: "Preparations could not be loaded or saved.",
     retry: "Retry", label: "New preparation", due: "Due date (optional)", overdue: "overdue",
-    add: "Add", remove: "Remove", save: "Save", close: "Close" },
+    add: "Add", remove: "Remove", save: "Save", close: "Close", reuse: "Copy from another trip",
+    source: "Source trip", choose: "Choose a trip", none: "No other trips have preparations.",
+    copied: (count) => count ? "Preparations copied: " + count : "Preparations from this trip were already copied." },
 };
 
 let renderVersion = 0;
@@ -40,13 +44,44 @@ async function render() {
   deadlineLabel.append(deadline);
   form.append(label, deadlineLabel, node("button", words.add, { type: "submit" }));
   const retry = node("button", words.retry, { type: "button", hidden: true });
-  section.append(title, status, list, form, retry);
+  const reuse = node("details");
+  const reuseStatus = node("p");
+  reuseStatus.setAttribute("role", "status");
+  const reuseForm = node("form", "", { hidden: true });
+  const choice = node("select");
+  const sourceLabel = node("label", words.source);
+  sourceLabel.append(choice);
+  const copyButton = node("button", words.reuse, { type: "submit", disabled: true });
+  reuseForm.append(sourceLabel, copyButton);
+  reuse.append(node("summary", words.reuse), reuseStatus, reuseForm);
+  section.append(title, status, list, form, reuse, retry);
   bar.after(section);
   bar.append(button);
   button.onclick = () => {
     section.hidden = !section.hidden;
     button.setAttribute("aria-expanded", String(!section.hidden));
     if (!section.hidden && !form.hidden) entry.focus();
+  };
+  choice.onchange = () => { copyButton.disabled = !choice.value; };
+  reuse.ontoggle = async () => {
+    if (!reuse.open) return;
+    reuseStatus.textContent = words.loading;
+    reuseForm.hidden = true;
+    try {
+      const { items } = await request("/api/trips/" + match[1] + "/preparation-sources");
+      if (version !== renderVersion) return;
+      choice.replaceChildren(node("option", words.choose, { value: "" }), ...items.map((item) =>
+        node("option", [item.title || item.trip, item.start].filter(Boolean).join(" · ") + " (" + item.count + ")", { value: item.trip })));
+      copyButton.disabled = true;
+      reuseForm.hidden = !items.length;
+      reuseStatus.textContent = items.length ? "" : words.none;
+    } catch {
+      if (version === renderVersion) reuseStatus.textContent = words.failed;
+    }
+  };
+  reuseForm.onsubmit = (event) => {
+    event.preventDefault();
+    if (choice.value) void change({ source: choice.value });
   };
 
   function show(data) {
@@ -82,12 +117,14 @@ async function render() {
   async function change(values) {
     if (pending) return;
     pending = true;
-    const controls = [...section.querySelectorAll("input, button")];
+    const controls = [...section.querySelectorAll("input, button, select")].filter((element) => !element.disabled);
     controls.forEach((element) => { element.disabled = true; });
     try {
-      const data = await request("/api/trip-preparations", "POST", { trip, ...values });
+      const path = values.source ? "/api/trip-preparations/copy" : "/api/trip-preparations";
+      const data = await request(path, "POST", { trip, ...values });
       if (version === renderVersion) {
-        if (!values.task) form.reset();
+        if (values.source) reuseStatus.textContent = words.copied(data.copied);
+        else if (!values.task) form.reset();
         show(data);
       }
     } catch {
