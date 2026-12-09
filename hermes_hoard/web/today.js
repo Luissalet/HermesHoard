@@ -1,6 +1,6 @@
-import { node, request } from "./module-actions.js";
+import { node, request, rootLanguage } from "./module-actions.js";
 
-const lang = localStorage.getItem("hermes-lang") || localStorage.getItem("phileas-lang") || localStorage.getItem("tantalus-lang") || "es";
+const lang = rootLanguage();
 const labels = {
   es: {
     title: "Hoy en Hermes", shipments: "Envíos", travel: "Viajes", products: "Productos",

@@ -21,11 +21,13 @@ Ambos módulos están **apagados en el primer arranque**. Abrir el panel o descu
 | Productos y ofertas | Stock, precios, reservas, lanzamientos, descubrimiento, búsqueda y puntuación de segunda mano, vigilancia de webs y noticias, ofertas del correo, radar de agregadores, vías de descarga con navegador, avisos, programaciones e historial |
 | Envíos y viajes | Lectura e importación del correo, números de seguimiento, transportistas, seguimiento y estimaciones de entrega, panel de entregas, incidencias, avisos, viajes y tramos, recordatorios de facturación y salida, correo de viajes, presupuestos y ayudas de moneda y hora |
 
-Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen castellano e inglés en Ajustes y comparten el tema Hoard, el icono de Hermes y el copiloto de Faustus. El panel de módulos está en castellano.
+Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen castellano e inglés en Ajustes y comparten el tema Hoard, el icono de Hermes y el copiloto de Faustus. La portada usa el idioma guardado en el navegador.
 
 ## Qué hace
 
 **Hoy en Hermes** reúne envíos con acciones pendientes o entrega prevista hoy, viajes próximos y avisos vigentes de productos. Cada bloque lleva a la ficha correspondiente.
+
+**Buscar en Hermes** encuentra envíos, viajes, tramos, vigilantes y productos por texto, referencias o número de seguimiento. Desde una ficha abierta en los resultados puedes volver a la búsqueda.
 
 **Productos: vigilancia de tiendas**
 - Vigilantes sobre páginas de producto y búsquedas de tiendas para reposición, cambios y umbrales de precio, reservas y lanzamientos, y productos nuevos; una puntuación de confianza, la revalidación y una política antirrevendedores deciden qué merece un aviso.

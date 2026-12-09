@@ -21,11 +21,13 @@ Both modules are **off on first start**. Opening the dashboard or discovering it
 | Products and deals | Stock, prices, pre-orders, releases, discovery, second-hand search and scoring, web and news watches, mail deals, aggregator radar, browser fetch lanes, notifications, schedules and history |
 | Shipments and travel | Mail parsing and import, tracking numbers, carriers, tracking and delivery estimates, delivery dashboard, incidents, notifications, trips and segments, check-in and departure reminders, travel mail, budgets and currency and time helpers |
 
-The native interfaces are under `/products/` and `/shipments/`. Both offer Spanish and English in Settings and share the Hoard theme, the Hermes icon and the Faustus copilot. The module dashboard is in Spanish.
+The native interfaces are under `/products/` and `/shipments/`. Both offer Spanish and English in Settings and share the Hoard theme, the Hermes icon and the Faustus copilot. The home page uses the language saved in the browser.
 
 ## What it does
 
 **Today in Hermes** brings together parcels needing action or due today, upcoming trips and current product alerts. Each item opens its detail page.
+
+**Search Hermes** finds shipments, trips, segments, watchers and products by text, reference or tracking number. Open a result and use **Back to search** to resume the same lookup.
 
 **Products: watching shops**
 - Watchers on product pages and shop searches for restock, price changes and thresholds, pre-orders and releases, new products; a confidence score, revalidation, and an anti-scalper policy decide what is worth an alert.

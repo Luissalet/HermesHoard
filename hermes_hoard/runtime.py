@@ -180,7 +180,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     app.state.modules = modules
     app.state.token = token
     app.state.data_dir = data_dir
-    from . import expenses, family_intake, preparations, product_memory, purchases, today
+    from . import expenses, family_intake, preparations, product_memory, purchases, search, today
     expense_lock = asyncio.Lock()
     expenses.install(app, modules, expense_lock)
     purchases.install(app, modules)
@@ -188,6 +188,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     product_memory.install(app, modules)
     today.install(app, modules)
     family_intake.install(app, modules)
+    search.install(app, modules)
 
     @app.middleware("http")
     async def local_request_guard(request, call_next):
@@ -268,7 +269,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
 
     @app.get("/api/agent/tools")
     async def tools():
-        return {"service": product + "-hoard", "tools": controls + [purchases.TOOL, expenses.TOOL, today.TOOL]
+        return {"service": product + "-hoard", "tools": controls + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS
                 + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog],
                 "instructions": "Independent modules, all OFF on first use. Never enable a collector merely to discover its tools. Existing tool names and schemas are preserved."}
@@ -284,6 +285,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             return await toggle_module(args.get("module"), Toggle(enabled=args.get("enabled")))
         if tool == today.TOOL["name"]:
             return await today.all_sections(modules)
+        if tool == search.TOOL["name"]:
+            return await search.search(modules, str(args.get("query") or ""))
         if tool == "watcher_family_search":
             return await family_intake.search(modules, str(args.get("query") or ""))
         if tool == "watcher_from_family":
