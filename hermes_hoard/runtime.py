@@ -181,7 +181,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     app.state.token = token
     app.state.data_dir = data_dir
     from . import (
-        expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparations, product_memory, purchase_handoffs, purchase_lines, purchases,
+        destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparations,
+        product_memory, purchase_handoffs, purchase_lines, purchases,
         saved_searches, search, shipment_transfers, today, trip_budget, trip_sources,
     )
     expense_lock = asyncio.Lock()
@@ -192,6 +193,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     purchases.install(app, modules)
     purchase_lines.install(app, modules)
     purchase_handoffs.install(app, modules, handoff_lock)
+    destination_search.install(app, modules)
     shipment_transfers.install(app, modules, handoff_lock)
     preparations.install(app, modules)
     product_memory.install(app, modules)
@@ -288,7 +290,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         return {"service": product + "-hoard", "tools": controls
                 + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL, trip_budget.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS + trip_sources.TOOLS
-                + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS
+                + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS + [destination_search.TOOL]
                 + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog],
                 "instructions": "Independent modules, all OFF on first use. Never enable a collector merely to discover its tools. Existing tool names and schemas are preserved."}
 
@@ -325,6 +327,11 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
                 return await shipment_transfers.resume(modules, handoff_lock, shipment_transfers.TransferRef.model_validate(args))
             except ValidationError as exc:
                 raise HTTPException(422, detail="invalid_shipment_transfer") from exc
+        if tool == destination_search.TOOL["name"]:
+            try:
+                return await destination_search.search(modules, destination_search.DestinationQuery.model_validate(args))
+            except ValidationError as exc:
+                raise HTTPException(422, detail="invalid_destination_search") from exc
         if tool == search.TOOL["name"]:
             return await search.search(modules, str(args.get("query") or ""), str(args.get("kind") or ""))
         if tool == "hermes_saved_searches":

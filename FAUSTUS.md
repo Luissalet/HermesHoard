@@ -27,6 +27,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_transfers` lista los envíos a la familia en curso o sin confirmar. `shipment_transfer_resume` continúa una petición guardada y recupera su referencia confirmada.
 
+`shipment_destination_search` busca ubicaciones, movimientos o proyectos para un envío. Devuelve la dirección y, cuando la memoria los ofrece, el localizador y la revisión.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje
