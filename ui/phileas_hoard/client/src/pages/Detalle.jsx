@@ -350,7 +350,9 @@ export default function Detalle({ param, query }) {
   if (!data) return <DetailStatus error={error} missing={!param} lang={lang} back="#/" reload={reload} />;
   const s = data.shipment;
   const isPrivate = s.archived || s.history_only || s.private;
-  const fromFamily = query?.get("from") === "family";
+  const receiptId = query?.get("receipt");
+  const purchasePanel = query?.get("panel") === "purchase-lines";
+  const fromFamily = query?.get("from") === "family" && !purchasePanel && !receiptId;
   return (
     <div className="space-y-6">
       <Header s={s} onChanged={reload} fromFamily={fromFamily} related={!isPrivate && !renaming} editing={renaming} setEditing={setRenaming} />
@@ -358,7 +360,7 @@ export default function Detalle({ param, query }) {
       <ErrorBox error={error} />
       <EtaPanel s={s} similar={data.similar || []} onChanged={reload} />
       <PickupPanel s={s} />
-      <PurchaseLines key={s.id} shipment={s.id} lang={lang} focus={query?.get("panel") === "purchase-lines"} />
+      <PurchaseLines key={s.id} shipment={s.id} lang={lang} focus={purchasePanel} receiptId={receiptId} />
       <ShipmentTransfers key={"transfers-" + s.id} shipment={s.id} lang={lang} />
       <ShipmentExpense key={s.id} shipment={s.id} lang={lang} />
       <div className="grid gap-6 xl:grid-cols-2">
