@@ -29,6 +29,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_destination_search` busca ubicaciones, movimientos o proyectos para un envío. Devuelve la dirección y, cuando la memoria los ofrece, el localizador y la revisión.
 
+`hermes_today` muestra recepciones pendientes en Envíos. El motivo `purchase_receipt` incluye el número de líneas pendientes y, si queda una sola, la cantidad y su unidad.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje

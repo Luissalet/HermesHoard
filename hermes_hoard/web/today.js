@@ -11,6 +11,9 @@ const labels = {
     RESTOCK: "Reposición", PREORDER_OPEN: "Preventa", SALE_OPEN: "Venta abierta", PRICE_DROP: "Bajada de precio", alert: "Aviso",
     preparations: (count) => count === 1 ? "1 preparativo pendiente" : count + " preparativos pendientes",
     overdue: (count) => count + " fuera de plazo",
+    purchase_receipt: (record, number) => record.pending === 1
+      ? number.format(record.quantity) + " " + record.unit + " por recibir"
+      : record.pending + " líneas por recibir",
   },
   en: {
     title: "Today in Hermes", shipments: "Shipments", travel: "Trips", products: "Products",
@@ -21,6 +24,9 @@ const labels = {
     RESTOCK: "Restock", PREORDER_OPEN: "Pre-order", SALE_OPEN: "On sale", PRICE_DROP: "Price drop", alert: "Alert",
     preparations: (count) => count === 1 ? "1 preparation pending" : count + " preparations pending",
     overdue: (count) => count + " overdue",
+    purchase_receipt: (record, number) => record.pending === 1
+      ? number.format(record.quantity) + " " + record.unit + " left to receive"
+      : record.pending + " lines left to receive",
   },
 };
 const text = labels[lang] || labels.es;
@@ -28,8 +34,10 @@ const destinations = { shipments: "/shipments/", travel: "/shipments/#/viajes", 
 const outlet = document.querySelector("#today-sections");
 document.querySelector("#today-title").textContent = text.title;
 const formatter = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "es-ES", { day: "numeric", month: "short" });
+const quantityFormat = new Intl.NumberFormat(lang === "en" ? "en-GB" : "es-ES", { maximumFractionDigits: 12 });
 
 function context(record) {
+  if (record.reason === "purchase_receipt") return text.purchase_receipt(record, quantityFormat);
   const reason = record.reason === "preparations"
     ? text.preparations(record.pending) + (record.overdue ? " · " + text.overdue(record.overdue) : "")
     : text[record.reason] || text.alert;
@@ -82,4 +90,5 @@ function section(key) {
 const reload = Object.keys(destinations).map(section);
 const refresh = () => { reload.forEach((load) => void load()); };
 document.addEventListener("hermes-modules-changed", refresh);
+window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
 refresh();

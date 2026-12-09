@@ -1,10 +1,13 @@
 """Import ordered lines and record each partial delivery against its shipment."""
 
+import json
 from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, FiniteFloat, Field
+
+from phileas_hoard.model import RETURNED
 
 from . import family_delivery as family
 from .expenses import lookup
@@ -86,6 +89,22 @@ def view(row):
         pending = max(Decimal(0), Decimal(str(line["quantity"])) - received)
         lines.append({**line, "received": float(received), "pending": float(pending)})
     return {**order, "lines": lines}
+
+
+def pending_orders(store):
+    rows = store.db.query(
+        """SELECT id, label, order_ref, extra FROM shipments
+        WHERE json_extract(extra, '$.purchase_order.key') IS NOT NULL
+          AND archived = 0 AND history_only = 0 AND status != ?
+        ORDER BY updated_ts DESC, id""", (RETURNED,),
+    )
+    pending = []
+    for row in rows:
+        order = view({"extra": json.loads(row["extra"])})
+        lines = [line for line in order["lines"] if line["pending"] > 0]
+        if lines:
+            pending.append((row["id"], row["label"] or row["order_ref"], lines))
+    return pending
 
 
 def receive(modules, args):
