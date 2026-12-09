@@ -266,6 +266,15 @@ MIGRATIONS: list[str] = [
     );
     INSERT INTO shipment_mails SELECT shipment_id, message_id FROM mails WHERE shipment_id IS NOT NULL;
     """,
+    """
+    CREATE TABLE family_deliveries (
+      request_id TEXT PRIMARY KEY,
+      fingerprint TEXT NOT NULL,
+      response TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX shipment_purchase_order ON shipments(json_extract(extra, '$.purchase_order.key'))
+      WHERE json_extract(extra, '$.purchase_order.key') IS NOT NULL;
+    """,
 ]
 
 
