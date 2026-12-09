@@ -77,12 +77,15 @@ async def deliver(modules, lock, args, *, ledger):
         resolved = await family.resolve(target, order["scope"])
         if not resolved:
             raise HTTPException(422, detail="missing_destination_revision")
+        inventory_items = order.get("inventory_items", {})
+        received = [{"line_id": line["line_id"], "item": inventory_items.get(line["line_id"], line["item"]),
+                     "quantity": line["quantity"], "unit": line["unit"]}
+                    for line in receipt["lines"] if line["quantity"] > 0]
         if ledger:
             quantities = {}
-            for line in receipt["lines"]:
+            for line in received:
                 ident = line["line_id"]
-                if line["quantity"] > 0:
-                    quantities[ident] = {**line, "quantity": quantities.get(ident, {}).get("quantity", 0) + line["quantity"]}
+                quantities[ident] = {**line, "quantity": quantities.get(ident, {}).get("quantity", 0) + line["quantity"]}
             lines = [{"line_id": ident, "item": line["item"], "unit": line["unit"], "received": line["quantity"],
                       "paid_minor": args.payments[ident]} for ident, line in quantities.items() if args.payments.get(ident, 0) > 0]
             if not lines:
@@ -94,10 +97,9 @@ async def deliver(modules, lock, args, *, ledger):
                     raise HTTPException(422, detail="missing_document_revision")
                 payload["document"] = document
         else:
-            lines = [line for line in receipt["lines"] if line["quantity"] > 0]
-            if not lines:
+            if not received:
                 raise HTTPException(422, detail="missing_received_quantities")
-            payload = {"shipment": origin, "lines": lines, "received_at": receipt["received_at"], "place": resolved}
+            payload = {"shipment": origin, "lines": received, "received_at": receipt["received_at"], "place": resolved}
         envelope["payload"] = payload
         return await family.deliver(svc, app, operation, envelope, save)
 

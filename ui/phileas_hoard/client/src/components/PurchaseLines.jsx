@@ -4,6 +4,7 @@ import { Busy, CopyButton, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
 import ReceiptHandoff from "./ReceiptHandoff.jsx";
 import ReceiptCorrection from "./ReceiptCorrection.jsx";
+import InventoryItemForm from "./InventoryItemForm.jsx";
 import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx";
 import { fillMissingQuantities } from "./receipt-draft.js";
 
@@ -71,6 +72,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
   const lines = (order?.lines || []).map((line) => ({ line_id: line.line_id, quantity: Number(values[line.line_id]) || 0 }))
     .filter((line) => line.quantity > 0);
   const canFill = order?.lines.some((line) => line.pending > 0 && !values[line.line_id]);
+  const draftForm = "receipt-draft-" + shipment;
 
   async function record(event) {
     event.preventDefault();
@@ -108,9 +110,10 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
       <PurchaseLineForm shipment={shipment} currency={order?.currency || data.currency} hasOrder={!!order} lang={lang} reload={reload} />
       {order && <ProjectForm shipment={shipment} order={order} lang={lang} reload={reload} />}
       {order && <>
-      <form className="space-y-3" onSubmit={record}>
+      <form id={draftForm} onSubmit={record}>
         {canFill && <button type="button" className="btn btn-sm min-h-11" disabled={busy}
           onClick={() => setValues((draft) => fillMissingQuantities(order.lines, draft))}>{t.fill}</button>}
+      </form>
         {order.lines.map((line) => <div key={line.line_id} id={"line:" + line.line_id} className="space-y-1">
           <strong className="break-words">{line.title || line.line_id}</strong>{" "}
           {!line.title && <FamilyLinks className="help break-all" lang={lang}>{line.item.uri}</FamilyLinks>}
@@ -120,12 +123,13 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
           </dl>
           {line.pending > 0 && <label className="flex flex-wrap items-center gap-2">
             <span>{t.quantity} · {line.title || line.line_id}</span>
-            <input type="number" step="any" min="0" value={values[line.line_id] ?? ""} disabled={busy}
+            <input type="number" step="any" min="0" form={draftForm} value={values[line.line_id] ?? ""} disabled={busy}
               onChange={(event) => setValues({ ...values, [line.line_id]: event.target.value })} />
           </label>}
+          <InventoryItemForm shipment={shipment} line={line} lang={lang} reload={reload} />
         </div>)}
-        {order.lines.some((line) => line.pending > 0) && <Busy type="submit" className="btn btn-sm" busy={busy} disabled={!lines.length}>{t.record}</Busy>}
-      </form>
+        {order.lines.some((line) => line.pending > 0) && <Busy type="submit" form={draftForm} className="btn btn-sm"
+          busy={busy} disabled={!lines.length}>{t.record}</Busy>}
       {saved && <p className="help" role="status">{t.saved}</p>}
       {error && <p className="help" role="alert">{t.failed}</p>}
       {order.receipts.length > 0 && <div>

@@ -12,13 +12,14 @@ from .family_intake import fam_know
 from .purchase_lines import ShipmentQuery
 
 
-Destination = Literal["inventory", "ledger", "project", "document"]
+Destination = Literal["inventory", "ledger", "project", "document", "inventory_item"]
 KINDS = {
     "inventory": {"homehoard": {"collection", "room", "location", "zone", "shelf"},
                   "cookhoard": {"pantry", "location"}},
     "ledger": {"ledger": {"tx"}},
     "project": {"atlas": {"project"}},
     "document": {"kafka": {"document"}, "atlas": {"file"}},
+    "inventory_item": {"homehoard": {"item"}, "cookhoard": {"item", "ingredient"}},
 }
 
 
@@ -54,7 +55,7 @@ async def search(modules, args):
     return {"items": list(choices.values())[:8]}
 
 
-TOOL = family.tool("shipment_destination_search", "Find an inventory location, ledger movement, project or supporting document by name.",
+TOOL = family.tool("shipment_destination_search", "Find an inventory location or item, ledger movement, project or supporting document by name.",
                    DestinationQuery, read_only=True)
 
 
