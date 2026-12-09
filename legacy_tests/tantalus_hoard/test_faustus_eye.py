@@ -6,8 +6,8 @@ import json
 
 import httpx
 
-from conftest import T0
-from test_open_window import MEW, MEWTWO, OUT, ULTRA, URL, make, page_text, swap_clock
+from .conftest import T0
+from .test_open_window import MEW, MEWTWO, OUT, ULTRA, URL, make, page_text, swap_clock
 
 from tantalus_hoard.faustus_eye import FaustusEye, parse_answer
 

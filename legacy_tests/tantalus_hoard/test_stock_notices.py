@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import T0, tool
+from .conftest import T0, tool
 
 from tantalus_hoard import engine as engine_mod
 from tantalus_hoard.errors import TantalusError
 from tantalus_hoard.mail import notices as notices_mod
 from tantalus_hoard.mail.notices import classify, name_score, registrable, shop_domains, words
 from tantalus_hoard.mail.source import NoticeSource
-from test_engine import ScriptedFetcher, page
+from .test_engine import ScriptedFetcher, page
 
 HOUR = 3600
 URL = "https://www.game.es/juguetes/pokemon-caja-ultra-premium-30-aniversario/238751"

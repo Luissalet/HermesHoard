@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 import mails as M
-from conftest import tool
+from .conftest import tool
 
 
 def ingest(svc, *messages, bootstrap=False):

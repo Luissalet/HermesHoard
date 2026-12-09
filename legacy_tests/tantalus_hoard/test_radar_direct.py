@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 
-from test_radar import events, radar_svc  # noqa: F401 - radar_svc is the fixture
+from .test_radar import events, radar_svc  # noqa: F401 - radar_svc is the fixture
 from tantalus_hoard.model import IN_STOCK, OUT_OF_STOCK, PREORDER
 from tantalus_hoard.radar import direct as dr
 

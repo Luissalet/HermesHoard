@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import FakeNotifier, _no_network, make_config, tool
+from .conftest import FakeNotifier, _no_network, make_config, tool
 from tantalus_hoard.model import IN_STOCK, OUT_OF_STOCK, PREORDER, FetchResult
 from tantalus_hoard.radar import stocktcg as st
 from tantalus_hoard.radar.core import Radar, local_today

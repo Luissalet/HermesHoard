@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from conftest import T0, FakeNotifier, tool
+from .conftest import T0, FakeNotifier, tool
 from tantalus_hoard.budget import BudgetNote, unwrap
 from tantalus_hoard.errors import TantalusError
 from tantalus_hoard.mail.source import MailSource
@@ -348,7 +348,7 @@ def test_agenda_lists_radar_releases_and_dated_targets(client):
 
 def test_manifest_declares_the_agenda():
     from pathlib import Path
-    manifest = json.loads((Path(__file__).resolve().parent.parent / "faustus-plugin.json").read_text(encoding="utf-8"))
+    manifest = json.loads((Path(__file__).resolve().parents[2] / "compatibility/tantalus/faustus-plugin.json").read_text(encoding="utf-8"))
     assert manifest["x-family"]["agenda"] is True and manifest["x-family"]["fleet"] is True
 
 
@@ -380,7 +380,7 @@ class FakeHubMail:
 
 
 def hub_steam(hub_id, mid, title, *, age_s=HOUR, pct=40, app=111):
-    from test_mail_deals import steam
+    from .test_mail_deals import steam
     m = steam(mid, title, pct, age_s=age_s, app=app)
     m = {**m, "id": hub_id, "from_addr": m["from_address"], "source": "main"}
     m["images"] = [{"alt": "Steam", "src": "https://cdn.example/steam.png"}, {"alt": title, "src": f"https://cdn.example/{app}.jpg"}]

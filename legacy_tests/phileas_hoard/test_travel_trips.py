@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import FakeHub, build
+from .conftest import FakeHub, build
 from phileas_hoard.errors import PhileasError
 from phileas_hoard.travel import airports, trips as tripslib
 

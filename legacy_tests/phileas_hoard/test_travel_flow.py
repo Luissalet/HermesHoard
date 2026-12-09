@@ -7,7 +7,7 @@ import json
 import pytest
 
 import travel_mails as tm
-from conftest import FakeHub, build
+from .conftest import FakeHub, build
 from mails import D, H, T0
 from phileas_hoard.travel import airports
 

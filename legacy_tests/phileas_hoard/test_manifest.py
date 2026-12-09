@@ -6,25 +6,30 @@ from pathlib import Path
 
 from phileas_hoard import SERVICE
 from phileas_hoard.agent_tools import TOOLS
-from phileas_hoard.config import DEFAULT_PORT
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 BANNED = ("chatgpt", "claude", "openai", "anthropic", "lm studio", "odysseus", "gemini", "14track", "aftership app", "parcel app")
 
 
 def test_manifest_matches_code():
-    manifest = json.loads((ROOT / "faustus-plugin.json").read_text(encoding="utf-8"))
-    assert manifest["id"] == "phileas" and manifest["name"] == "Phileas's Hoard"
-    assert manifest["app"]["health"]["expect"]["service"] == SERVICE == "phileas-hoard"
-    assert manifest["defaults"]["APP_URL"].endswith(f":{DEFAULT_PORT}") and DEFAULT_PORT == 5199
-    assert manifest["app"]["launch_hint"]["env"]["PHILEAS_PORT"] == str(DEFAULT_PORT)
+    manifest = json.loads((ROOT / "compatibility/phileas/faustus-plugin.json").read_text(encoding="utf-8"))
+    owner = json.loads((ROOT / "faustus-plugin.json").read_text(encoding="utf-8"))
+    assert manifest["id"] == "phileas"
+    assert manifest["app"]["health"]["expect"]["service"] == SERVICE
+    assert manifest["x-family"]["absorbed_by"]["id"] == owner["id"]
+    assert urlsplit(manifest["app"]["url_default"]).path == "/shipments"
 
 
-def test_every_tool_is_documented():
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    api = (ROOT / "docs" / "API.md").read_text(encoding="utf-8")
-    for tool in TOOLS:
-        assert f"`{tool.name}`" in readme or tool.name in api, tool.name
+def test_every_tool_is_in_the_shipped_catalogue():
+    from phileas_hoard.agent_tools import tool_catalog
+    catalog = json.loads((ROOT / "hermes_hoard/catalog.json").read_text(encoding="utf-8"))
+    shipped = {entry.get("native_name", entry["name"]): entry for entry in catalog if entry["module"] == "shipments"}
+    for native in tool_catalog():
+        entry = shipped[native["name"]]
+        assert entry["inputSchema"] == native["inputSchema"]
+        assert entry["description"] == native["description"]
+    assert set(shipped) == {tool.name for tool in TOOLS}
 
 
 def test_first_lines_are_short():
@@ -41,7 +46,7 @@ def test_no_other_products_or_slogans_in_docs():
             assert word not in text, f"{word} in {path.name}"
 
 
-def test_version_matches():
+def test_module_ui_version_matches():
     from phileas_hoard import __version__
-    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(rf'version = "{re.escape(__version__)}"', pyproject)
+    package = json.loads((ROOT / "ui/phileas_hoard/package.json").read_text(encoding="utf-8"))
+    assert package["version"] == __version__

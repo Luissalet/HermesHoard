@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import T0, tool
+from .conftest import T0, tool
 
 from tantalus_hoard.extract import extract
 from tantalus_hoard.fetch import open_window as ow

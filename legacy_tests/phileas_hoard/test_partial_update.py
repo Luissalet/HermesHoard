@@ -5,7 +5,7 @@ from __future__ import annotations
 import mails as M
 import pytest
 
-from conftest import FakeHub, build, tool
+from .conftest import FakeHub, build, tool
 from phileas_hoard.travel import airports
 
 

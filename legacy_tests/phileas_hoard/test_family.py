@@ -10,7 +10,7 @@ import pytest
 
 import mails as M
 import travel_mails as tm
-from conftest import FakeHub, FakeMail, build, tool
+from .conftest import FakeHub, FakeMail, build, tool
 from phileas_hoard.agenda import build_items
 from phileas_hoard.engine import Engine
 from phileas_hoard.errors import PhileasError
@@ -505,5 +505,5 @@ def test_the_agenda_route_answers_the_hub_and_needs_the_token(client):
 
 
 def test_the_manifest_declares_the_agenda():
-    manifest = json.loads((ROOT / "faustus-plugin.json").read_text(encoding="utf-8"))
-    assert manifest["x-family"] == {"agenda": True, "copilot": True}
+    manifest = json.loads((ROOT / "compatibility/phileas/faustus-plugin.json").read_text(encoding="utf-8"))
+    assert manifest["x-family"]["agenda"] is True and manifest["x-family"]["copilot"] is True

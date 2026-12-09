@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from conftest import T0, tool
+from .conftest import T0, tool
 from tantalus_hoard import xfeed
 from tantalus_hoard.info import InfoSentry, judge_rules
 from tantalus_hoard.model import InfoFinding

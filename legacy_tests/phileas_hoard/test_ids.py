@@ -2,7 +2,7 @@
 
 
 def test_new_shipment_and_trip_ids_are_prefixed_ulids_and_old_ids_still_work(config, clock, fake_mail):
-    from conftest import build
+    from .conftest import build
     from phileas_hoard.hoard_link.ids import is_ulid
 
     svc = build(config, clock, fake_mail)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from conftest import T0, tool
+from .conftest import T0, tool
 
 from tantalus_hoard.model import FetchResult, InfoFinding, RawListing
 

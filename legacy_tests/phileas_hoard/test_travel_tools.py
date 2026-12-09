@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 import travel_mails as tm
-from conftest import FakeHub, build, tool
+from .conftest import FakeHub, build, tool
 from phileas_hoard.agent_tools import TOOLS_BY_NAME
 from phileas_hoard.hoard_link.agentkit import AppError  # confirm_required comes from the commons' AppError
 from phileas_hoard.travel import airports

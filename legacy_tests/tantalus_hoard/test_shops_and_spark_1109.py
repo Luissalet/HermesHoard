@@ -144,8 +144,8 @@ def test_a_category_page_and_a_one_game_shop_speak_for_their_products():
 
 
 def test_what_a_shop_already_had_when_its_listing_was_added_is_not_news(svc):
-    from test_engine import ScriptedFetcher, swap_clock
-    from conftest import T0, tool
+    from .test_engine import ScriptedFetcher, swap_clock
+    from .conftest import T0, tool
 
     def tile(slug, title, price):
         return (f'<div class="product-card"><a href="/products/{slug}"><h3>{title}</h3></a>'

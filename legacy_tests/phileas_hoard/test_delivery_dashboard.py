@@ -1,7 +1,7 @@
 """Delivery notes, consolidated notices and the manual receipt lifecycle."""
 from datetime import date
 
-from conftest import tool
+from .conftest import tool
 from phileas_hoard.mail.parse import analyze, find_eta
 
 

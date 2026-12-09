@@ -1,6 +1,6 @@
 from tantalus_hoard.fleet import fleet_status
 from tantalus_hoard.agent_tools import call_tool
-from conftest import T0
+from .conftest import T0
 
 
 def add(svc):
