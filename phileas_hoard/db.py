@@ -275,6 +275,12 @@ MIGRATIONS: list[str] = [
     CREATE UNIQUE INDEX shipment_purchase_order ON shipments(json_extract(extra, '$.purchase_order.key'))
       WHERE json_extract(extra, '$.purchase_order.key') IS NOT NULL;
     """,
+    """
+    CREATE TABLE family_outbox (
+      request_id TEXT PRIMARY KEY,
+      arguments TEXT NOT NULL
+    );
+    """,
 ]
 
 

@@ -1,0 +1,60 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from hermes_hoard.app import create_app
+
+
+@pytest.mark.parametrize(("destination", "operation", "endpoint"), [
+    ("homehoard", "receive_delivery_lines", "inventory"),
+    ("ledger", "reconcile_purchase", "ledger"),
+])
+def test_receipt_handoff_recovers_the_destination_after_a_lost_reply(tmp_path, monkeypatch, destination, operation, endpoint):
+    monkeypatch.setenv("PHILEAS_OFFLINE", "1")
+    monkeypatch.setenv("HOARD_EVENTS", "0")
+    app = create_app(tmp_path, port=5221)
+    with TestClient(app, base_url="http://localhost:5221") as client:
+        client.put("/api/modules/shipments", json={"enabled": True}).raise_for_status()
+        svc = app.state.modules["shipments"].app.state.services
+        item = {"uri": "hoard://cookhoard/item/sample", "locator": "line:a", "revision": "4"}
+        order = {"v": 1, "request_id": "order", "flow_id": "flow", "origin": item, "scope": {"sphere": "personal"},
+                 "project": {"uri": "hoard://atlas/project/sample", "revision": "1"},
+                 "payload": {"order_ref": "QA order", "currency": "EUR",
+                             "lines": [{"line_id": "a", "item": item, "quantity": 3.5, "unit": "kg"}]}}
+        source = client.post("/api/shipment-purchase-lines", json=order).json()["result"]
+        shipment = source["uri"].rsplit("/", 1)[-1]
+        registered = client.post("/api/shipment-purchase-receipts", json={
+            "shipment": shipment, "request_id": "parcel", "lines": [{"line_id": "a", "quantity": 1.25}],
+        }).json()
+        target = {"uri": f"hoard://{destination}/record/sample", "revision": "2"}
+        confirmed = {**target, "locator": "piece:7", "revision": "3"}
+        writes = []
+        remote = {}
+
+        def receiver(app, tool, args):
+            assert app == destination
+            ident = args["request_id"]
+            if tool == "family_delivery_get":
+                return {"ok": True, "result": remote[ident]}
+            assert tool == operation
+            writes.append(args)
+            remote[ident] = {"status": "done", "request_id": ident, "result": confirmed, "outputs": [], "details": {}}
+            return {"ok": False}
+
+        monkeypatch.setattr(svc, "_hub_call", receiver)
+        endpoint = "/api/shipment-delivery-" + endpoint
+        args = {"shipment": shipment, "receipt": "parcel"}
+        args.update({"movement": target, "payments": {"a": 250}} if destination == "ledger" else {"place": target})
+        assert client.post(endpoint, json=args).json()["retryable"]
+        result = client.post(endpoint, json=args).json()
+        assert result["result"] == confirmed
+        assert client.post(endpoint, json=args).json() == result
+        [sent] = writes
+        assert sent["origin"] == registered["result"] and sent["project"] == order["project"]
+        [line] = sent["payload"]["lines"]
+        assert line["item"] == item and line["unit"] == "kg"
+        if destination == "ledger":
+            assert (line["received"], line["paid_minor"]) == (1.25, 250)
+        else:
+            assert line["quantity"] == 1.25 and sent["payload"]["shipment"] == registered["result"]
+        data = client.get("/api/shipment-purchase-lines", params={"shipment": shipment}).json()["order"]
+        assert data["receipts"][0]["handoffs"][result["request_id"]]["result"] == confirmed
