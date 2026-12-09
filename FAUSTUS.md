@@ -19,6 +19,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_pickup_deadline_save` envía el plazo de recogida que consta en el envío al gestor de papeleo. Devuelve la dirección del plazo y su fecha. La siguiente llamada actualiza el mismo plazo y conserva la dirección del envío como origen.
 
+`track_purchase_lines` recibe un pedido de familia y devuelve la referencia del envío. `shipment_receive_lines` registra una entrega parcial y `shipment_purchase_lines` devuelve el total recibido y pendiente por línea. `family_delivery_get` recupera el recibo original por identificador de petición.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje

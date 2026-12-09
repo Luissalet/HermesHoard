@@ -1,0 +1,101 @@
+import React, { useEffect, useRef, useState } from "react";
+import { FamilyLinks } from "../../../../shared/Family.jsx";
+import { Busy, Section } from "./ui.jsx";
+import { clock, locale } from "../format.js";
+
+const copy = {
+  es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente",
+    quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
+    failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada." },
+  en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending",
+    quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
+    failed: "Could not record the delivery. Try again.", saved: "Delivery recorded." },
+};
+
+async function load(shipment) {
+  const response = await fetch("/api/shipment-purchase-lines?" + new URLSearchParams({ shipment }));
+  if (!response.ok) throw new Error();
+  return (await response.json()).order;
+}
+
+export default function PurchaseLines({ shipment, lang }) {
+  const t = copy[lang] || copy.es;
+  const [order, setOrder] = useState(null);
+  const [values, setValues] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const attempt = useRef(null);
+  const number = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
+
+  useEffect(() => {
+    let active = true;
+    load(shipment).then((value) => { if (active) setOrder(value); }).catch(() => {});
+    return () => { active = false; };
+  }, [shipment]);
+  if (!order) return null;
+
+  const lines = order.lines.map((line) => ({ line_id: line.line_id, quantity: Number(values[line.line_id]) || 0 }))
+    .filter((line) => line.quantity > 0);
+
+  async function record(event) {
+    event.preventDefault();
+    if (!lines.length || busy) return;
+    const draft = JSON.stringify(lines);
+    if (attempt.current?.draft !== draft) {
+      const random = crypto.getRandomValues(new Uint32Array(4));
+      attempt.current = { draft, id: "receipt-" + Array.from(random, (part) => part.toString(16).padStart(8, "0")).join("") };
+    }
+    setBusy(true);
+    setError(false);
+    setSaved(false);
+    try {
+      const response = await fetch("/api/shipment-purchase-receipts", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shipment, request_id: attempt.current.id, lines }),
+      });
+      if (!response.ok || (await response.json()).status !== "done") throw new Error();
+      setOrder(await load(shipment));
+      setValues({});
+      attempt.current = null;
+      setSaved(true);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <Section id="purchase-lines" title={t.title}>
+    <div className="panel space-y-3">
+      <p className="help">{t.origin} <FamilyLinks className="break-all" lang={lang}>{order.origin.uri}</FamilyLinks></p>
+      <form className="space-y-3" onSubmit={record}>
+        {order.lines.map((line) => <div key={line.line_id} className="space-y-1">
+          <strong className="break-words">{line.line_id}</strong>{" "}
+          <FamilyLinks className="help break-all" lang={lang}>{line.item.uri}</FamilyLinks>
+          <dl className="flex flex-wrap gap-x-6 gap-y-2">
+            {[[t.ordered, line.quantity], [t.received, line.received], [t.pending, line.pending]].map(([label, amount]) =>
+              <div key={label}><dt className="help">{label}</dt><dd className="m-0">{number.format(amount)} {line.unit}</dd></div>)}
+          </dl>
+          {line.pending > 0 && <label className="flex flex-wrap items-center gap-2">
+            <span>{t.quantity} · {line.line_id}</span>
+            <input type="number" step="any" min="0" value={values[line.line_id] ?? ""} disabled={busy}
+              onChange={(event) => setValues({ ...values, [line.line_id]: event.target.value })} />
+          </label>}
+        </div>)}
+        {order.lines.some((line) => line.pending > 0) && <Busy type="submit" className="btn btn-sm" busy={busy} disabled={!lines.length}>{t.record}</Busy>}
+      </form>
+      {saved && <p className="help" role="status">{t.saved}</p>}
+      {error && <p className="help" role="alert">{t.failed}</p>}
+      {order.receipts.length > 0 && <div>
+        <h3>{t.receipts}</h3>
+        <ul className="space-y-2 m-0 list-none p-0">
+          {order.receipts.map((receipt) => <li key={receipt.id} id={"receipt:" + receipt.id} className="help">
+            <time dateTime={receipt.received_at}>{clock(Date.parse(receipt.received_at) / 1000, lang)}</time>{" · "}
+            {receipt.lines.map((line) => line.line_id + " · " + number.format(line.quantity) + " " + line.unit).join(", ")}
+          </li>)}
+        </ul>
+      </div>}
+    </div>
+  </Section>;
+}
