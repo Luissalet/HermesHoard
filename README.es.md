@@ -43,6 +43,7 @@ Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen cas
 - Marcar un vigilante como comprado (con una referencia local opcional) para dejar de comprobarlo.
 
 **Envíos**
+- Desde un vigilante o un producto vigilado, **Seguir envío** rellena el artículo y la tienda y abre el envío guardado. Puedes añadir el número de seguimiento más tarde. El envío conserva un enlace a su origen. La operación también está disponible como `shipment_from_purchase` por MCP.
 - Paquetes a partir del correo de envío, de números de seguimiento detectados en el texto o añadidos a mano; entre los transportistas están UPS, Correos, DHL y pedidos de Amazon, con 17track como fuente.
 - **Consultar un número** hace una consulta puntual al transportista sin guardar un envío.
 - **Acción requerida** lista, por encima de todo, los paquetes que no avanzarán hasta que actúes: aduanas por pagar, documentos de aduanas, una dirección por corregir, una entrega fallida y paquetes esperando en un punto de recogida. No se paga ni se responde nada por ti.

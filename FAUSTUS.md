@@ -1,0 +1,9 @@
+# Hermes y Faustus
+
+Hermes reúne la vigilancia de productos, el seguimiento de envíos y la planificación de viajes. El catálogo de la raíz está disponible en `GET /api/agent/tools` y mediante el puente MCP por stdio.
+
+## Compras y envíos
+
+`shipment_from_purchase` guarda un envío a partir de la dirección de un producto vigilado o un vigilante. Acepta una referencia de pedido y un número de seguimiento opcionales. Devuelve la dirección `hoard://hermes/shipment/…` y la ruta para abrir el envío. El envío conserva el origen. Para una compra con varios paquetes, se puede indicar el número de seguimiento de cada uno.
+
+La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módulos de Productos y Envíos se activan desde Funciones o con `hermes_set_module`.

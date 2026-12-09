@@ -8,3 +8,17 @@
 .fusion-bar .fusion-functions { margin-left: auto; font-weight: 600; }
 .fusion-bar a:focus-visible { outline: 2px solid var(--hoard-accent); outline-offset: 3px; }
 @media (max-width: 550px) { .fusion-bar { gap: 12px; padding: 6px 12px; font-size: 12px; } .fusion-bar span { display: none; } .fusion-bar a:first-child { font-size: 12px; } }
+
+.fusion-bar { flex-wrap: wrap; }
+.fusion-purchase { padding: 16px 22px; background: var(--hoard-surface); border-bottom: 1px solid var(--hoard-border); }
+.fusion-purchase h2 { margin: 0 0 6px; font: 600 18px/1.3 var(--hoard-font-sans); }
+.fusion-purchase p { margin: 0 0 12px; }
+.fusion-purchase form:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 10px; }
+.fusion-purchase label { display: grid; gap: 4px; max-width: 100%; }
+.fusion-purchase input { width: min(100%, 16rem); color: var(--hoard-text); background: var(--hoard-sunken); }
+.fusion-purchase input, .fusion-purchase button, button.fusion-purchase-link {
+  min-height: 36px; border: 1px solid var(--hoard-border); border-radius: 6px; padding: 5px 10px;
+}
+.fusion-purchase button, button.fusion-purchase-link { color: var(--hoard-accent); background: var(--hoard-elevated); }
+.fusion-purchase button:hover, button.fusion-purchase-link:hover { border-color: var(--hoard-accent); }
+.fusion-purchase :focus-visible, .fusion-purchase-link:focus-visible { outline: 2px solid var(--hoard-accent); outline-offset: 3px; }
