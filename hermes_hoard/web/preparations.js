@@ -12,6 +12,8 @@ const copy = {
     agendaRevision: "Revisión, si no consta en la memoria", agendaSave: "Guardar en Agenda", agendaDate: "Indica una fecha para el preparativo.",
     agendaPending: "Agenda está procesando el preparativo.", agendaError: "No se ha podido guardar en Agenda. Reinténtalo.",
     agendaReady: "Preparativo en Agenda", agendaCancelled: "Cancelado desde Agenda",
+    agendaAll: "Enviar pendientes con fecha a Agenda",
+    agendaCounts: ({done, pending, failed}) => done + " en Agenda · " + pending + " en curso · " + failed + " con error",
     missing: "Este preparativo ya no está en la lista." },
   en: { title: "Preparations", pending: "pending", loading: "Loading preparations…",
     empty: "Add what you still need to do before the trip.", failed: "Preparations could not be loaded or saved.",
@@ -23,6 +25,8 @@ const copy = {
     agendaRevision: "Revision, if unavailable in memory", agendaSave: "Save to Agenda", agendaDate: "Enter a date for the preparation.",
     agendaPending: "Agenda is processing the preparation.", agendaError: "Could not save to Agenda. Try again.",
     agendaReady: "Preparation in Agenda", agendaCancelled: "Cancelled from Agenda",
+    agendaAll: "Send dated pending tasks to Agenda",
+    agendaCounts: ({done, pending, failed}) => done + " in Agenda · " + pending + " in progress · " + failed + " failed",
     missing: "This preparation is no longer in the list." },
 };
 
@@ -73,6 +77,7 @@ async function render() {
   reuse.append(node("summary", words.reuse), reuseStatus, reuseForm);
   const agendaStatus = node("p", "", { hidden: true });
   agendaStatus.setAttribute("role", "status");
+  const agendaAll = node("button", words.agendaAll, { type: "button", hidden: true });
   const agendaForm = node("form", "", { hidden: true });
   const projectLabel = node("label", words.agendaProject);
   const projectUri = node("input", "", { required: true });
@@ -82,7 +87,7 @@ async function render() {
   revisionLabel.append(revision);
   const agendaSave = node("button", words.agendaSave, { type: "submit" });
   agendaForm.append(projectLabel, revisionLabel, agendaSave);
-  section.append(title, status, list, agendaStatus, agendaForm, form, reuse, retry);
+  section.append(title, status, agendaAll, list, agendaStatus, agendaForm, form, reuse, retry);
   bar.after(section);
   bar.append(button);
   button.onclick = () => {
@@ -125,7 +130,8 @@ async function render() {
     control.disabled = true;
     agendaMessage("");
     try {
-      const answer = await request("/api/trip-preparation-agenda", "POST", { trip, task: item.id, project });
+      const path = item ? "/api/trip-preparation-agenda" : "/api/trip-preparation-agenda/batch";
+      const answer = await request(path, "POST", { trip, task: item?.id, project });
       if (version !== renderVersion) return;
       if (answer.code === "missing_project") {
         agendaForm.hidden = false;
@@ -134,7 +140,10 @@ async function render() {
         return;
       }
       if (answer.preparations) show(answer.preparations);
-      if (answer.status === "done") {
+      if (answer.counts) {
+        agendaForm.hidden = true;
+        agendaMessage(words.agendaCounts(answer.counts));
+      } else if (answer.status === "done") {
         agendaForm.hidden = true;
         agendaMessage(words.agendaReady);
       } else {
@@ -147,9 +156,10 @@ async function render() {
       agendaBusy = false;
     }
   }
+  agendaAll.onclick = () => void publish(null, undefined, agendaAll);
   agendaForm.onsubmit = (event) => {
     event.preventDefault();
-    if (agendaTarget && projectUri.value.trim()) {
+    if (agendaTarget !== undefined && projectUri.value.trim()) {
       void publish(agendaTarget, { uri: projectUri.value.trim(), revision: revision.value.trim() }, agendaSave);
     }
   };
@@ -161,6 +171,7 @@ async function render() {
       ? data.pending + " " + words.pending + (data.overdue ? " · " + data.overdue + " " + words.overdue : "")
       : words.empty;
     form.hidden = false;
+    agendaAll.hidden = data.items.filter((item) => item.due && !item.done).length < 2;
     let activeRow;
     list.replaceChildren(...data.items.map((item) => {
       const row = node("li");

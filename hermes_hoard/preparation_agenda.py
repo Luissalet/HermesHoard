@@ -13,12 +13,16 @@ from .preparations import TripRef, lookup_trip, persist, project_context, result
 from .purchases import services
 
 
-class PreparationSend(TripRef):
-    task: str
+class PreparationBatch(TripRef):
     project: family.TargetRef | None = None
 
 
+class PreparationSend(PreparationBatch):
+    task: str
+
+
 TOOL = family.tool("trip_preparation_to_agenda", "Publish a dated trip preparation to the family agenda.", PreparationSend)
+BATCH_TOOL = family.tool("trip_preparations_to_agenda", "Publish all pending dated preparations for a trip.", PreparationBatch)
 
 
 def task_reference(trip, task):
@@ -47,7 +51,7 @@ async def project_for(trip, target):
     return {"scope": scope, "project": project, "flow_id": "preparations:" + trip["id"]} if project else None
 
 
-async def publish(modules, lock, args):
+async def publish(modules, lock, args, *, include_preparations=True):
     async with lock:
         svc, trip = lookup_trip(modules, args.trip)
         task = next((entry for entry in items_for(trip) if entry["id"] == args.task), None)
@@ -82,8 +86,31 @@ async def publish(modules, lock, args):
                            (json.dumps(tasks, ensure_ascii=False), args.trip))
 
         reply = await family.deliver(svc, "people", "agenda_put_milestone", envelope, remember)
+        if not include_preparations:
+            return reply
         current = svc.tstore.trip(args.trip)
         return {**reply, "preparations": result(args.trip, items_for(current), svc.travel.today().isoformat(), current)}
+
+
+async def publish_batch(modules, lock, args):
+    svc, trip = lookup_trip(modules, args.trip)
+    tasks = sorted((entry for entry in items_for(trip) if entry.get("due") and not entry["done"]),
+                   key=lambda entry: entry["due"])
+    transfers = []
+    counts = {"done": 0, "pending": 0, "failed": 0}
+    for task in tasks:
+        body = PreparationSend(trip=args.trip, task=task["id"], project=args.project)
+        try:
+            reply = await publish(modules, lock, body, include_preparations=False)
+        except HTTPException as exc:
+            reply = family.failed("", exc.detail)
+        if not transfers and reply.get("code") == "missing_project":
+            return reply
+        transfers.append({"task": task["id"], **reply})
+        counts[reply["status"] if reply.get("status") in counts else "failed"] += 1
+    current = svc.tstore.trip(args.trip)
+    return {"items": transfers, "counts": counts,
+            "preparations": result(args.trip, items_for(current), svc.travel.today().isoformat(), current)}
 
 
 def apply(modules, args, ident):
@@ -115,3 +142,7 @@ def install(app, modules, lock):
     @app.post("/api/trip-preparation-agenda")
     async def send(args: PreparationSend):
         return await publish(modules, lock, args)
+
+    @app.post("/api/trip-preparation-agenda/batch")
+    async def batch(args: PreparationBatch):
+        return await publish_batch(modules, lock, args)
