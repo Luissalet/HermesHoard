@@ -28,8 +28,8 @@ TOOLS = [
 ]
 
 
-async def search(modules, query):
-    services(modules, "products")
+async def search(modules, query, module="products"):
+    services(modules, module)
     if not query.strip():
         return {"items": []}
     answer = await asyncio.to_thread(fam_know.recall, query.strip(), scope=SCOPE, limit=20, timeout_s=4)

@@ -29,6 +29,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `trip_budget_set` fija o quita el presupuesto de grupo en la moneda del viaje. `trip_expenses` devuelve el importe y el margen frente a los gastos registrados.
 
+`trip_family_search` busca elementos en la memoria de la familia. `trip_family_source_set` adjunta o quita una dirección del plan y `trip_get` devuelve las referencias guardadas.
+
 ## Direcciones y memoria central
 
 `segment_get` devuelve el tramo, su viaje si lo tiene y su dirección estable. Las fichas de envíos, viajes, vigilantes y productos consultan **Relacionado en la familia**. Las cinco clases de elemento se pueden abrir desde su dirección o copiarla desde su ficha.

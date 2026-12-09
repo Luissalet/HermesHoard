@@ -13,6 +13,7 @@ import PersonNameEditor from "../components/PersonNameEditor.jsx";
 import TripSplit from "../components/TripSplit.jsx";
 import TripMerge from "../components/TripMerge.jsx";
 import TripBudget from "../components/TripBudget.jsx";
+import TripSources from "../components/TripSources.jsx";
 import { FamilyLinks, hasFamilyUri } from "../../../../shared/Family.jsx";
 import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
 
@@ -619,6 +620,7 @@ export default function Viaje({ param, query }) {
           <Section id="sec-notes" title={t("trip_notes")}>
             <NotesBox trip={trip} onSaved={after} />
           </Section>
+          <TripSources key={trip.id} tripId={trip.id} sources={data.family_sources || []} lang={lang} />
           {!modal && <FamilyRelated kind="trip" id={trip.id} title={trip.title} lang={lang} isPrivate={trip.private} />}
         </div>
       )}
