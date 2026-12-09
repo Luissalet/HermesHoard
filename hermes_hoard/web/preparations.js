@@ -4,10 +4,12 @@ const bar = document.querySelector(".fusion-bar");
 const copy = {
   es: { title: "Preparativos", pending: "pendientes", loading: "Cargando preparativos…",
     empty: "Añade lo que te queda por preparar para el viaje.", failed: "No se han podido cargar o guardar los preparativos.",
-    retry: "Reintentar", label: "Nuevo preparativo", add: "Añadir", remove: "Quitar", save: "Guardar", close: "Cerrar" },
+    retry: "Reintentar", label: "Nuevo preparativo", due: "Fecha límite (opcional)", overdue: "fuera de plazo",
+    add: "Añadir", remove: "Quitar", save: "Guardar", close: "Cerrar" },
   en: { title: "Preparations", pending: "pending", loading: "Loading preparations…",
     empty: "Add what you still need to do before the trip.", failed: "Preparations could not be loaded or saved.",
-    retry: "Retry", label: "New preparation", add: "Add", remove: "Remove", save: "Save", close: "Close" },
+    retry: "Retry", label: "New preparation", due: "Due date (optional)", overdue: "overdue",
+    add: "Add", remove: "Remove", save: "Save", close: "Close" },
 };
 
 let renderVersion = 0;
@@ -19,10 +21,11 @@ async function render() {
   if (!match) return;
   const trip = decodeURIComponent(match[1]);
   const words = copy[document.documentElement.lang === "en" ? "en" : "es"];
+  const opened = new URLSearchParams(location.hash.split("?")[1]).get("panel") === "preparations";
   const button = node("button", words.title, { type: "button", className: "fusion-purchase-link", id: "trip-preparations-toggle" });
-  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-expanded", String(opened));
   button.setAttribute("aria-controls", "trip-preparations");
-  const section = node("section", "", { className: "fusion-purchase", id: "trip-preparations", hidden: true });
+  const section = node("section", "", { className: "fusion-purchase", id: "trip-preparations", hidden: !opened });
   const title = node("h2", words.title, { id: "trip-preparations-title" });
   section.setAttribute("aria-labelledby", title.id);
   const status = node("p", words.loading);
@@ -31,8 +34,11 @@ async function render() {
   const form = node("form", "", { hidden: true });
   const label = node("label", words.label);
   const entry = node("input", "", { name: "title", required: true });
+  const deadlineLabel = node("label", words.due);
+  const deadline = node("input", "", { name: "due", type: "date" });
   label.append(entry);
-  form.append(label, node("button", words.add, { type: "submit" }));
+  deadlineLabel.append(deadline);
+  form.append(label, deadlineLabel, node("button", words.add, { type: "submit" }));
   const retry = node("button", words.retry, { type: "button", hidden: true });
   section.append(title, status, list, form, retry);
   bar.after(section);
@@ -45,7 +51,9 @@ async function render() {
 
   function show(data) {
     button.textContent = words.title + " (" + data.pending + ")";
-    status.textContent = data.items.length ? data.pending + " " + words.pending : words.empty;
+    status.textContent = data.items.length
+      ? data.pending + " " + words.pending + (data.overdue ? " · " + data.overdue + " " + words.overdue : "")
+      : words.empty;
     form.hidden = false;
     list.replaceChildren(...data.items.map((item) => {
       const row = node("li");
@@ -54,14 +62,16 @@ async function render() {
       const edit = node("form");
       const name = node("input", "", { value: item.title, required: true });
       name.setAttribute("aria-label", item.title);
+      const due = node("input", "", { type: "date", value: item.due || "" });
+      due.setAttribute("aria-label", words.due + " · " + item.title);
       const save = node("button", words.save, { type: "submit" });
       const remove = node("button", words.remove, { type: "button" });
-      edit.append(name, save);
+      edit.append(name, due, save);
       row.append(check, edit, remove);
       check.onchange = () => void change({ task: item.id, done: check.checked });
       edit.onsubmit = (event) => {
         event.preventDefault();
-        void change({ task: item.id, title: name.value });
+        void change({ task: item.id, title: name.value, due: due.value });
       };
       remove.onclick = () => void change({ task: item.id, remove: true });
       return row;
@@ -77,7 +87,7 @@ async function render() {
     try {
       const data = await request("/api/trip-preparations", "POST", { trip, ...values });
       if (version === renderVersion) {
-        if (!values.task) entry.value = "";
+        if (!values.task) form.reset();
         show(data);
       }
     } catch {
@@ -102,7 +112,7 @@ async function render() {
 
   form.onsubmit = (event) => {
     event.preventDefault();
-    void change({ title: entry.value });
+    void change({ title: entry.value, due: deadline.value });
   };
   retry.onclick = () => void load();
   await load();
