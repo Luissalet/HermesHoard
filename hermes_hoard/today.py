@@ -47,15 +47,21 @@ def shipments(svc):
 
 
 def travel(svc):
-    view = svc.travel.overview()
+    view = svc.travel.overview(all_upcoming=True)
     checkins = [item("segment", s["segment_id"], s["label"], reason="checkin", date=s["dep_local"])
                 for s in view["checkins"] if s["state"] in ("open", "unknown_open")]
-    trips = view["ongoing"] + view["upcoming"]
-    return checkins + [
-        item("trip", trip["id"], trip["title"], reason="preparations" if trip["preparations_pending"] else "trip",
-             date=trip["start_date"], pending=trip["preparations_pending"])
-        for trip in trips if trip["preparations_pending"] or trip in view["ongoing"] or trip == view["next_trip"]
-    ]
+    trips = sorted(view["ongoing"] + view["upcoming"], key=lambda trip: trip["preparations_due"] or "9999")
+    rows = []
+    for trip in trips:
+        pending = trip["preparations_pending"]
+        if not (pending or trip in view["ongoing"] or trip == view["next_trip"]):
+            continue
+        row = item("trip", trip["id"], trip["title"], reason="preparations" if pending else "trip",
+                   date=trip["preparations_due"] or trip["start_date"], pending=pending, overdue=trip["preparations_overdue"])
+        if pending:
+            row["url"] += "&panel=preparations"
+        rows.append(row)
+    return checkins + rows
 
 
 def products(svc):

@@ -10,6 +10,7 @@ const labels = {
     address: "Corregir dirección", failed_attempt: "Entrega fallida", exception: "Incidencia", checkin: "Facturación",
     RESTOCK: "Reposición", PREORDER_OPEN: "Preventa", SALE_OPEN: "Venta abierta", PRICE_DROP: "Bajada de precio", alert: "Aviso",
     preparations: (count) => count === 1 ? "1 preparativo pendiente" : count + " preparativos pendientes",
+    overdue: (count) => count + " fuera de plazo",
   },
   en: {
     title: "Today in Hermes", shipments: "Shipments", travel: "Trips", products: "Products",
@@ -19,6 +20,7 @@ const labels = {
     address: "Correct address", failed_attempt: "Delivery attempt failed", exception: "Delivery issue", checkin: "Check-in",
     RESTOCK: "Restock", PREORDER_OPEN: "Pre-order", SALE_OPEN: "On sale", PRICE_DROP: "Price drop", alert: "Alert",
     preparations: (count) => count === 1 ? "1 preparation pending" : count + " preparations pending",
+    overdue: (count) => count + " overdue",
   },
 };
 const text = labels[lang] || labels.es;
@@ -28,7 +30,9 @@ document.querySelector("#today-title").textContent = text.title;
 const formatter = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "es-ES", { day: "numeric", month: "short" });
 
 function context(record) {
-  const reason = record.reason === "preparations" ? text.preparations(record.pending) : text[record.reason] || text.alert;
+  const reason = record.reason === "preparations"
+    ? text.preparations(record.pending) + (record.overdue ? " · " + text.overdue(record.overdue) : "")
+    : text[record.reason] || text.alert;
   const day = record.date?.slice(0, 10);
   const date = day && new Date(day + "T12:00:00");
   return date && !Number.isNaN(date.valueOf()) ? reason + " · " + formatter.format(date) : reason;

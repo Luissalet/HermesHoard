@@ -11,6 +11,7 @@ from . import airports, checkin, expenses as exp, hubcalls, ics, notices, segmen
 from .airlines import fold
 from .draft import SegmentDraft
 from .model import (CANCELLED, CAR, CONFIRMED, EVENT, EXPENSE_CATEGORIES, FLIGHT, KINDS, LODGING, ONGOING, PAST, SPLIT_MODES, TRANSPORT, UPCOMING, kind_label)
+from .preparations import items_for, summary as preparation_summary
 
 SEGMENT_INPUT = ("kind", "booking_ref", "carrier", "carrier_code", "number", "provider", "from_code", "from_name", "from_city", "from_country", "to_code",
                  "to_name", "to_city", "to_country", "dep_local", "dep_tz", "arr_local", "arr_tz", "terminal", "gate", "seat", "coach", "travel_class",
@@ -90,6 +91,7 @@ class Ops:
         live = [s for s in segs if s["status"] != CANCELLED]
         nxt = min((s for s in live if (s.get("dep_ts") or 0) >= self.now() and s["kind"] in TRANSPORT), key=lambda s: s["dep_ts"], default=None)
         extra = trip.get("extra") or {}
+        preparations = preparation_summary(items_for(trip), today.isoformat())
         return {"id": trip["id"], "title": trip.get("title") or "", "destination": trip.get("destination") or "",
                 "destination_label": airports.city_name(trip.get("destination") or "", cfg.lang), "destination_country": trip.get("destination_country") or "",
                 "start_date": trip.get("start_date") or "", "end_date": trip.get("end_date") or "", "status": status, "currency": trip.get("currency") or "EUR",
@@ -98,7 +100,8 @@ class Ops:
                 "kinds": sorted({s["kind"] for s in live}), "needs_review": sum(1 for s in segs if s.get("needs_review")),
                 "next": ({"id": nxt["id"], "label": notices.label(nxt, cfg.lang), "dep_local": nxt.get("dep_local")} if nxt else None),
                 "docs": extra.get("docs"), "history_only": trip.get("history_only"),
-                "preparations_pending": sum(not task["done"] for task in extra.get("preparations", [])),
+                "preparations_pending": preparations["pending"], "preparations_due": preparations["next_due"],
+                "preparations_overdue": preparations["overdue"],
                 "expenses": len(self.t.expenses(trip["id"]))}
 
     def trip_detail(self, key: str) -> dict[str, Any]:
@@ -137,7 +140,7 @@ class Ops:
         out.sort(key=lambda c: c["start_date"] or "9999", reverse=(which in (PAST, CANCELLED)))
         return out
 
-    def overview(self) -> dict[str, Any]:
+    def overview(self, *, all_upcoming: bool = False) -> dict[str, Any]:
         cfg = self.cfg()
         now = self.now()
         today = self.today(cfg)
@@ -157,7 +160,7 @@ class Ops:
                                      "state": st["state"], "opens_ts": st.get("opens_ts"), "closes_ts": st.get("closes_ts"), "airline": st.get("airline")})
         review_mails = len(self.store.mails(kind=["travel"], state=["new"], limit=500))
         return {"today": today.isoformat(), "enabled": cfg.enabled, "ongoing": ongoing, "today_items": today_items, "next_trip": upcoming[0] if upcoming else None,
-                "upcoming": upcoming[:10], "checkins": sorted(checkins, key=lambda c: c.get("opens_ts") or 0),
+                "upcoming": upcoming if all_upcoming else upcoming[:10], "checkins": sorted(checkins, key=lambda c: c.get("opens_ts") or 0),
                 "needs_review": {"mails": review_mails, "segments": sum(c["needs_review"] for c in cards if c["status"] in (UPCOMING, ONGOING))},
                 "counts": {"upcoming": len(upcoming), "ongoing": len(ongoing), "past": sum(1 for c in cards if c["status"] == PAST),
                            "cancelled": sum(1 for c in cards if c["status"] == CANCELLED), "unassigned_segments": len(self.t.segments(unassigned=True))},

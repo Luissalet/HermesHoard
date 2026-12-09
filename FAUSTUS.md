@@ -18,7 +18,7 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 ## Preparativos de viaje
 
-`trip_preparations` lista los preparativos de un viaje y el número de pendientes. `trips_list` y `trip_get` incluyen el contador `preparations_pending` en la ficha. `trip_preparation_set` añade un preparativo por título o modifica uno existente mediante su identificador. Se puede marcar como hecho, reabrir, renombrar o quitar.
+`trip_preparations` lista los preparativos, los que quedan pendientes, el próximo vencimiento y los retrasos. `trips_list` y `trip_get` incluyen estos datos en la ficha del viaje. `trip_preparation_set` añade un preparativo por título o modifica uno existente mediante su identificador. Acepta una fecha opcional `due` en formato `AAAA-MM-DD` o una cadena vacía para quitarla. También puede marcarlo como hecho, reabrirlo, renombrarlo o quitarlo.
 
 ## Direcciones y memoria central
 
