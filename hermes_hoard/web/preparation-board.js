@@ -27,10 +27,12 @@ title.textContent = t.title;
 filters.setAttribute("aria-label", t.filters);
 document.getElementById("preparation-board-back").textContent = t.back;
 
-function address(view, page = 1) {
+function address(view, page = 1, trip = "", task = "") {
   const query = new URLSearchParams();
   if (view !== "all") query.set("view", view);
   if (page > 1) query.set("page", page);
+  if (trip && task) query.set("trip", trip);
+  if (task) query.set("task", task);
   return "#trip-preparations-board" + (query.size ? "?" + query : "");
 }
 
@@ -59,11 +61,13 @@ async function load(focus = false) {
   const [locationHash, search] = location.hash.split("?");
   panel.hidden = locationHash !== "#trip-preparations-board";
   if (panel.hidden) return;
-  if (focus) {
+  const params = new URLSearchParams(search);
+  const task = params.get("task") || "";
+  const trip = params.get("trip") || "";
+  if (focus || task) {
     title.focus({ preventScroll: true });
     panel.scrollIntoView();
   }
-  const params = new URLSearchParams(search);
   const view = views.includes(params.get("view")) ? params.get("view") : "all";
   const page = Math.max(1, parseInt(params.get("page"), 10) || 1);
   filters.replaceChildren(...views.map((value) => {
@@ -75,7 +79,12 @@ async function load(focus = false) {
   status.setAttribute("role", "status");
   content.replaceChildren(status);
   try {
-    const result = await request("/api/preparations/board?" + new URLSearchParams({ view, offset: (page - 1) * pageSize, limit: pageSize }));
+    const query = new URLSearchParams({ view, offset: (page - 1) * pageSize, limit: pageSize });
+    if (task) {
+      query.set("task", task);
+      if (trip) query.set("trip", trip);
+    }
+    const result = await request("/api/preparations/board?" + query);
     if (ticket !== version) return;
     if (result.state === "error") throw new Error();
     if (result.state === "off") {
@@ -84,14 +93,21 @@ async function load(focus = false) {
     }
     if (!result.items.length) {
       if (page > 1 && result.count) location.replace(address(view, Math.ceil(result.count / pageSize)));
-      else status.textContent = t.empty;
+      else {
+        if (task) history.replaceState(null, "", address(view));
+        status.textContent = t.empty;
+      }
       return;
     }
     status.textContent = "";
     const list = node("ul", "", { className: "today-list preparation-board-list" });
+    const currentPage = Math.floor(result.offset / result.limit) + 1;
+    const origin = new URLSearchParams({ board: view, board_page: currentPage });
+    let target;
     for (const row of result.items) {
       const entry = node("li");
-      const link = node("a", "", { href: row.url });
+      const link = node("a", "", { href: row.url + "&" + origin });
+      if (row.task === task && (!trip || row.trip === trip)) target = link;
       link.append(node("strong", row.title), node("span", metadata(row)));
       const button = node("button", t.complete, { type: "button", className: "secondary" });
       button.setAttribute("aria-label", t.complete + " · " + row.title);
@@ -100,12 +116,16 @@ async function load(focus = false) {
       list.append(entry);
     }
     content.replaceChildren(list, status);
+    if (task) {
+      history.replaceState(null, "", address(view, currentPage, target ? trip : "", target ? task : ""));
+      target?.focus();
+    }
     if (result.count > result.limit) {
       const pager = node("div", "", { className: "receipt-pager" });
-      if (page > 1) pager.append(node("a", t.previous, { href: address(view, page - 1), className: "today-more" }));
+      if (currentPage > 1) pager.append(node("a", t.previous, { href: address(view, currentPage - 1), className: "today-more" }));
       pager.append(node("span", t.range(result.offset + 1, result.offset + result.items.length, result.count)));
       if (result.offset + result.items.length < result.count) {
-        pager.append(node("a", t.next, { href: address(view, page + 1), className: "today-more" }));
+        pager.append(node("a", t.next, { href: address(view, currentPage + 1), className: "today-more" }));
       }
       content.append(pager);
     }

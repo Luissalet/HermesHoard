@@ -11,7 +11,6 @@ from phileas_hoard.model import OUT_FOR_DELIVERY
 
 from .purchase_lines import pending_orders
 from .family_delivery import tool
-from .purchases import shipment_address
 
 TOOL = {
     "name": "hermes_today",
@@ -116,7 +115,7 @@ SECTIONS = {
 }
 
 
-async def read_section(modules, module_key, read, offset=0, limit=4, anchor=""):
+async def read_section(modules, module_key, read, offset=0, limit=4, anchor=None):
     module = modules[module_key]
     app = module.app
     if app is None or module.stopping:
@@ -127,8 +126,8 @@ async def read_section(modules, module_key, read, offset=0, limit=4, anchor=""):
         if module.stopping or module.app is not app:
             return {"state": "off", "items": [], "count": 0}
         return {"state": "error", "items": [], "count": 0}
-    if anchor:
-        index = next((index for index, row in enumerate(rows) if row["uri"] == anchor), None)
+    if anchor is not None:
+        index = next((index for index, row in enumerate(rows) if anchor(row)), None)
         if index is not None:
             offset = (index // limit) * limit
         elif rows:
@@ -136,7 +135,7 @@ async def read_section(modules, module_key, read, offset=0, limit=4, anchor=""):
         else:
             offset = 0
     result = {"state": "ready", "items": rows[offset:offset + limit], "count": len(rows)}
-    return {**result, "offset": offset} if anchor else result
+    return {**result, "offset": offset} if anchor is not None else result
 
 
 async def section(modules, key):
@@ -151,7 +150,7 @@ def pending_receipts(svc):
 async def receipt_page(modules, args):
     offset = max(args.offset, 0)
     limit = min(100, max(args.limit, 1))
-    anchor = shipment_address(args.shipment)["uri"] if args.shipment else ""
+    anchor = (lambda row: row["shipment"] == args.shipment) if args.shipment else None
     page = await read_section(modules, "shipments", pending_receipts, offset, limit, anchor)
     return {"offset": offset, "limit": limit, **page}
 

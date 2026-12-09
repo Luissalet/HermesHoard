@@ -14,7 +14,7 @@ const copy = {
     agendaReady: "Preparativo en Agenda", agendaCancelled: "Cancelado desde Agenda",
     agendaAll: "Enviar pendientes con fecha a Agenda",
     agendaCounts: ({done, pending, failed}) => done + " en Agenda · " + pending + " en curso · " + failed + " con error",
-    missing: "Este preparativo ya no está en la lista." },
+    boardBack: "Volver a preparativos", missing: "Este preparativo ya no está en la lista." },
   en: { title: "Preparations", pending: "pending", loading: "Loading preparations…",
     empty: "Add what you still need to do before the trip.", failed: "Preparations could not be loaded or saved.",
     retry: "Retry", label: "New preparation", due: "Due date (optional)", overdue: "overdue",
@@ -27,7 +27,7 @@ const copy = {
     agendaReady: "Preparation in Agenda", agendaCancelled: "Cancelled from Agenda",
     agendaAll: "Send dated pending tasks to Agenda",
     agendaCounts: ({done, pending, failed}) => done + " in Agenda · " + pending + " in progress · " + failed + " failed",
-    missing: "This preparation is no longer in the list." },
+    boardBack: "Back to preparations", missing: "This preparation is no longer in the list." },
 };
 
 let renderVersion = 0;
@@ -87,6 +87,11 @@ async function render() {
   revisionLabel.append(revision);
   const agendaSave = node("button", words.agendaSave, { type: "submit" });
   agendaForm.append(projectLabel, revisionLabel, agendaSave);
+  const board = query.get("board");
+  if (["all", "overdue", "upcoming", "undated"].includes(board)) {
+    const origin = new URLSearchParams({ view: board, page: query.get("board_page") || "1", trip, task: requestedTask || "" });
+    section.append(node("a", words.boardBack, { href: "/#trip-preparations-board?" + origin }));
+  }
   section.append(title, status, agendaAll, list, agendaStatus, agendaForm, form, reuse, retry);
   bar.after(section);
   bar.append(button);

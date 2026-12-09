@@ -55,7 +55,7 @@ La ficha de la recepción toma el resultado del campo `details` confirmado por e
 
 Los avisos fechados de viaje en `hermes_today` incluyen el título y el enlace del preparativo pendiente que vence primero.
 
-`hermes_preparations_board` pagina los preparativos pendientes de los viajes activos. Puedes filtrar por vencidos, próximos o sin fecha y completar una tarea con `trip_preparation_set`.
+`hermes_preparations_board` pagina los preparativos pendientes de los viajes activos. Puedes filtrar por vencidos, próximos o sin fecha y completar una tarea con `trip_preparation_set`. Si indicas `trip` y `task`, devuelve la página que contiene ese preparativo cuando sigue pendiente y coincide con el filtro.
 
 `trip_preparations_to_agenda` envía juntos los preparativos pendientes con fecha de un viaje. Devuelve el resultado de cada tarea y los totales confirmados, en curso y con error.
 

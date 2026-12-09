@@ -69,7 +69,7 @@ Usa **Añadir a Agenda** en un preparativo fechado para enlazar su recordatorio.
 
 Los avisos fechados de **Hoy** muestran y abren el preparativo pendiente que vence primero en cada viaje.
 
-Abre **Ver todos los preparativos** desde Hoy para filtrar los pendientes de tus viajes. Puedes abrir una tarea en su ficha o completarla desde la lista.
+Abre **Ver todos los preparativos** desde Hoy para filtrar los pendientes de tus viajes. Puedes abrir una tarea en su ficha o completarla desde la lista. **Volver a preparativos** recupera el filtro y vuelve a la tarea si sigue pendiente.
 
 Usa **Enviar pendientes con fecha a Agenda** para publicarlos juntos desde el viaje. El panel indica cuántos están confirmados, en curso o con error.
 
