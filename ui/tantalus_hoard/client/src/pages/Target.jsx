@@ -151,10 +151,11 @@ export default function Target({ param: id, sub, query }) {
   const { t, lang, dash, refreshDash, notify, confirm } = useApp();
   const [busy, run] = useBusy();
   const editing = sub === "edit";
+  const fromNews = query?.get("from") === "news";
   const hist = useLoad(() => id ? api.history(id, 300) : null, [id]);
   const evs = useLoad(() => id ? api.call("events_list", { target_id: id, limit: 50 }) : null, [id]);
   const reload = () => { hist.reload(); evs.reload(); refreshDash(); };
-  if (!hist.data) return <DetailStatus error={hist.error} missing={!id} lang={lang} back="#/watchers" reload={hist.reload} />;
+  if (!hist.data) return <DetailStatus error={hist.error} missing={!id} lang={lang} back={fromNews ? "#/" : "#/watchers"} reload={hist.reload} />;
 
   const { target: tg, observations, price_history: prices } = hist.data;
   const watcher = dash?.watchers.find((w) => w.id === tg.watcher_id);
@@ -197,6 +198,7 @@ export default function Target({ param: id, sub, query }) {
     <div className="space-y-6">
       <Arrival active={!editing && query?.get("from") === "family"} title={tg.label || tg.last_title || hostOf(tg.url)} lang={lang} className="space-y-2">
         <a className="btn btn-sm max-w-full" href={`#/watchers/${encodeURIComponent(tg.watcher_id)}`}>←&nbsp;<span className="trunc">{watcher?.name || t("nav_watchers")}</span></a>
+        {fromNews && <a className="btn btn-sm ml-2" href="#/">{t("nav_news")}</a>}
         <div className="flex gap-3">
           <Thumb src={tg.last_image} large />
           <div className="min-w-0 flex-1 space-y-1.5">

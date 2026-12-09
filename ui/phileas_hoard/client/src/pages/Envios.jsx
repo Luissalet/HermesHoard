@@ -57,7 +57,18 @@ export default function Envios() {
   const [adding, setAdding] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
-  const [view, setView] = useState("all");
+  const [view, setView] = useState(() => {
+    try {
+      const selected = sessionStorage.getItem("hermes-shipment-view");
+      if (selected === "today" || selected === "attention") return selected;
+    } catch { /* The list can be used without storage. */ }
+    return "all";
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("hermes-shipment-view", view);
+    } catch { /* Keep using the selected view while the list is open. */ }
+  }, [view]);
   const [reconciling, setReconciling] = useState(false);
   const { notify, toastError } = useApp();
   const reconcile = async () => {

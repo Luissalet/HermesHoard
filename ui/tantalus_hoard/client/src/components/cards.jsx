@@ -9,7 +9,7 @@ const summarizeSend = (results, t) =>
   (results || []).map((r) => `${t(`ch_${r.channel}`)} ${r.ok ? "✓" : `✗ ${r.error || ""}`}`.trim()).join(" · ") || t("nothing_sent");
 
 // One event as a card: type chip, title, summary, price, confidence, time, image, link and actions.
-export function EventCard({ event, watcherName, onChanged, compact }) {
+export function EventCard({ event, watcherName, onChanged, compact, fromNews = false }) {
   const { t, notify } = useApp();
   const [busy, run] = useBusy();
   const image = event.data?.image;
@@ -26,6 +26,7 @@ export function EventCard({ event, watcherName, onChanged, compact }) {
   const showOld = event.old_price !== null && event.old_price !== undefined && event.type.includes("DROP");
   // An alert whose offer is over (sold out, gone) keeps its card in History but says so instead of "En stock".
   const endedAt = event.data?.expired_at;
+  const product = event.target_id ? `#/target/${encodeURIComponent(event.target_id)}${fromNews ? "?from=news" : ""}` : "";
   return (
     <article className="panel flex gap-3" aria-label={event.title} style={endedAt ? { opacity: 0.72 } : undefined}>
       {!compact && (image ? <Thumb src={image} large /> : null)}
@@ -36,7 +37,7 @@ export function EventCard({ event, watcherName, onChanged, compact }) {
           <Confidence value={event.confidence} factors={event.data?.factors} />
           <span className="help ml-auto"><Rel ts={event.detected_at} /></span>
         </div>
-        <h3 className="clamp2">{event.title}</h3>
+        <h3 className="clamp2">{fromNews && product ? <a href={product}>{event.title}</a> : event.title}</h3>
         {event.summary && <p className={event.type === "RELEASE" ? "help" : "help clamp2"} title={event.summary}>{event.summary}</p>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {event.price !== null && event.price !== undefined && <Price value={event.price} currency={event.currency} old={showOld ? event.old_price : undefined} />}
@@ -49,7 +50,7 @@ export function EventCard({ event, watcherName, onChanged, compact }) {
         </div>
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <ExtLink href={event.url}><Icon d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" size={13} />{t("open")}</ExtLink>
-          {event.target_id && <a className="btn btn-sm" href={`#/target/${encodeURIComponent(event.target_id)}`}>{t("see_product")}</a>}
+          {product && <a className="btn btn-sm" href={product}>{t("see_product")}</a>}
           <EventSeenAction event={event} onChanged={onChanged} />
           {event.status !== "dismissed" && (
             <>

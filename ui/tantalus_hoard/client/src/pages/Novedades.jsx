@@ -279,7 +279,7 @@ export default function Novedades() {
       {dash.news.length > 0 && (
         <Section id="sec-news" title={t("sec_news")} count={dash.news.length}>
           <div className="card-grid">
-            {dash.news.map((e) => <EventCard key={e.id} event={e} watcherName={wname[e.watcher_id]} onChanged={reload} />)}
+            {dash.news.map((e) => <EventCard key={e.id} event={e} watcherName={wname[e.watcher_id]} onChanged={reload} fromNews />)}
           </div>
         </Section>
       )}
