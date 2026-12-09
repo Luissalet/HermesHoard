@@ -34,7 +34,10 @@ def from_receipt(svc, row, ident):
     registered = family.status(svc.store.db, ident)
     if receipt is None or registered["status"] != "done":
         raise HTTPException(404, detail="missing_receipt")
-    return order, receipt, registered["result"]
+    origin = {**registered["result"]}
+    if receipt.get("revision"):
+        origin["revision"] = receipt["revision"]
+    return order, receipt, origin
 
 
 def remember(svc, shipment, receipt, operation, response):
@@ -61,15 +64,25 @@ async def deliver(modules, lock, args, *, ledger):
         app = urlsplit(target.uri).netloc
         if app not in (("ledger",) if ledger else ("homehoard", "cookhoard")):
             raise HTTPException(422, detail="wrong_destination")
+        operation = "reconcile_purchase" if ledger else "receive_delivery_lines"
+        identity = [origin["uri"], receipt["id"], target.uri, target.locator]
+        transfer = context(order)
+        envelope = family.outgoing(operation, origin, transfer, {}, identity=identity)
+
+        def save(response):
+            remember(svc, row["id"], args.receipt, operation, response)
+
+        if svc.store.db.one("SELECT 1 FROM family_outbox WHERE request_id = ?", (envelope["request_id"],)):
+            return await family.deliver(svc, app, operation, envelope, save)
         resolved = await family.resolve(target, order["scope"])
         if not resolved:
             raise HTTPException(422, detail="missing_destination_revision")
         if ledger:
-            operation = "reconcile_purchase"
             quantities = {}
             for line in receipt["lines"]:
                 ident = line["line_id"]
-                quantities[ident] = {**line, "quantity": quantities.get(ident, {}).get("quantity", 0) + line["quantity"]}
+                if line["quantity"] > 0:
+                    quantities[ident] = {**line, "quantity": quantities.get(ident, {}).get("quantity", 0) + line["quantity"]}
             lines = [{"line_id": ident, "item": line["item"], "unit": line["unit"], "received": line["quantity"],
                       "paid_minor": args.payments[ident]} for ident, line in quantities.items() if args.payments.get(ident, 0) > 0]
             if not lines:
@@ -81,12 +94,12 @@ async def deliver(modules, lock, args, *, ledger):
                     raise HTTPException(422, detail="missing_document_revision")
                 payload["document"] = document
         else:
-            operation = "receive_delivery_lines"
-            payload = {"shipment": origin, "lines": receipt["lines"], "received_at": receipt["received_at"], "place": resolved}
-        identity = [origin["uri"], receipt["id"], target.uri, target.locator]
-        envelope = family.outgoing(operation, origin, context(order), payload, identity=identity)
-        return await family.deliver(svc, app, operation, envelope,
-                                    lambda response: remember(svc, row["id"], args.receipt, operation, response))
+            lines = [line for line in receipt["lines"] if line["quantity"] > 0]
+            if not lines:
+                raise HTTPException(422, detail="missing_received_quantities")
+            payload = {"shipment": origin, "lines": lines, "received_at": receipt["received_at"], "place": resolved}
+        envelope["payload"] = payload
+        return await family.deliver(svc, app, operation, envelope, save)
 
 
 OPERATIONS = {

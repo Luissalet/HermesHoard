@@ -3,6 +3,7 @@ import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy, CopyButton, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
 import ReceiptHandoff from "./ReceiptHandoff.jsx";
+import ReceiptCorrection from "./ReceiptCorrection.jsx";
 import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx";
 import { fillMissingQuantities } from "./receipt-draft.js";
 
@@ -141,6 +142,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId }) {
             {receipt.lines.map((line) => (line.title || line.line_id) + " · " + number.format(line.quantity) + " " + line.unit).join(", ")}
             <ReceiptHandoff shipment={shipment} receipt={receipt} currency={order.currency} lang={lang}
               onSaved={reload} />
+            <ReceiptCorrection shipment={shipment} receipt={receipt} lang={lang} reload={reload} />
           </li>)}
         </ul>
       </div>}
