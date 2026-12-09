@@ -5,34 +5,87 @@ const labels = {
     empty: "No hay resultados.", failed: "No se ha podido buscar. Vuelve a intentarlo.",
     products: "Productos", shipments: "Envíos y viajes", off: "desactivado", error: "no disponible",
     shipment: "Envío", trip: "Viaje", segment: "Tramo", target: "Producto", watcher: "Vigilante",
+    filters: "Tipo de resultado", types: { "": "Todos", shipment: "Envíos", trip: "Viajes", segment: "Tramos", watcher: "Vigilantes", target: "Productos" },
+    states: { in_transit: "En tránsito", out_for_delivery: "En reparto", available_for_pickup: "Listo para recoger", delivered: "Entregado",
+      availability: "Disponibilidad", secondhand: "Segunda mano", information: "Información", IN_STOCK: "En stock", PREORDER: "Preventa", OUT_OF_STOCK: "Agotado" },
     count: (shown, total) => shown < total ? shown + " de " + total + " resultados" : total === 1 ? "1 resultado" : total + " resultados" },
   en: { title: "Search Hermes", nav: "Search", back: "Back to search", loading: "Searching…", functions: "Functions",
     empty: "No results.", failed: "Search failed. Try again.",
     products: "Products", shipments: "Shipments and trips", off: "turned off", error: "unavailable",
     shipment: "Shipment", trip: "Trip", segment: "Segment", target: "Product", watcher: "Watcher",
+    filters: "Result type", types: { "": "All", shipment: "Shipments", trip: "Trips", segment: "Segments", watcher: "Watchers", target: "Products" },
+    states: { in_transit: "In transit", out_for_delivery: "Out for delivery", available_for_pickup: "Ready for pickup", delivered: "Delivered",
+      availability: "Availability", secondhand: "Second-hand", information: "Information", IN_STOCK: "In stock", PREORDER: "Pre-order", OUT_OF_STOCK: "Sold out" },
     count: (shown, total) => shown < total ? shown + " of " + total + " results" : total === 1 ? "1 result" : total + " results" },
 };
 const form = document.getElementById("hermes-search-form");
 const bar = document.querySelector(".fusion-bar");
 const storageKey = "hermes:last-search";
+const kindKey = "hermes:last-search-kind";
 
 if (form) {
-  const copy = labels[rootLanguage()];
+  const language = rootLanguage();
+  const copy = labels[language];
+  const locale = language === "en" ? "en-GB" : "es-ES";
+  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
   const input = document.getElementById("hermes-search-input");
   const status = document.getElementById("hermes-search-status");
   const results = document.getElementById("hermes-search-results");
+  const filters = document.getElementById("hermes-search-filters");
+  filters.setAttribute("aria-label", copy.filters);
   document.getElementById("search-title").textContent = copy.title;
   form.querySelector("button").textContent = copy.nav;
   let controller;
   let timer;
+  let kind = "";
+  try { kind = sessionStorage.getItem(kindKey) || ""; } catch { /* Start with all kinds. */ }
+  if (!Object.hasOwn(copy.types, kind)) kind = "";
+  const buttons = Object.entries(copy.types).map(([type, label]) => {
+    const button = node("button", label, { type: "button", className: "secondary" });
+    button.onclick = () => {
+      kind = type;
+      void search();
+    };
+    filters.append(button);
+    return { type, label, button };
+  });
+
+  function showFilters(counts) {
+    const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+    filters.hidden = !total && !kind;
+    for (const { type, label, button } of buttons) {
+      const count = type ? counts[type] || 0 : total;
+      button.textContent = label + " (" + count + ")";
+      button.hidden = !!type && !count && type !== kind;
+      button.setAttribute("aria-pressed", String(type === kind));
+    }
+  }
+
+  function preview(row) {
+    const info = row.preview || {};
+    const parts = [copy[row.kind], info.context, copy.states[info.status]];
+    if (info.date) {
+      const date = new Date(info.date.slice(0, 10) + "T12:00:00");
+      if (!Number.isNaN(date.valueOf())) parts.push(day.format(date));
+    }
+    if (Number.isFinite(info.price) && info.currency) {
+      try { parts.push(new Intl.NumberFormat(locale, { style: "currency", currency: info.currency }).format(info.price)); }
+      catch { parts.push(String(info.price) + " " + info.currency); }
+    }
+    return parts.filter(Boolean).join(" · ");
+  }
 
   async function search() {
     clearTimeout(timer);
     controller?.abort();
     const query = input.value.trim();
-    try { sessionStorage.setItem(storageKey, query); } catch { /* The query still works in this view. */ }
+    try {
+      sessionStorage.setItem(storageKey, query);
+      sessionStorage.setItem(kindKey, kind);
+    } catch { /* The query still works in this view. */ }
     if (!query) {
       status.textContent = "";
+      filters.hidden = true;
       results.replaceChildren();
       return;
     }
@@ -40,10 +93,11 @@ if (form) {
     controller = job;
     status.textContent = copy.loading;
     try {
-      const response = await fetch("/api/search?" + new URLSearchParams({ query }), { signal: job.signal });
+      const response = await fetch("/api/search?" + new URLSearchParams({ query, kind }), { signal: job.signal });
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (job.signal.aborted) return;
+      showFilters(data.counts);
       const summary = data.count ? copy.count(data.items.length, data.count) : copy.empty;
       const unavailable = Object.entries(data.modules).filter(([, state]) => state !== "ready");
       const availability = unavailable.map(([key, state]) => copy[key] + " · " + copy[state]);
@@ -51,7 +105,7 @@ if (form) {
       results.replaceChildren(...data.items.map((row) => {
         const li = node("li");
         const link = node("a", "", { href: row.url + "&return=search" });
-        link.append(node("strong", row.title || copy[row.kind]), node("span", copy[row.kind]));
+        link.append(node("strong", row.title || copy[row.kind]), node("span", preview(row)));
         li.append(link);
         return li;
       }));

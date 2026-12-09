@@ -288,7 +288,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         if tool == today.TOOL["name"]:
             return await today.all_sections(modules)
         if tool == search.TOOL["name"]:
-            return await search.search(modules, str(args.get("query") or ""))
+            return await search.search(modules, str(args.get("query") or ""), str(args.get("kind") or ""))
         if tool == pickup_deadlines.TOOL["name"]:
             return await pickup_deadlines.save(modules, str(args.get("shipment") or ""), pickup_lock)
         if tool == "watcher_family_search":
