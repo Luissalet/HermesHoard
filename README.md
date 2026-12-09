@@ -45,6 +45,7 @@ The native interfaces are under `/products/` and `/shipments/`. Both offer Spani
 
 **Shipments**
 - From a watcher or watched product, **Track shipment** fills in the item and retailer and opens the saved shipment. You can add the tracking number later. The shipment links back to its source. The same operation is available as `shipment_from_purchase` over MCP.
+- **Purchase expense** records the amount in the ledger and links to the transaction from the shipment.
 - Parcels from shipping mail, tracking numbers detected in text, or added by hand; carriers include UPS, Correos, DHL and Amazon orders, with 17track as a source.
 - **Look up a number** runs a one-off carrier query without saving a shipment.
 - **Action required** lists, above everything else, the parcels that will not move until you act: customs to pay, customs documents, an address to fix, a failed delivery, and parcels waiting at a pickup point. Nothing is paid or answered for you.

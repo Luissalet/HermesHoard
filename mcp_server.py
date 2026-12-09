@@ -17,6 +17,7 @@ app = Server(PRODUCT + "-hoard")
 
 def catalog():
     tools = json.loads((ROOT / (PRODUCT + "_hoard") / "catalog.json").read_text(encoding="utf-8"))
+    from hermes_hoard.expenses import TOOL as expense_tool
     from hermes_hoard.preparations import TOOLS as preparation_tools
     from hermes_hoard.product_memory import TOOLS as memory_tools
     from hermes_hoard.purchases import TOOL as purchase_tool
@@ -27,6 +28,7 @@ def catalog():
         {"name": PRODUCT + "_set_module", "description": "Enable or disable one module explicitly. All modules default OFF; enable only on the user's request.",
          "inputSchema": {"type": "object", "properties": {"module": {"type": "string", "enum": [s["id"] for s in specs]}, "enabled": {"type": "boolean"}}, "required": ["module", "enabled"]}},
         purchase_tool,
+        expense_tool,
     ] + preparation_tools + memory_tools + [{k: v for k, v in t.items() if k not in {"module", "native_name"}} for t in tools]
 
 

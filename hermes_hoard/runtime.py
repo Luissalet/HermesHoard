@@ -180,7 +180,9 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     app.state.modules = modules
     app.state.token = token
     app.state.data_dir = data_dir
-    from . import preparations, product_memory, purchases
+    from . import expenses, preparations, product_memory, purchases
+    expense_lock = asyncio.Lock()
+    expenses.install(app, modules, expense_lock)
     purchases.install(app, modules)
     preparations.install(app, modules)
     product_memory.install(app, modules)
@@ -264,7 +266,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
 
     @app.get("/api/agent/tools")
     async def tools():
-        return {"service": product + "-hoard", "tools": controls + [purchases.TOOL] + preparations.TOOLS + product_memory.TOOLS
+        return {"service": product + "-hoard", "tools": controls + [purchases.TOOL, expenses.TOOL] + preparations.TOOLS + product_memory.TOOLS
                 + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog],
                 "instructions": "Independent modules, all OFF on first use. Never enable a collector merely to discover its tools. Existing tool names and schemas are preserved."}
 
@@ -296,6 +298,12 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             except ValidationError as exc:
                 raise HTTPException(422, detail="invalid_product_address") from exc
             return await product_memory.run(modules, body.source, save=tool == "product_memory_save")
+        if tool == expenses.TOOL["name"]:
+            try:
+                body = expenses.Expense.model_validate(args)
+            except ValidationError as exc:
+                raise HTTPException(422, detail="invalid_shipment_expense") from exc
+            return await expenses.save(modules, body, expense_lock)
         if tool not in by_name:
             raise HTTPException(404, "Unknown tool")
         module = modules[by_name[tool]["module"]]
