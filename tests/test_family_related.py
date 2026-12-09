@@ -21,13 +21,14 @@ PAGE_TEXT = "Zenobia Quarteroni zenobia@correo.invalid Calle Inventada 7 1Z999AA
 
 # (uri, path expected under the app's address)
 CASES = [
-    ("hoard://hermes/shipment/s_7f3a", "/shipments/#/envio/s_7f3a"),
-    ("hoard://hermes/trip/t_41", "/shipments/#/viaje/t_41"),
-    ("hoard://hermes/watcher/w_9", "/products/#/watchers/w_9"),
-    ("hoard://hermes/target/tg%20x", "/products/#/target/tg%20x"),
-    ("hoard://hermes/shipment/s_7f3a#page:2", "/shipments/#/envio/s_7f3a"),
+    ("hoard://hermes/shipment/s_7f3a", "/shipments/#/envio/s_7f3a?from=family"),
+    ("hoard://hermes/trip/t_41", "/shipments/#/viaje/t_41?from=family"),
+    ("hoard://hermes/watcher/w_9", "/products/#/watchers/w_9?from=family"),
+    ("hoard://hermes/target/tg%20x", "/products/#/target/tg%20x?from=family"),
+    ("hoard://hermes/shipment/s_7f3a#page:2", "/shipments/#/envio/s_7f3a?from=family"),
 ]
-NOT_LINKED = ["hoard://hermes/deal/3", "hoard://hermes/segment/g_1"]
+CASES.append(("hoard://hermes/segment/g_1", "/shipments/#/tramo/g_1?from=family"))
+NOT_LINKED = ["hoard://hermes/deal/3"]
 
 RESOLVER = r"""
 import json, sys
@@ -63,7 +64,7 @@ def _hub_resolve(tmp_path: Path, cases: list) -> dict:
 def test_open_patterns_are_valid_for_the_hub(tmp_path):
     declared = _manifest()["x-family"]["open"]
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 4
+    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 5
 
 
 def test_each_uri_opens_the_exact_page(tmp_path):
@@ -161,7 +162,7 @@ def test_shipment_question_comes_from_the_record_and_carries_no_identifier(host,
     assert r.status_code == 200 and body["ok"] is True and r.headers["cache-control"] == "no-store"
     [call] = calls
     query = call["query"].lower()
-    assert query.startswith("desk lamp aurora") and "lumen" in query
+    assert query.startswith("desk lamp aurora") and "lumen" not in query
     for secret in ("1z999aa10123456784", "zx81", "0042", "zenobia", "correo.invalid", "@", "778812", "inventada", "149", "ignored", "ups"):
         assert secret not in query, secret
     assert call["scope"] == {"sphere": "personal"}                      # whatever the page asked
@@ -171,21 +172,21 @@ def test_shipment_question_comes_from_the_record_and_carries_no_identifier(host,
     assert again["ok"] is True and len(calls) == 1
 
 
-def test_trip_question_is_its_title_and_destination(host, monkeypatch):
+def test_trip_question_is_only_its_title(host, monkeypatch):
     svc = enable(host, "shipments")
     calls = fake_memory(monkeypatch, "phileas_hoard")
     from phileas_hoard import family_related
-    trip = svc.tstore.create_trip(title="Invented fair in Porto", destination="Porto", notes="Passport X1234567 in the blue bag")
+    trip = svc.tstore.create_trip(title="Invented science fair", destination="Porto", notes="Passport X1234567 in the blue bag")
     r = host.get("/shipments/api/family/related", params={"uri": family_related.item_uri("trip", trip["id"]), "text": PAGE_TEXT})
     assert r.status_code == 200 and r.json()["ok"] is True
     [call] = calls
     query = call["query"].lower()
-    assert query.startswith("invented fair in porto")
+    assert query.startswith("invented science fair") and "porto" not in query
     for secret in ("passport", "x1234567", "blue", "zenobia"):
         assert secret not in query, secret
 
 
-def test_products_question_is_the_name_and_the_shop_never_a_price(host, monkeypatch):
+def test_products_question_is_only_the_name(host, monkeypatch):
     svc = enable(host, "products")
     calls = fake_memory(monkeypatch, "tantalus_hoard")
     from tantalus_hoard import family_related
@@ -199,7 +200,7 @@ def test_products_question_is_the_name_and_the_shop_never_a_price(host, monkeypa
     assert r.status_code == 200 and r.json()["ok"] is True
     first, second = calls
     assert first["query"].lower().startswith("aurora desk lamp under")
-    assert second["query"].lower().startswith("aurora desk lamp") and "lumen" in second["query"].lower()
+    assert second["query"].lower().startswith("aurora desk lamp") and "lumen" not in second["query"].lower()
     for call in calls:
         query = call["query"].lower()
         for secret in ("120", "99", "eur", "8412345678905", "shop.invalid", "zenobia", "gift", "people", "ignored"):
@@ -239,3 +240,28 @@ def test_scrub_cuts_addresses_and_identifiers():
     assert products.scrub("Aurora RX9070XT 149,90 € 8412345678905 www.shop.invalid") == "Aurora RX9070XT"
     assert shipments.parse_uri("hoard://hermes/shipment/a%20b") == ("shipment", "a b")
     assert shipments.parse_uri("hoard://hermes/watcher/w") is None and products.parse_uri("hoard://tantalus/watcher/w") == ("watcher", "w")
+
+
+
+def test_archived_and_untitled_shipments_do_not_ask_the_memory(host, monkeypatch):
+    svc = enable(host, "shipments")
+    calls = fake_memory(monkeypatch, "phileas_hoard")
+    for row in (svc.store.create_shipment(label="Fictional lamp", archived=True),
+                svc.store.create_shipment(merchant="Fictional shop")):
+        result = host.get("/shipments/api/family/related", params={"uri": f"hoard://hermes/shipment/{row['id']}"}).json()
+        assert result["reason"] == "declined"
+    assert not calls
+
+
+def test_segment_address_and_detail_use_the_same_id(host):
+    svc = enable(host, "shipments")
+    trip = svc.tstore.create_trip(title="Synthetic itinerary")
+    segment = svc.tstore.create_segment(trip_id=trip["id"], kind="rail", from_name="Station One",
+                                        to_name="Station Two", start_date="2030-01-02")
+    reply = host.post("/shipments/api/ui/call", json={"name": "segment_get", "arguments": {"segment": segment["id"]}})
+    assert reply.status_code == 200, reply.json()
+    body = reply.json()
+    assert body["uri"] == f"hoard://hermes/segment/{segment['id']}"
+    assert body["segment"]["id"] == segment["id"] and body["trip"]["id"] == trip["id"]
+    absent = host.post("/shipments/api/ui/call", json={"name": "segment_get", "arguments": {"segment": "missing"}})
+    assert absent.status_code == 404 and absent.json()["code"] == "not_found"

@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { CandidateRow, EventCard, InfoRow, ListingCard } from "../components/cards.jsx";
 import WatcherForm from "../components/WatcherForm.jsx";
-import FamilyRelated from "../components/FamilyRelated.jsx";
+import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
 import FamilyLinks, { hasFamilyUri } from "../components/FamilyLinks.jsx";
 import { Busy, Chip, Confidence, Empty, ErrorBox, ExtLink, Field, Icon, ModeChip, Price, Rel, Section, StatePill, Switch, Tabs, useBusy, useLoad } from "../components/ui.jsx";
 import { clock, hostOf, joinList, parseNum, safeUrl, splitLines } from "../format.js";
@@ -490,14 +490,13 @@ function PurchasePanel({ watcher, onChanged }) {
   );
 }
 
-function WatcherDetail({ id, editing }) {
+function WatcherDetail({ id, editing, fromFamily }) {
   const { t, lang, refreshDash, notify, confirm, packs, loadPacks } = useApp();
   const [busy, run] = useBusy();
   const { data: w, error, reload } = useLoad(() => api.call("watcher_get", { watcher_id: id }), [id]);
   useEffect(() => { loadPacks(); }, [loadPacks]);
   const refreshAll = () => { reload(); refreshDash(); };
-  if (error && !w) return <div className="space-y-3"><a className="btn btn-sm" href="#/watchers">← {t("nav_watchers")}</a><ErrorBox error={error} /></div>;
-  if (!w) return <p className="help">…</p>;
+  if (!w) return <DetailStatus error={error} lang={lang} back="#/watchers" reload={reload} />;
 
   const toggle = (enabled) => run("enable", async () => {
     await api.call("watcher_update", { watcher_id: w.id, enabled });
@@ -530,10 +529,12 @@ function WatcherDetail({ id, editing }) {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
+      <Arrival active={!editing && fromFamily} title={w.name} lang={lang} className="space-y-2">
         <a className="btn btn-sm" href="#/watchers">← {t("nav_watchers")}</a>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="mr-2">{w.name}</h1>
+          <h1 className="mr-2 min-w-0 break-words">{w.name}</h1>
+          {!editing && !w.private && <RelatedJump lang={lang} />}
+          {!editing && <CopyAddress key={w.id} kind="watcher" id={w.id} lang={lang} />}
           <ModeChip mode={w.mode} />
           {w.status === "bought" && <Chip className="chip-ok">{t("status_bought")}</Chip>}
           <label className="inline-flex items-center gap-2"><Switch checked={w.enabled} disabled={busy.enable} onChange={toggle} label={t("enabled")} /><span>{t("enabled")}</span></label>
@@ -550,7 +551,7 @@ function WatcherDetail({ id, editing }) {
         </div>
         {busy.run && <p className="help" role="status">{t("may_take_long")}</p>}
         {w.last_error && <div className="banner banner-danger">{w.last_error}</div>}
-      </header>
+      </Arrival>
 
       {!editing && w.mode === "availability" && <PurchasePanel key={w.id} watcher={w} onChanged={refreshAll} />}
 
@@ -584,13 +585,13 @@ function WatcherDetail({ id, editing }) {
           <div className="card-grid">{(w.recent_events || []).map((e) => <EventCard key={e.id} event={e} compact onChanged={reload} />)}</div>
         </Section>
       )}
-      {!editing && <FamilyRelated key={w.id} kind="watcher" id={w.id} title={w.name || ""} lang={lang} />}
+      {!editing && <FamilyRelated kind="watcher" id={w.id} title={w.name} lang={lang} isPrivate={w.private} />}
     </div>
   );
 }
 
-export default function Watchers({ param, sub }) {
+export default function Watchers({ param, sub, query }) {
   if (!param) return <WatcherList />;
   if (param === "new") return <NewWatcher />;
-  return <WatcherDetail key={`${param}-${sub || ""}`} id={param} editing={sub === "edit"} />;
+  return <WatcherDetail key={`${param}-${sub || ""}`} id={param} editing={sub === "edit"} fromFamily={query?.get("from") === "family"} />;
 }

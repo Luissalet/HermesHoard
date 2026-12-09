@@ -9,12 +9,17 @@ from pydantic import BaseModel, Field
 
 from .agent_tools import Empty, Tool, _ann, _confirm, cap_result
 from .errors import PhileasError
+from .family_related import item_uri
 from .services import Services
 from .travel.model import EXPENSE_CATEGORIES, KINDS, SPLIT_MODES
 
 TRIP = Field(..., min_length=1, max_length=120, description="Trip id (t_…) or its exact title.")
 SEG = Field(..., min_length=1, max_length=60, description="Segment id (g_…); the ids are in trip_get.")
 LOCAL = "Local time at the place, YYYY-MM-DDTHH:MM (or just YYYY-MM-DD)."
+
+
+class SegmentArg(BaseModel):
+    segment: str = SEG
 
 
 class TripArg(BaseModel):
@@ -190,7 +195,9 @@ def run_list(svc: Services, a: TripsListArgs) -> dict[str, Any]:
 
 
 def run_get(svc: Services, a: TripArg) -> dict[str, Any]:
-    return cap_result(_tv(svc).trip_detail(a.trip))
+    detail = _tv(svc).trip_detail(a.trip)
+    svc.memory_shadow.submit("trip", detail["trip"])
+    return cap_result(detail)
 
 
 def run_create(svc: Services, a: TripCreateArgs) -> dict[str, Any]:
@@ -223,6 +230,18 @@ def run_update(svc: Services, a: TripUpdateArgs) -> dict[str, Any]:
     if not done:
         raise PhileasError("invalid", "Nothing to do.", "Give title, notes, merge_from, split_segments, move_segment, pinned, muted, cancelled or delete.")
     return cap_result({"done": done, **_tv(svc).trip_detail(trip["id"])})
+
+
+def run_segment_get(svc: Services, a: SegmentArg) -> dict[str, Any]:
+    travel = _tv(svc)
+    segment = travel.t.segment(a.segment)
+    trip_id = segment.get("trip_id")
+    svc.memory_shadow.submit("segment", segment)
+    return cap_result({
+        "uri": item_uri("segment", segment["id"]),
+        "segment": travel.segment_view(segment),
+        "trip": travel.trip_card(travel.t.trip(trip_id)) if trip_id else None,
+    })
 
 
 def run_segment_add(svc: Services, a: SegmentAddArgs) -> dict[str, Any]:
@@ -351,6 +370,8 @@ TRAVEL_TOOLS: list[Tool] = [
          "moves one segment ('new' = its own trip, empty = let the grouping place it); delete (confirm=true) removes the trip and its bookings (keep_segments=true keeps them without a trip). "
          + SIN + " renombrar viaje, unir viajes, separar viaje, mover vuelo a otro viaje, silenciar avisos del viaje.", TripUpdateArgs,
          _ann(False, destructive=True, idempotent=False), run_update),
+    Tool("segment_get", "Read a trip segment by id with its family address. Consultar un tramo o reserva.",
+         SegmentArg, _ann(True), run_segment_get),
     Tool("segment_add", "Add a flight, train, bus, ferry, car rental, stay or activity by hand. Añadir un tramo o reserva.\n"
          "Times are local at the place; the airport table fills the city and time zone from IATA codes. " + SIN + " añade un vuelo, apunta un hotel, "
          "añadir reserva, he comprado un billete de tren, alquiler de coche.", SegmentAddArgs, _ann(False, idempotent=False), run_segment_add),

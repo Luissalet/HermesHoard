@@ -6,6 +6,7 @@ export default defineConfig({
   base: "/products/",
   root: 'client',
   plugins: [react(), tailwindcss()],
+  resolve: { dedupe: ['react'] },
   build: {
     outDir: "../../../tantalus_hoard/static",
     emptyOutDir: true,

@@ -1,3 +1,4 @@
+import { Arrival, CopyAddress } from "./FamilyRelated.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
@@ -118,7 +119,7 @@ export function SegmentSummary({ s }) {
   );
 }
 
-export function SegmentCard({ s, trip, selectable, selected, onSelect, onEdit, onMove, onDelete, onChanged }) {
+export function SegmentCard({ s, trip, arrived, selectable, selected, onSelect, onEdit, onMove, onDelete, onChanged }) {
   const { t, lang, notify } = useApp();
   const [busy, run] = useBusy();
   const cancelled = s.status === "cancelled";
@@ -135,7 +136,7 @@ export function SegmentCard({ s, trip, selectable, selected, onSelect, onEdit, o
   });
   const extra = [s.terminal && `${t("seg_terminal")} ${s.terminal}`, s.gate && `${t("seg_gate")} ${s.gate}`, s.coach && `${t("seg_coach")} ${s.coach}`, s.seat && `${t("seg_seat")} ${s.seat}`, s.travel_class].filter(Boolean);
   return (
-    <article className={`panel space-y-2 seg-card${cancelled ? " seg-cancelled" : ""}`} aria-label={segmentTitle(s)} style={cancelled ? { opacity: 0.7 } : undefined}>
+    <Arrival as="article" active={arrived} title={segmentTitle(s)} lang={lang} className={`panel space-y-2 seg-card${cancelled ? " seg-cancelled" : ""}`} aria-label={segmentTitle(s)} style={cancelled ? { opacity: 0.7 } : undefined}>
       <div className="flex flex-wrap items-center gap-2">
         {selectable && <input type="checkbox" checked={!!selected} onChange={(e) => onSelect(s.id, e.target.checked)} aria-label={`${t("trip_split")}: ${segmentTitle(s)}`} />}
         <span style={{ color: "var(--accent)" }}><KindIcon kind={s.kind} /></span>
@@ -153,7 +154,7 @@ export function SegmentCard({ s, trip, selectable, selected, onSelect, onEdit, o
         {s.booking_ref && <Chip className="mono">{s.booking_ref}</Chip>}
         {extra.map((x) => <Chip key={x}>{x}</Chip>)}
         {s.passengers?.length > 0 && <Chip>{s.passengers.join(", ")}</Chip>}
-        {s.price !== null && s.price !== undefined && <Chip>{money(s.price, s.currency || trip.currency, lang)}</Chip>}
+        {s.price !== null && s.price !== undefined && <Chip>{money(s.price, s.currency || trip?.currency, lang)}</Chip>}
       </div>
       {s.kind === "flight" && !cancelled && ci?.applies && (
         <div className="help space-y-0.5">
@@ -172,12 +173,13 @@ export function SegmentCard({ s, trip, selectable, selected, onSelect, onEdit, o
         {s.kind === "flight" && !cancelled && (
           <Busy className="btn btn-sm" busy={busy.done} onClick={toggleDone}>{checkinDone ? t("ci_mark_undone") : t("ci_mark_done")}</Busy>
         )}
-        {s.price > 0 && <Busy className="btn btn-sm" busy={busy.exp} onClick={toExpense}>{t("seg_to_expense")}</Busy>}
+        {trip && s.price > 0 && <Busy className="btn btn-sm" busy={busy.exp} onClick={toExpense}>{t("seg_to_expense")}</Busy>}
         <button type="button" className="btn btn-sm" onClick={() => onEdit(s)}>{t("seg_edit")}</button>
-        <button type="button" className="btn btn-sm" onClick={() => onMove(s)}>{t("seg_move")}</button>
-        <button type="button" className="btn btn-sm btn-danger" onClick={() => onDelete(s)}>{t("delete")}</button>
+        <CopyAddress key={s.id} kind="segment" id={s.id} lang={lang} />
+        {onMove && <button type="button" className="btn btn-sm" onClick={() => onMove(s)}>{t("seg_move")}</button>}
+        {onDelete && <button type="button" className="btn btn-sm btn-danger" onClick={() => onDelete(s)}>{t("delete")}</button>}
       </div>
-    </article>
+    </Arrival>
   );
 }
 

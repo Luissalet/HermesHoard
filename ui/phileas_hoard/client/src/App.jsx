@@ -7,6 +7,7 @@ import { ConfirmDialog, Icon, ICONS } from "./components/ui.jsx";
 import Envios from "./pages/Envios.jsx";
 import Viajes from "./pages/Viajes.jsx";
 import Viaje from "./pages/Viaje.jsx";
+import SegmentDetail from "./pages/SegmentDetail.jsx";
 import Detalle from "./pages/Detalle.jsx";
 import Correo from "./pages/Correo.jsx";
 import Historial from "./pages/Historial.jsx";
@@ -22,12 +23,14 @@ const PAGES = [
   { path: "ajustes", key: "nav_settings", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .3-1.4-1.4.3-2-3-1-1 2h-2l-1-2-3 1 .3 2L6.8 7.3 5 7 4 10l2 1v2l-2 1 1 3 2-.3 1.4 1.4-.3 2 3 1 1-2h2l1 2 3-1-.3-2 1.4-1.4 2 .3 1-3-2-1z", component: Ajustes },
 ];
 // Not in the nav: reached from the lists.
-const HIDDEN = [{ path: "envio", component: Detalle, parent: "" }, { path: "viaje", component: Viaje, parent: "viajes" }];
+const HIDDEN = [{ path: "envio", component: Detalle, parent: "" }, { path: "viaje", component: Viaje, parent: "viajes" }, { path: "tramo", component: SegmentDetail, parent: "viajes" }];
 
 function useHashRoute() {
   const read = () => {
     const [path, query = ""] = window.location.hash.replace(/^#\/?/, "").split("?");
-    const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+    const parts = path.split("/").filter(Boolean).map((part) => {
+      try { return decodeURIComponent(part); } catch { return part; }
+    });
     return { page: parts[0] || "", param: parts[1] || null, query: new URLSearchParams(query) };
   };
   const [route, setRoute] = useState(read);

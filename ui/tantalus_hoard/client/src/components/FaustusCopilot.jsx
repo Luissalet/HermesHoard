@@ -28,7 +28,7 @@ export default function FaustusCopilot({ route, lang, onChanged }) {
         panel.server = window.location.origin;
         panel.locale = current.current.lang;
         panel.theme = 'dark';
-        panel.onOpenSettings = () => window.open(info.settings_url, '_blank', 'noopener');
+        panel.onOpenSettings = () => window.open("/products/api/copilot/settings", '_blank', 'noopener');
         panel.fetch = async (input, init = {}) => {
           const request = new Request(input, init);
           const url = new URL(request.url);
