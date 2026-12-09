@@ -48,6 +48,8 @@ async def deliver(modules, lock, args, *, ledger):
     async with lock:
         svc, row = lookup(modules, args.shipment)
         order, receipt, origin = from_receipt(svc, row, args.receipt)
+        if not order.get("project"):
+            raise HTTPException(422, detail="missing_purchase_project")
         target = args.movement if ledger else args.place
         app = urlsplit(target.uri).netloc
         if app not in (("ledger",) if ledger else ("homehoard", "cookhoard")):

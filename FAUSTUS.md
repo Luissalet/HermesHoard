@@ -31,6 +31,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `hermes_today` muestra recepciones pendientes en Envíos. El motivo `purchase_receipt` incluye el número de líneas pendientes y, si queda una sola, la cantidad y su unidad.
 
+`shipment_purchase_line_add` añade una línea a un envío existente. `shipment_purchase_project_set` asocia el proyecto que se usará al enviar sus recepciones a la familia.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje

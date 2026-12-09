@@ -46,6 +46,18 @@ class ReceiptEdit(ShipmentQuery):
     lines: list[Increment] = Field(min_length=1)
 
 
+class LineAdd(ShipmentQuery):
+    request_id: str
+    title: str
+    quantity: FiniteFloat = Field(gt=0)
+    unit: str
+    currency: str = ""
+
+
+class ProjectEdit(ShipmentQuery):
+    project: family.TargetRef
+
+
 def track(modules, args):
     svc = services(modules, "shipments")
     store = svc.store
@@ -131,7 +143,47 @@ def receive(modules, args):
 
 def get(modules, args):
     _, row = lookup(modules, args.shipment)
-    return {"order": view(row)}
+    return {"order": view(row), "currency": row.get("currency") or "EUR"}
+
+
+def add_line(modules, args):
+    svc, _ = lookup(modules, args.shipment)
+    store = svc.store
+
+    def write():
+        row = store.shipment(args.shipment)
+        extra = row.get("extra") or {}
+        origin = family.reference(row, "purchase-lines")
+        previous = (extra.get("pickup_agenda") or {}).get("context") or {}
+        order = extra.get("purchase_order") or {
+            "key": family.key(["local", row["id"]]), "order_ref": row["order_ref"],
+            "currency": (args.currency.strip() or row.get("currency") or "EUR").upper(),
+            "origin": origin, "flow_id": previous.get("flow_id") or "purchase:" + row["id"],
+            "scope": previous.get("scope") or {"sphere": "personal"}, "project": previous.get("project"),
+            "lines": [], "receipts": [],
+        }
+        ident = "local-" + family.key([row["id"], args.request_id])[:20]
+        item = {"uri": origin["uri"], "locator": "line:" + ident, "revision": ident}
+        line = {"line_id": ident, "title": args.title.strip(), "quantity": args.quantity,
+                "unit": args.unit.strip(), "item": item}
+        order["lines"].append(line)
+        row = store.update_shipment(row["id"], extra={**extra, "purchase_order": order})
+        return family.done(args.request_id, family.reference(row, item["locator"]), line=line)
+
+    return family.once(store.db, "shipment_purchase_line_add", args, write)
+
+
+async def set_project(modules, args):
+    svc, row = lookup(modules, args.shipment)
+    order = (row["extra"] or {}).get("purchase_order")
+    if not order:
+        raise HTTPException(404, detail="missing_purchase_order")
+    project = await family.resolve(args.project, order["scope"])
+    if not project:
+        raise HTTPException(422, detail="missing_project_revision")
+    svc.store.db.execute("UPDATE shipments SET extra = json_set(extra, '$.purchase_order.project', json(?)) WHERE id = ?",
+                         (json.dumps(project, ensure_ascii=False), row["id"]))
+    return {"project": project}
 
 
 def delivery_get(modules, args):
@@ -142,11 +194,14 @@ def delivery_get(modules, args):
 OPERATIONS = {
     "track_purchase_lines": (Track, track, "Track ordered lines in a shipment and return its family reference."),
     "shipment_purchase_lines": (ShipmentQuery, get, "Read ordered, received and pending quantities and delivery receipts."),
+    "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
     "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
     "family_delivery_get": (family.DeliveryQuery, delivery_get, "Recover a confirmed family delivery by request ID."),
 }
 TOOLS = [family.tool(name, description, schema, run in (get, delivery_get))
          for name, (schema, run, description) in OPERATIONS.items()]
+PROJECT_TOOL = family.tool("shipment_purchase_project_set", "Link a shipment's purchase lines to an Atlas project.", ProjectEdit)
+TOOLS.append(PROJECT_TOOL)
 
 
 def call(modules, name, args):
@@ -166,6 +221,14 @@ def install(app, modules):
     @app.post("/api/shipment-purchase-receipts")
     async def record(args: ReceiptEdit):
         return receive(modules, args)
+
+    @app.post("/api/shipment-purchase-line")
+    async def add(args: LineAdd):
+        return add_line(modules, args)
+
+    @app.post("/api/shipment-purchase-project")
+    async def project(args: ProjectEdit):
+        return await set_project(modules, args)
 
     @app.get("/api/family-deliveries/{request_id}")
     async def recovery(request_id: str):

@@ -38,9 +38,11 @@ export default function PickupAgenda({ shipment, lang }) {
     };
     refresh();
     window.addEventListener("shipment-transfer-complete", refresh);
+    window.addEventListener("shipment-purchase-project-set", refresh);
     return () => {
       active = false;
       window.removeEventListener("shipment-transfer-complete", refresh);
+      window.removeEventListener("shipment-purchase-project-set", refresh);
     };
   }, [shipment]);
 
