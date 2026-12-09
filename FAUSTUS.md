@@ -47,6 +47,8 @@ La ficha de la recepción toma el resultado del campo `details` confirmado por e
 
 `shipment_purchase_item_set` vincula una línea al artículo que se usará en nuevas transferencias. `shipment_destination_search` permite buscarlo por nombre con `kind: "inventory_item"`.
 
+`hermes_pending_receipts` acepta `shipment` para recuperar la página que contiene ese envío al volver de su ficha.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje

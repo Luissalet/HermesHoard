@@ -105,8 +105,11 @@ document.getElementById("pending-receipts-back").textContent = text.back;
 pendingTitle.textContent = text.receiptList;
 const pageSize = 12;
 
-function pageAddress(page) {
-  return "#pending-receipts" + (page > 1 ? "?page=" + page : "");
+function pageAddress(page, shipment) {
+  const search = new URLSearchParams();
+  if (page > 1) search.set("page", page);
+  if (shipment) search.set("shipment", shipment);
+  return "#pending-receipts" + (search.size ? "?" + search : "");
 }
 
 let receiptVersion = 0;
@@ -119,12 +122,14 @@ async function loadReceipts(focus = false) {
     pendingTitle.focus({ preventScroll: true });
     pendingPanel.scrollIntoView();
   }
-  const page = Math.max(1, parseInt(new URLSearchParams(query).get("page"), 10) || 1);
+  const queryParams = new URLSearchParams(query);
+  const page = Math.max(1, parseInt(queryParams.get("page"), 10) || 1);
+  const shipment = queryParams.get("shipment") || "";
   const status = node("p", text.loading);
   status.setAttribute("role", "status");
   pendingItems.replaceChildren(status);
   try {
-    const result = await request("/api/pending-receipts?" + new URLSearchParams({ offset: (page - 1) * pageSize, limit: pageSize }));
+    const result = await request("/api/pending-receipts?" + new URLSearchParams({ offset: (page - 1) * pageSize, limit: pageSize, shipment }));
     if (version !== receiptVersion) return;
     if (result.state === "error") throw new Error();
     if (result.state === "off") {
@@ -133,13 +138,26 @@ async function loadReceipts(focus = false) {
     }
     if (!result.items.length) {
       if (page > 1 && result.count) location.replace(pageAddress(Math.ceil(result.count / pageSize)));
-      else status.textContent = text.empty;
+      else {
+        status.textContent = text.empty;
+        if (shipment) {
+          history.replaceState(null, "", pageAddress(1));
+          pendingTitle.focus({ preventScroll: true });
+        }
+      }
       return;
     }
+    const currentPage = Math.floor(result.offset / pageSize) + 1;
+    const restored = result.items.some((record) => record.shipment === shipment);
+    if (shipment && (currentPage !== page || !restored)) {
+      history.replaceState(null, "", pageAddress(currentPage, restored ? shipment : ""));
+    }
     const list = node("ul", "", { className: "today-list" });
+    let restoredLink;
     for (const record of result.items) {
       const row = node("li");
-      const link = node("a", "", { href: record.url });
+      const link = node("a", "", { href: record.url + "&pending_page=" + currentPage });
+      if (record.shipment === shipment) restoredLink = link;
       link.append(node("strong", record.title || text.shipment));
       for (const line of record.lines) {
         link.append(node("span", line.title + " · " + quantityFormat.format(line.quantity) + " " + line.unit));
@@ -150,13 +168,19 @@ async function loadReceipts(focus = false) {
     pendingItems.replaceChildren(list);
     if (result.count > result.limit) {
       const pager = node("div", "", { className: "receipt-pager" });
-      if (page > 1) pager.append(node("a", text.previous, { href: pageAddress(page - 1), className: "today-more" }));
+      if (currentPage > 1) pager.append(node("a", text.previous, { href: pageAddress(currentPage - 1), className: "today-more" }));
       pager.append(node("span", text.range(result.offset + 1, result.offset + result.items.length, result.count)));
       if (result.offset + result.items.length < result.count) {
-        pager.append(node("a", text.next, { href: pageAddress(page + 1), className: "today-more" }));
+        pager.append(node("a", text.next, { href: pageAddress(currentPage + 1), className: "today-more" }));
       }
       pendingItems.append(pager);
     }
+    if (shipment) requestAnimationFrame(() => {
+      if (version !== receiptVersion) return;
+      const target = restoredLink || pendingTitle;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
+    });
   } catch {
     if (version !== receiptVersion) return;
     status.textContent = text.error;
