@@ -24,6 +24,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `trip_preparations` lista los preparativos, los que quedan pendientes, el próximo vencimiento y los retrasos. `trips_list` y `trip_get` incluyen estos datos en la ficha del viaje. `trip_preparation_set` añade un preparativo por título o modifica uno existente mediante su identificador. Acepta una fecha opcional `due` en formato `AAAA-MM-DD` o una cadena vacía para quitarla. También puede marcarlo como hecho, reabrirlo, renombrarlo o quitarlo.
 
+`trip_itinerary_archive` archiva el itinerario como texto en la biblioteca de documentos. Incluye la dirección del viaje, las fechas y los tramos vigentes. Devuelve la dirección del documento y la conserva en el viaje.
+
 ## Direcciones y memoria central
 
 `segment_get` devuelve el tramo, su viaje si lo tiene y su dirección estable. Las fichas de envíos, viajes, vigilantes y productos consultan **Relacionado en la familia**. Las cinco clases de elemento se pueden abrir desde su dirección o copiarla desde su ficha.

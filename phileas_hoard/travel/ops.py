@@ -100,6 +100,7 @@ class Ops:
                 "kinds": sorted({s["kind"] for s in live}), "needs_review": sum(1 for s in segs if s.get("needs_review")),
                 "next": ({"id": nxt["id"], "label": notices.label(nxt, cfg.lang), "dep_local": nxt.get("dep_local")} if nxt else None),
                 "docs": extra.get("docs"), "history_only": trip.get("history_only"),
+                "itinerary_document": extra.get("itinerary_document"),
                 "preparations_pending": preparations["pending"], "preparations_due": preparations["next_due"],
                 "preparations_overdue": preparations["overdue"],
                 "expenses": len(self.t.expenses(trip["id"]))}

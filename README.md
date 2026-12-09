@@ -63,6 +63,7 @@ Save a search with its type filter to run it again from the home page.
 
 **Trips**
 - The trip list shows how many preparations are pending. Open **Preparations** to add, date, edit or complete tasks. Today shows the next deadline and opens the trip's preparation panel. Tasks follow the trip when trips are merged.
+- **Archive itinerary in Documents** files the current itinerary and links to the document from the trip.
 - **Copy address** is available for trips and their segments, as well as shipments, watchers and watched products. Opening a family address focuses the item. A segment address takes you to the exact segment.
 - Trips with segments (flights, trains, hotels, transport) imported from booking mail or added by hand, with gate, coach, seat and class notes.
 - Check-in and departure reminders, document-expiry checks, calendar export, and a budget with currency helpers.

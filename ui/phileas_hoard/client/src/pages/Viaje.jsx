@@ -459,6 +459,42 @@ function MoveModal({ trip, segment, others, onClose, onSaved }) {
   );
 }
 
+function ItineraryArchive({ trip, lang }) {
+  const [saved, setSaved] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const document = saved || trip.itinerary_document;
+  const copy = lang === "en"
+    ? { save: "Archive itinerary in Documents", version: "Archive current version", busy: "Archiving itinerary…",
+      status: "Archived itinerary", error: "Could not archive the itinerary. Try again when Documents is available." }
+    : { save: "Archivar itinerario en Documentos", version: "Archivar versión actual", busy: "Archivando itinerario…",
+      status: "Itinerario archivado", error: "No se ha podido archivar el itinerario. Reintenta cuando Documentos esté disponible." };
+  async function archive() {
+    setBusy(true);
+    setError(false);
+    try {
+      const response = await fetch("/api/trip-itinerary-archive", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trip: trip.id }),
+      });
+      if (!response.ok) throw new Error();
+      setSaved(await response.json());
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <button className="btn btn-sm" type="button" disabled={busy} onClick={archive}>
+      {busy ? copy.busy : document ? copy.version : copy.save}
+    </button>
+    {document && <span className="help min-w-0 break-all" role="status">
+      {copy.status}{" · "}<FamilyLinks lang={lang}>{document.uri}</FamilyLinks>
+    </span>}
+    {error && <span className="help" role="alert">{copy.error}</span>}
+  </div>;
+}
+
 export default function Viaje({ param, query }) {
   const { t, lang, refreshDash, confirm, notify } = useApp();
   const id = param || "";
@@ -527,6 +563,7 @@ export default function Viaje({ param, query }) {
           <button type="button" className="btn btn-sm btn-danger" onClick={delTrip}>{t("trip_delete")}</button>
           <button type="button" className="btn btn-sm" onClick={delTripKeep}>{t("trip_delete_keep")}</button>
         </div>
+        <ItineraryArchive key={trip.id} trip={trip} lang={lang} />
       </Arrival>
 
       <ErrorBox error={error} />
