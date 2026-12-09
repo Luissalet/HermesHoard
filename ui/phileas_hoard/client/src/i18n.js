@@ -480,6 +480,7 @@ const D = {
   housekeeping_done: ["Mantenimiento hecho", "Housekeeping done"],
   // travel
   nav_trips: ["Viajes", "Trips"],
+  trip_preparations_n: ["Preparativos pendientes · {n}", "Pending preparations · {n}"],
   home_trip_now: ["Estás de viaje: {name}.", "You are on a trip: {name}."],
   home_trip_soon: ["Próximo viaje: {name}, {when}.", "Next trip: {name}, {when}."],
   home_trip_go: ["Ver viaje", "Open trip"],
