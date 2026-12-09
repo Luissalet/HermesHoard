@@ -1,4 +1,5 @@
 import { node, rootLanguage } from "./module-actions.js";
+import { mountSavedSearches } from "./saved-searches.js";
 
 const labels = {
   es: { title: "Buscar en Hermes", nav: "Buscar", back: "Volver a la búsqueda", loading: "Buscando…", functions: "Funciones",
@@ -40,6 +41,11 @@ if (form) {
   let kind = "";
   try { kind = sessionStorage.getItem(kindKey) || ""; } catch { /* Start with all kinds. */ }
   if (!Object.hasOwn(copy.types, kind)) kind = "";
+  const setSavedSearch = mountSavedSearches(language, copy.types, (entry) => {
+    input.value = entry.query;
+    kind = Object.hasOwn(copy.types, entry.kind) ? entry.kind : "";
+    void search();
+  });
   const buttons = Object.entries(copy.types).map(([type, label]) => {
     const button = node("button", label, { type: "button", className: "secondary" });
     button.onclick = () => {
@@ -79,6 +85,7 @@ if (form) {
     clearTimeout(timer);
     controller?.abort();
     const query = input.value.trim();
+    setSavedSearch(query, kind);
     try {
       sessionStorage.setItem(storageKey, query);
       sessionStorage.setItem(kindKey, kind);
@@ -123,6 +130,7 @@ if (form) {
   input.addEventListener("input", () => {
     clearTimeout(timer);
     controller?.abort();
+    setSavedSearch(input.value.trim(), kind);
     timer = setTimeout(search, 180);
   });
   document.addEventListener("hermes-modules-changed", () => { if (input.value.trim()) void search(); });

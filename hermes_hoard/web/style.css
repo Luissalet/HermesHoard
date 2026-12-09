@@ -66,3 +66,11 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 #hermes-search-filters:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 #hermes-search-filters button { min-height: 36px; padding: 5px 10px; }
 #hermes-search-filters button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#saved-searches { max-width: 46rem; }
+#saved-searches > button, #saved-searches details, #saved-searches p:not(:empty) { margin-top: 8px; }
+#saved-searches summary { font-size: 14px; color: var(--accent); }
+.saved-search-list { margin: 4px 0 0; padding: 0; list-style: none; }
+.saved-search-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+.saved-search-list button { min-height: 36px; }
+.saved-search-list .saved-search-run { display: grid; flex: 1 1 11rem; min-width: 0; padding: 6px 0; border: 0; background: transparent; color: var(--accent); text-align: left; overflow-wrap: anywhere; }
+.saved-search-run span { color: var(--muted); font-size: 12px; }
