@@ -310,6 +310,11 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
                 return purchase_lines.call(modules, tool, args)
             except ValidationError as exc:
                 raise HTTPException(422, detail="invalid_purchase_lines") from exc
+        if tool == purchase_lines.PROJECT_TOOL["name"]:
+            try:
+                return await purchase_lines.set_project(modules, purchase_lines.ProjectEdit.model_validate(args))
+            except ValidationError as exc:
+                raise HTTPException(422, detail="invalid_purchase_project") from exc
         if tool in purchase_handoffs.OPERATIONS:
             try:
                 return await purchase_handoffs.call(modules, handoff_lock, tool, args)

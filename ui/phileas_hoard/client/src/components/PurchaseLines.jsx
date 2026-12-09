@@ -3,6 +3,7 @@ import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
 import ReceiptHandoff from "./ReceiptHandoff.jsx";
+import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx";
 
 const copy = {
   es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente",
@@ -16,12 +17,12 @@ const copy = {
 async function load(shipment) {
   const response = await fetch("/api/shipment-purchase-lines?" + new URLSearchParams({ shipment }));
   if (!response.ok) throw new Error();
-  return (await response.json()).order;
+  return response.json();
 }
 
 export default function PurchaseLines({ shipment, lang, focus }) {
   const t = copy[lang] || copy.es;
-  const [order, setOrder] = useState(null);
+  const [data, setData] = useState(null);
   const [values, setValues] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -34,7 +35,7 @@ export default function PurchaseLines({ shipment, lang, focus }) {
     let active = true;
     const refresh = (event) => {
       if (!event || event.detail === shipment) {
-        load(shipment).then((value) => { if (active) setOrder(value); }).catch(() => {});
+        load(shipment).then((value) => { if (active) setData(value); }).catch(() => {});
       }
     };
     refresh();
@@ -44,6 +45,7 @@ export default function PurchaseLines({ shipment, lang, focus }) {
       window.removeEventListener("shipment-transfer-complete", refresh);
     };
   }, [shipment]);
+  const order = data?.order;
   const orderKey = order?.key;
   useEffect(() => {
     if (focus && orderKey && section.current) {
@@ -51,9 +53,10 @@ export default function PurchaseLines({ shipment, lang, focus }) {
       section.current.scrollIntoView({ block: "start" });
     }
   }, [focus, orderKey]);
-  if (!order) return null;
+  if (!data) return null;
+  const reload = async () => setData(await load(shipment));
 
-  const lines = order.lines.map((line) => ({ line_id: line.line_id, quantity: Number(values[line.line_id]) || 0 }))
+  const lines = (order?.lines || []).map((line) => ({ line_id: line.line_id, quantity: Number(values[line.line_id]) || 0 }))
     .filter((line) => line.quantity > 0);
 
   async function record(event) {
@@ -61,8 +64,7 @@ export default function PurchaseLines({ shipment, lang, focus }) {
     if (!lines.length || busy) return;
     const draft = JSON.stringify(lines);
     if (attempt.current?.draft !== draft) {
-      const random = crypto.getRandomValues(new Uint32Array(4));
-      attempt.current = { draft, id: "receipt-" + Array.from(random, (part) => part.toString(16).padStart(8, "0")).join("") };
+      attempt.current = { draft, id: requestId("receipt") };
     }
     setBusy(true);
     setError(false);
@@ -73,7 +75,7 @@ export default function PurchaseLines({ shipment, lang, focus }) {
         body: JSON.stringify({ shipment, request_id: attempt.current.id, lines }),
       });
       if (!response.ok || (await response.json()).status !== "done") throw new Error();
-      setOrder(await load(shipment));
+      await reload();
       setValues({});
       attempt.current = null;
       setSaved(true);
@@ -87,17 +89,21 @@ export default function PurchaseLines({ shipment, lang, focus }) {
   return <div ref={section} tabIndex={-1} aria-labelledby="purchase-lines">
     <Section id="purchase-lines" title={t.title}>
     <div className="panel space-y-3">
-      <p className="help">{t.origin} <FamilyLinks className="break-all" lang={lang}>{order.origin.uri}</FamilyLinks></p>
+      {order && order.origin.uri !== "hoard://hermes/shipment/" + encodeURIComponent(shipment) &&
+        <p className="help">{t.origin} <FamilyLinks className="break-all" lang={lang}>{order.origin.uri}</FamilyLinks></p>}
+      <PurchaseLineForm shipment={shipment} currency={order?.currency || data.currency} hasOrder={!!order} lang={lang} reload={reload} />
+      {order && <ProjectForm shipment={shipment} order={order} lang={lang} reload={reload} />}
+      {order && <>
       <form className="space-y-3" onSubmit={record}>
-        {order.lines.map((line) => <div key={line.line_id} className="space-y-1">
-          <strong className="break-words">{line.line_id}</strong>{" "}
-          <FamilyLinks className="help break-all" lang={lang}>{line.item.uri}</FamilyLinks>
+        {order.lines.map((line) => <div key={line.line_id} id={"line:" + line.line_id} className="space-y-1">
+          <strong className="break-words">{line.title || line.line_id}</strong>{" "}
+          {!line.title && <FamilyLinks className="help break-all" lang={lang}>{line.item.uri}</FamilyLinks>}
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             {[[t.ordered, line.quantity], [t.received, line.received], [t.pending, line.pending]].map(([label, amount]) =>
               <div key={label}><dt className="help">{label}</dt><dd className="m-0">{number.format(amount)} {line.unit}</dd></div>)}
           </dl>
           {line.pending > 0 && <label className="flex flex-wrap items-center gap-2">
-            <span>{t.quantity} · {line.line_id}</span>
+            <span>{t.quantity} · {line.title || line.line_id}</span>
             <input type="number" step="any" min="0" value={values[line.line_id] ?? ""} disabled={busy}
               onChange={(event) => setValues({ ...values, [line.line_id]: event.target.value })} />
           </label>}
@@ -111,12 +117,13 @@ export default function PurchaseLines({ shipment, lang, focus }) {
         <ul className="space-y-2 m-0 list-none p-0">
           {order.receipts.map((receipt) => <li key={receipt.id} id={"receipt:" + receipt.id} className="help">
             <time dateTime={receipt.received_at}>{clock(Date.parse(receipt.received_at) / 1000, lang)}</time>{" · "}
-            {receipt.lines.map((line) => line.line_id + " · " + number.format(line.quantity) + " " + line.unit).join(", ")}
+            {receipt.lines.map((line) => (line.title || line.line_id) + " · " + number.format(line.quantity) + " " + line.unit).join(", ")}
             <ReceiptHandoff shipment={shipment} receipt={receipt} currency={order.currency} lang={lang}
-              onSaved={async () => setOrder(await load(shipment))} />
+              onSaved={reload} />
           </li>)}
         </ul>
       </div>}
+      </>}
     </div>
     </Section>
   </div>;

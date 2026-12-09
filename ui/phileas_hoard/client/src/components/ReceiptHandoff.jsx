@@ -6,10 +6,12 @@ import FamilyDestination from "./FamilyDestination.jsx";
 const copy = {
   es: { inventory: "Enviar a inventario", ledger: "Conciliar movimiento", paid: "Pagado",
     pending: "El destino sigue procesando el envío.", check: "Consultar de nuevo", saved: "Envío confirmado",
-    missing: "Indica la revisión de la ficha de destino.", failed: "No se ha podido completar el envío. Reinténtalo." },
+    missing: "Indica la revisión de la ficha de destino.", project: "Asocia un proyecto al pedido para enviar la recepción.",
+    failed: "No se ha podido completar el envío. Reinténtalo." },
   en: { inventory: "Send to inventory", ledger: "Reconcile movement", paid: "Paid",
     pending: "The destination is still processing the delivery.", check: "Check again", saved: "Delivery confirmed",
-    missing: "Enter the revision of the destination record.", failed: "Could not complete the delivery. Try again." },
+    missing: "Enter the revision of the destination record.", project: "Link a project to the order to send the receipt.",
+    failed: "Could not complete the delivery. Try again." },
 };
 
 function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
@@ -45,7 +47,8 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
         await onSaved();
         return;
       }
-      setState(result.status === "pending" ? "pending" : result.detail === "missing_destination_revision" ? "missing" : "failed");
+      const errors = { missing_destination_revision: "missing", missing_purchase_project: "project" };
+      setState(result.status === "pending" ? "pending" : errors[result.detail] || "failed");
     } catch {
       setState("failed");
     } finally {
@@ -63,7 +66,7 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
       <FamilyDestination shipment={shipment} kind={ledger ? "ledger" : "inventory"} lang={lang}
         value={target} onChange={setTarget} disabled={busy} />
       {ledger && receipt.lines.map((line) => <label key={line.line_id} className="grid min-w-0 gap-1">
-        <span>{t.paid} · {line.line_id} ({currency})</span>
+        <span>{t.paid} · {line.title || line.line_id} ({currency})</span>
         <input type="number" step={1 / scale} min="0" value={payments[line.line_id] ?? ""}
           onChange={(event) => setPayments({ ...payments, [line.line_id]: event.target.value })} />
       </label>)}

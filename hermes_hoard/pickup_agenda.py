@@ -41,7 +41,7 @@ def get(modules, args):
     order = (row["extra"] or {}).get("purchase_order")
     receipt = record.get("receipt") or {}
     return {"result": receipt.get("result"), "change": record.get("change"),
-            "has_project": bool(order or record.get("context"))}
+            "has_project": bool((order or {}).get("project") or record.get("context"))}
 
 
 def save_link(svc, shipment, transfer, receipt):
@@ -56,7 +56,7 @@ async def publish(modules, lock, args):
         svc, row = lookup(modules, args.shipment)
         record = agenda(row)
         order = (row["extra"] or {}).get("purchase_order")
-        transfer = record.get("context") or (context(order) if order else None)
+        transfer = record.get("context") or (context(order) if order and order.get("project") else None)
         if transfer is None:
             scope = {"sphere": "personal"}
             project = await family.resolve(args.project, scope) if args.project else None
