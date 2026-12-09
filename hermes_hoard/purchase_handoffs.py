@@ -1,5 +1,6 @@
 """Send the quantities or spending from a specific delivery to a family app."""
 
+import json
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException
@@ -19,7 +20,7 @@ class InventorySend(ReceiptRef):
 
 class LedgerSend(ReceiptRef):
     movement: family.TargetRef
-    document: family.Ref | None = None
+    document: family.TargetRef | None = None
     payments: dict[str, int]
 
 
@@ -40,7 +41,13 @@ def remember(svc, shipment, receipt, operation, response):
     row = svc.store.shipment(shipment)
     extra = row["extra"]
     match = next(entry for entry in extra["purchase_order"]["receipts"] if entry["id"] == receipt)
-    match.setdefault("handoffs", {})[response["request_id"]] = {**response, "operation": operation}
+    handoff = {**response, "operation": operation}
+    if operation == "reconcile_purchase":
+        sent = svc.store.db.one("SELECT arguments FROM family_outbox WHERE request_id = ?", (response["request_id"],))
+        document = json.loads(sent["arguments"])["payload"].get("document") if sent else None
+        if document:
+            handoff["document"] = document
+    match.setdefault("handoffs", {})[response["request_id"]] = handoff
     svc.store.update_shipment(shipment, extra=extra)
 
 
@@ -69,7 +76,10 @@ async def deliver(modules, lock, args, *, ledger):
                 raise HTTPException(422, detail="missing_payments")
             payload = {"lines": lines, "movement": resolved, "currency": order["currency"]}
             if args.document:
-                payload["document"] = args.document.model_dump(exclude_none=True)
+                document = await family.resolve(args.document, order["scope"])
+                if not document:
+                    raise HTTPException(422, detail="missing_document_revision")
+                payload["document"] = document
         else:
             operation = "receive_delivery_lines"
             payload = {"shipment": origin, "lines": receipt["lines"], "received_at": receipt["received_at"], "place": resolved}

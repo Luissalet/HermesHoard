@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 
 const copy = {
   es: { inventory: "Ubicación de la despensa o el inventario", ledger: "Movimiento del libro de cuentas",
-    project: "Proyecto de Atlas", search: "Buscar destino", label: "Nombre o dirección",
+    project: "Proyecto de Atlas", document: "Justificante (opcional)", search: "Buscar destino",
+    searchDocument: "Buscar justificante", label: "Nombre o dirección",
     revision: "Revisión, si no consta en la memoria", loading: "Buscando en la memoria…",
     empty: "No hay destinos que coincidan.", error: "No se ha podido buscar en la memoria. Reinténtalo." },
   en: { inventory: "Pantry or inventory location", ledger: "Ledger movement", project: "Atlas project",
-    search: "Find destination", label: "Name or address", revision: "Revision, if unavailable in memory",
+    document: "Supporting document (optional)", search: "Find destination", searchDocument: "Find supporting document",
+    label: "Name or address", revision: "Revision, if unavailable in memory",
     loading: "Searching family memory…", empty: "No matching destinations.", error: "Could not search family memory. Try again." },
 };
 
@@ -67,7 +69,7 @@ export default function FamilyDestination({ shipment, kind, value, onChange, lan
           }} />
       </label>
       {!value?.uri && <button type="button" className="btn btn-sm" onClick={find}
-        disabled={disabled || !query.trim() || state === "loading"}>{t.search}</button>}
+        disabled={disabled || !query.trim() || state === "loading"}>{kind === "document" ? t.searchDocument : t.search}</button>}
       {value?.uri && !picked?.ref.revision && <label className="grid min-w-0 gap-1">
         <span>{t.revision}</span>
         <input value={value.revision} onChange={(event) => onChange({ ...value, revision: event.target.value })} disabled={disabled} />

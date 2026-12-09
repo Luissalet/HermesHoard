@@ -7,16 +7,19 @@ const copy = {
   es: { inventory: "Enviar a inventario", ledger: "Conciliar movimiento", paid: "Pagado",
     pending: "El destino sigue procesando el envío.", check: "Consultar de nuevo", saved: "Envío confirmado",
     missing: "Indica la revisión de la ficha de destino.", project: "Asocia un proyecto al pedido para enviar la recepción.",
+    document: "Justificante", documentRevision: "Indica la revisión del justificante.",
     failed: "No se ha podido completar el envío. Reinténtalo." },
   en: { inventory: "Send to inventory", ledger: "Reconcile movement", paid: "Paid",
     pending: "The destination is still processing the delivery.", check: "Check again", saved: "Delivery confirmed",
     missing: "Enter the revision of the destination record.", project: "Link a project to the order to send the receipt.",
+    document: "Supporting document", documentRevision: "Enter the supporting document revision.",
     failed: "Could not complete the delivery. Try again." },
 };
 
 function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
   const t = copy[lang] || copy.es;
   const [target, setTarget] = useState(null);
+  const [document, setDocument] = useState(null);
   const [payments, setPayments] = useState({});
   const [state, setState] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,6 +35,7 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
     const args = { shipment, receipt: receipt.id };
     if (ledger) {
       args.movement = ref;
+      if (document?.uri) args.document = { ...document, revision: document.revision.trim() };
       args.payments = Object.fromEntries(Object.entries(payments).map(([line, amount]) => [line, Math.round(Number(amount) * scale)]));
     } else {
       args.place = ref;
@@ -47,7 +51,8 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
         await onSaved();
         return;
       }
-      const errors = { missing_destination_revision: "missing", missing_purchase_project: "project" };
+      const errors = { missing_destination_revision: "missing", missing_purchase_project: "project",
+        missing_document_revision: "documentRevision" };
       setState(result.status === "pending" ? "pending" : errors[result.detail] || "failed");
     } catch {
       setState("failed");
@@ -59,12 +64,15 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
 
   return <details>
     <summary className="font-semibold">{ledger ? t.ledger : t.inventory}</summary>
-    {known.map((handoff) => <p key={handoff.request_id} className="help">
-      {t.saved} · <FamilyLinks className="break-all" lang={lang}>{handoff.result.uri}</FamilyLinks>
-    </p>)}
+    {known.map((handoff) => <div key={handoff.request_id} className="help">
+      <p>{t.saved} · <FamilyLinks className="break-all" lang={lang}>{handoff.result.uri}</FamilyLinks></p>
+      {handoff.document && <p>{t.document} · <FamilyLinks className="break-all" lang={lang}>{handoff.document.uri}</FamilyLinks></p>}
+    </div>)}
     <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={send}>
       <FamilyDestination shipment={shipment} kind={ledger ? "ledger" : "inventory"} lang={lang}
         value={target} onChange={setTarget} disabled={busy} />
+      {ledger && <FamilyDestination shipment={shipment} kind="document" lang={lang}
+        value={document} onChange={setDocument} disabled={busy} />}
       {ledger && receipt.lines.map((line) => <label key={line.line_id} className="grid min-w-0 gap-1">
         <span>{t.paid} · {line.title || line.line_id} ({currency})</span>
         <input type="number" step={1 / scale} min="0" value={payments[line.line_id] ?? ""}
