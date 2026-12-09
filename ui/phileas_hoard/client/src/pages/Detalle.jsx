@@ -7,6 +7,7 @@ import { useContextProvider, useRebasedDraft } from "../components/hooks.js";
 import ShipmentMerge from "../components/ShipmentMerge.jsx";
 import FamilyRelated, { Arrival, CopyAddress, DetailStatus, FamilyLinks, RelatedJump } from "../components/FamilyRelated.jsx";
 import ShipmentExpense from "../components/ShipmentExpense.jsx";
+import ShipmentTransfers from "../components/ShipmentTransfers.jsx";
 import PurchaseLines from "../components/PurchaseLines.jsx";
 import PickupAgenda from "../components/PickupAgenda.jsx";
 import { clock, dayLabel, shortClock, windowLabel } from "../format.js";
@@ -358,6 +359,7 @@ export default function Detalle({ param, query }) {
       <EtaPanel s={s} similar={data.similar || []} onChanged={reload} />
       <PickupPanel s={s} />
       <PurchaseLines key={s.id} shipment={s.id} lang={lang} />
+      <ShipmentTransfers key={"transfers-" + s.id} shipment={s.id} lang={lang} />
       <ShipmentExpense key={s.id} shipment={s.id} lang={lang} />
       <div className="grid gap-6 xl:grid-cols-2">
         <Timeline events={data.events || []} />

@@ -29,10 +29,21 @@ export default function PickupAgenda({ shipment, lang }) {
 
   useEffect(() => {
     let active = true;
-    load(shipment).then((value) => { if (active) setAgenda(value); }).catch(() => {
-      if (active) setMessage("failed");
-    });
-    return () => { active = false; };
+    const refresh = (event) => {
+      if (!event || event.detail === shipment) {
+        load(shipment).then((value) => {
+          if (active) { setAgenda(value); setMessage(""); }
+        }).catch(() => {
+          if (active) setMessage("failed");
+        });
+      }
+    };
+    refresh();
+    window.addEventListener("shipment-transfer-complete", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("shipment-transfer-complete", refresh);
+    };
   }, [shipment]);
 
   async function send(event) {
@@ -57,6 +68,7 @@ export default function PickupAgenda({ shipment, lang }) {
       setMessage("failed");
     } finally {
       setBusy(false);
+      window.dispatchEvent(new CustomEvent("shipment-transfer-attempt", { detail: shipment }));
     }
   }
 

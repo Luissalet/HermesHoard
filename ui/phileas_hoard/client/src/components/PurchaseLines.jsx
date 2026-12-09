@@ -31,8 +31,17 @@ export default function PurchaseLines({ shipment, lang }) {
 
   useEffect(() => {
     let active = true;
-    load(shipment).then((value) => { if (active) setOrder(value); }).catch(() => {});
-    return () => { active = false; };
+    const refresh = (event) => {
+      if (!event || event.detail === shipment) {
+        load(shipment).then((value) => { if (active) setOrder(value); }).catch(() => {});
+      }
+    };
+    refresh();
+    window.addEventListener("shipment-transfer-complete", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("shipment-transfer-complete", refresh);
+    };
   }, [shipment]);
   if (!order) return null;
 

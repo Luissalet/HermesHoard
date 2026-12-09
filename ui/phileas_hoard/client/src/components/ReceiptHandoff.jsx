@@ -51,6 +51,7 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
       setState("failed");
     } finally {
       setBusy(false);
+      window.dispatchEvent(new CustomEvent("shipment-transfer-attempt", { detail: shipment }));
     }
   }
 

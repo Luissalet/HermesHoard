@@ -25,6 +25,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_pickup_to_agenda` envía la fecha de recogida a Agenda con un hito estable. `agenda_apply_change` aplica una edición recibida de Agenda al envío original y devuelve su localizador y revisión.
 
+`shipment_transfers` lista los envíos a la familia en curso o sin confirmar. `shipment_transfer_resume` continúa una petición guardada y recupera su referencia confirmada.
+
 `watcher_get` incluye `best_prices` en los vigilantes de disponibilidad. Cada moneda tiene su mejor oferta registrada con estado de compra, hora de lectura e identificador del producto.
 
 ## Preparativos de viaje
