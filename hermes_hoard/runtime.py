@@ -384,13 +384,18 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             except ValidationError as exc:
                 raise HTTPException(422, detail="invalid_purchase_shipment") from exc
             return purchases.register(modules, body)
-        if tool in ("trip_preparations", "trip_preparation_set"):
-            schema = preparations.TripRef if tool == "trip_preparations" else preparations.PreparationEdit
+        if tool in ("trip_preparations", "trip_preparation_set", "trip_preparation_sources", "trip_preparations_copy"):
+            schema, run = {
+                "trip_preparations": (preparations.TripRef, preparations.run),
+                "trip_preparation_set": (preparations.PreparationEdit, preparations.run),
+                "trip_preparation_sources": (preparations.TripRef, preparations.sources),
+                "trip_preparations_copy": (preparations.PreparationCopy, preparations.copy_tasks),
+            }[tool]
             try:
                 body = schema.model_validate(args)
             except ValidationError as exc:
                 raise HTTPException(422, detail="invalid_preparation") from exc
-            return preparations.run(modules, body)
+            return run(modules, body)
         if tool in ("product_memory_get", "product_memory_save"):
             try:
                 body = product_memory.ProductRef.model_validate(args)
