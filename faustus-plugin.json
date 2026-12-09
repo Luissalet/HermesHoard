@@ -170,7 +170,7 @@
   },
   "skills": {"slugs": ["hoard-daily-digest", "hoard-what-happened", "web-to-clean-markdown", "unattended-brief"], "limit": 4},
   "x-knowledge": {
-    "writes": [],
+    "writes": ["watcher", "target"],
     "catalog": {
       "engine": "sqlite",
       "path": "{DATA_DIR}/shipments/phileas.db",

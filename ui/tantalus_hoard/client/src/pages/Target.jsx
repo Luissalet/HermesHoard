@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { EventCard } from "../components/cards.jsx";
 import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
+import ProductMemory from "../components/ProductMemory.jsx";
 import { Busy, Chip, Confidence, Empty, ErrorBox, ExtLink, Field, Icon, PriceChart, Price, Rel, Section, StatePill, Thumb, useBusy, useLoad } from "../components/ui.jsx";
 import { clock, hostOf, joinList, parseNum, shortClock, splitList } from "../format.js";
 import { SELLER_POLICIES } from "../meta.js";
@@ -202,6 +203,7 @@ export default function Target({ param: id, sub, query }) {
             <h1 className="break-words">{tg.label || tg.last_title || hostOf(tg.url)}</h1>
             {!editing && !tg.private && <RelatedJump lang={lang} />}
             {!editing && <CopyAddress key={tg.id} kind="target" id={tg.id} lang={lang} />}
+            {!editing && !tg.private && <ProductMemory key={"memory-" + tg.id} kind="target" id={tg.id} lang={lang} />}
             {tg.label && tg.last_title && tg.label !== tg.last_title && <div className="help">{tg.last_title}</div>}
             <div className="flex flex-wrap items-center gap-2">
               <StatePill state={tg.last_state} />

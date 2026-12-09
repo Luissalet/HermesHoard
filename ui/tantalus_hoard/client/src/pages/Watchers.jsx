@@ -4,6 +4,7 @@ import { useApp } from "../context.js";
 import { CandidateRow, EventCard, InfoRow, ListingCard } from "../components/cards.jsx";
 import WatcherForm from "../components/WatcherForm.jsx";
 import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
+import ProductMemory from "../components/ProductMemory.jsx";
 import FamilyLinks, { hasFamilyUri } from "../components/FamilyLinks.jsx";
 import { Busy, Chip, Confidence, Empty, ErrorBox, ExtLink, Field, Icon, ModeChip, Price, Rel, Section, StatePill, Switch, Tabs, useBusy, useLoad } from "../components/ui.jsx";
 import { clock, hostOf, joinList, parseNum, safeUrl, splitLines } from "../format.js";
@@ -535,6 +536,7 @@ function WatcherDetail({ id, editing, fromFamily }) {
           <h1 className="mr-2 min-w-0 break-words">{w.name}</h1>
           {!editing && !w.private && <RelatedJump lang={lang} />}
           {!editing && <CopyAddress key={w.id} kind="watcher" id={w.id} lang={lang} />}
+          {!editing && !w.private && <ProductMemory key={"memory-" + w.id} kind="watcher" id={w.id} lang={lang} />}
           <ModeChip mode={w.mode} />
           {w.status === "bought" && <Chip className="chip-ok">{t("status_bought")}</Chip>}
           <label className="inline-flex items-center gap-2"><Switch checked={w.enabled} disabled={busy.enable} onChange={toggle} label={t("enabled")} /><span>{t("enabled")}</span></label>
