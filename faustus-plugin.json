@@ -148,7 +148,8 @@
   "notes": "Start explicitly from Hoard Hub. Catalogue discovery never starts the server or engines. All modules default OFF; choices persist after explicit activation. Histories are mapped in place, never copied.",
   "x-family": {
     "handoffs": [
-      {"v": 1, "tool": "track_purchase_lines", "accepts": ["purchase"], "result_kind": "shipment"}
+      {"v": 1, "tool": "track_purchase_lines", "accepts": ["purchase"], "result_kind": "shipment"},
+      {"v": 1, "tool": "agenda_apply_change", "accepts": ["reminder"], "result_kind": "shipment"}
     ],
     "isolated_instance": {
       "data_env": "HERMES_DATA_DIR",
