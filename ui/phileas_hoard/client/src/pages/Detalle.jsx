@@ -5,14 +5,13 @@ import { Eta, ReceivedButton, TrackingNumber, useRefresh } from "../components/c
 import { Busy, Chip, Confidence, CopyButton, Empty, ErrorBox, ExtLink, Field, Icon, ICONS, Progress, Rel, Section, StatusPill, useBusy, useLoad } from "../components/ui.jsx";
 import { useContextProvider, useRebasedDraft } from "../components/hooks.js";
 import ShipmentMerge from "../components/ShipmentMerge.jsx";
-import FamilyRelated from "../components/FamilyRelated.jsx";
+import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
 import { clock, dayLabel, shortClock, windowLabel } from "../format.js";
 import { BASIS_ICON, STATUS_META } from "../meta.js";
 
-function Header({ s, onChanged }) {
-  const { t, notify, refreshDash, confirm } = useApp();
+function Header({ s, onChanged, fromFamily, related, editing, setEditing }) {
+  const { t, lang, notify, refreshDash, confirm } = useApp();
   const [busy, run] = useBusy();
-  const [editing, setEditing] = useState(false);
   // The name being typed survives a refresh (the assistant may have changed other things meanwhile).
   const rename = useRebasedDraft({ label: s.label || "" });
   const label = rename.draft.label;
@@ -45,7 +44,7 @@ function Header({ s, onChanged }) {
   };
   const link = s.tracking_url || s.merchant_url;
   return (
-    <header className="space-y-3">
+    <Arrival active={fromFamily} title={s.label || s.item || t("parcel")} lang={lang} className="space-y-3">
       <a href="#/" className="btn-link inline-flex items-center gap-1 no-underline"><Icon d={ICONS.back} size={14} />{t("back_to_list")}</a>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
@@ -61,6 +60,10 @@ function Header({ s, onChanged }) {
               <button type="button" className="copy-btn" onClick={() => setEditing(true)} title={t("rename")} aria-label={t("rename")}><Icon d={ICONS.pencil} size={16} /></button>
             </h1>
           )}
+          <div className="mt-1 flex flex-wrap gap-2">
+            {!editing && <CopyAddress key={s.id} kind="shipment" id={s.id} lang={lang} />}
+            {related && <RelatedJump lang={lang} />}
+          </div>
           <div className="help mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
             {s.merchant && <span>{s.merchant}</span>}
             {s.order_ref && <span>{t("order")} <span className="mono">{s.order_ref}</span></span>}
@@ -84,7 +87,7 @@ function Header({ s, onChanged }) {
       </div>
       {s.mail_only && <p className="help">{t("mail_only")}</p>}
       {s.last_error && <div className="banner banner-danger">{s.last_error}</div>}
-    </header>
+    </Arrival>
   );
 }
 
@@ -298,23 +301,17 @@ function SourcesPanel({ s, sources }) {
   );
 }
 
-export default function Detalle({ param }) {
+export default function Detalle({ param, query }) {
   const { t, lang } = useApp();
-  const { data, error, loading, reload } = useLoad(() => api.shipment(param), [param]);
-  if (loading && !data) return <div className="space-y-3"><a href="#/" className="btn-link">{t("back_to_list")}</a><p className="help">…</p></div>;
-  if (!data) {
-    return (
-      <div className="space-y-3">
-        <a href="#/" className="btn-link">{t("back_to_list")}</a>
-        <ErrorBox error={error} />
-        <Empty>{t("not_found")}</Empty>
-      </div>
-    );
-  }
+  const { data, error, reload } = useLoad(() => param ? api.shipment(param) : null, [param]);
+  const [renaming, setRenaming] = useState(false);
+  if (!data) return <DetailStatus error={error} missing={!param} lang={lang} back="#/" reload={reload} />;
   const s = data.shipment;
+  const isPrivate = s.archived || s.history_only || s.private;
+  const fromFamily = query?.get("from") === "family";
   return (
     <div className="space-y-6">
-      <Header s={s} onChanged={reload} />
+      <Header s={s} onChanged={reload} fromFamily={fromFamily} related={!isPrivate && !renaming} editing={renaming} setEditing={setRenaming} />
       <ShipmentMerge key={param} shipment={s} current={s.id === param} onChanged={reload} />
       <ErrorBox error={error} />
       <EtaPanel s={s} similar={data.similar || []} onChanged={reload} />
@@ -326,7 +323,7 @@ export default function Detalle({ param }) {
           <SourcesPanel s={s} sources={data.sources || []} />
         </div>
       </div>
-      <FamilyRelated key={s.id} kind="shipment" id={s.id} title={s.label || s.item || ""} lang={lang} />
+      {!renaming && <FamilyRelated kind="shipment" id={s.id} title={s.label || s.item} lang={lang} isPrivate={isPrivate} />}
       <EditForm s={s} onChanged={reload} />
     </div>
   );

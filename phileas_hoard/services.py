@@ -82,6 +82,9 @@ NUMERIC = {"travel.gap_days": (0, 14), "travel.departure_hours": (1, 24), "trave
            "checks.night_from": (0, 24), "checks.night_to": (0, 24)}
 
 
+from .memory_shadow import MemoryShadow
+
+
 class Services:
     def __init__(self, config: Config, *, http_transport: Optional[httpx.BaseTransport] = None, clock_fn: Callable[[], float] = time.time,
                  notifier: Any = None, browser: Any = None, mail_runner: Optional[Callable[..., Any]] = None, mail_source: Any = None,
@@ -95,6 +98,7 @@ class Services:
         write_url(config.url_path, f"http://127.0.0.1:{config.port}")
         self.db = Database(config.db_path)
         self.store = Store(self.db, clock_fn)
+        self.memory_shadow = MemoryShadow(os.environ.get("HERMES_KNOWLEDGE_BACKEND") == "shadow")
         self._load_secrets()
         self.notifier = notifier or Notifier(config, self.db.get_setting, clock=clock_fn)
         self.mail = mail_source or MailSource(self.notifier, self.db.get_setting, self.db.set_setting, process_runner=mail_runner,
@@ -288,6 +292,7 @@ class Services:
 
     def detail(self, sid: str) -> dict[str, Any]:
         s = self.store.find_shipment(sid)
+        self.memory_shadow.submit("shipment", s)
         extra = s.get("extra") or {}
         return {"shipment": {**self.card(s), "eta_basis": s.get("eta_basis") or [], "carrier_eta_from": s.get("carrier_eta_from"),
                              "carrier_eta_to": s.get("carrier_eta_to"), "merchant_eta_from": s.get("merchant_eta_from"),
@@ -385,7 +390,8 @@ class Services:
                                                               "last_error": self.setting("mail.last_error"),
                                                               "first_scan_done": self.setting("mail.first_scan_done") == "1",
                                                               "source": self.mail.source_status() if hasattr(self.mail, "source_status") else {}},
-                "offline": self.config.offline, "recent_runs": self.store.runs(limit=12)}
+                "offline": self.config.offline, "recent_runs": self.store.runs(limit=12),
+                "knowledge": self.memory_shadow.summary()}
 
     # ------------------------------------------------------------------ manual shipments
     def add_manual(self, number: str, *, carrier: str = "", label: str = "", merchant: str = "", notes: str = "") -> dict[str, Any]:

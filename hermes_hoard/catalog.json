@@ -4650,6 +4650,33 @@
     "module": "shipments"
   },
   {
+    "name": "segment_get",
+    "description": "Read a trip segment by id with its family address. Consultar un tramo o reserva.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "segment": {
+          "description": "Segment id (g_…); the ids are in trip_get.",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Segment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "segment"
+      ],
+      "title": "SegmentArg",
+      "type": "object"
+    },
+    "module": "shipments"
+  },
+  {
     "name": "segment_add",
     "description": "Add a flight, train, bus, ferry, car rental, stay or activity by hand. Añadir un tramo o reserva.\nTimes are local at the place; the airport table fills the city and time zone from IATA codes. Sinónimos: añade un vuelo, apunta un hotel, añadir reserva, he comprado un billete de tren, alquiler de coche.",
     "annotations": {

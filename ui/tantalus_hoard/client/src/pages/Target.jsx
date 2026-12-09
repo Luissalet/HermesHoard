@@ -3,7 +3,7 @@ import { changedFields } from "../copilot-context.js";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { EventCard } from "../components/cards.jsx";
-import FamilyRelated from "../components/FamilyRelated.jsx";
+import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
 import { Busy, Chip, Confidence, Empty, ErrorBox, ExtLink, Field, Icon, PriceChart, Price, Rel, Section, StatePill, Thumb, useBusy, useLoad } from "../components/ui.jsx";
 import { clock, hostOf, joinList, parseNum, shortClock, splitList } from "../format.js";
 import { SELLER_POLICIES } from "../meta.js";
@@ -146,16 +146,14 @@ function ObservationsTable({ observations: all }) {
   );
 }
 
-export default function Target({ param: id, sub }) {
+export default function Target({ param: id, sub, query }) {
   const { t, lang, dash, refreshDash, notify, confirm } = useApp();
   const [busy, run] = useBusy();
   const editing = sub === "edit";
-  const hist = useLoad(() => api.history(id, 300), [id]);
-  const evs = useLoad(() => api.call("events_list", { target_id: id, limit: 50 }), [id]);
+  const hist = useLoad(() => id ? api.history(id, 300) : null, [id]);
+  const evs = useLoad(() => id ? api.call("events_list", { target_id: id, limit: 50 }) : null, [id]);
   const reload = () => { hist.reload(); evs.reload(); refreshDash(); };
-  if (!id) { go("#/watchers"); return null; }
-  if (hist.error && !hist.data) return <div className="space-y-3"><a className="btn btn-sm" href="#/watchers">← {t("nav_watchers")}</a><ErrorBox error={hist.error} /></div>;
-  if (!hist.data) return <p className="help">…</p>;
+  if (!hist.data) return <DetailStatus error={hist.error} missing={!id} lang={lang} back="#/watchers" reload={hist.reload} />;
 
   const { target: tg, observations, price_history: prices } = hist.data;
   const watcher = dash?.watchers.find((w) => w.id === tg.watcher_id);
@@ -196,12 +194,14 @@ export default function Target({ param: id, sub }) {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
+      <Arrival active={!editing && query?.get("from") === "family"} title={tg.label || tg.last_title || hostOf(tg.url)} lang={lang} className="space-y-2">
         <a className="btn btn-sm max-w-full" href={`#/watchers/${encodeURIComponent(tg.watcher_id)}`}>←&nbsp;<span className="trunc">{watcher?.name || t("nav_watchers")}</span></a>
         <div className="flex gap-3">
           <Thumb src={tg.last_image} large />
           <div className="min-w-0 flex-1 space-y-1.5">
             <h1 className="break-words">{tg.label || tg.last_title || hostOf(tg.url)}</h1>
+            {!editing && !tg.private && <RelatedJump lang={lang} />}
+            {!editing && <CopyAddress key={tg.id} kind="target" id={tg.id} lang={lang} />}
             {tg.label && tg.last_title && tg.label !== tg.last_title && <div className="help">{tg.last_title}</div>}
             <div className="flex flex-wrap items-center gap-2">
               <StatePill state={tg.last_state} />
@@ -225,7 +225,7 @@ export default function Target({ param: id, sub }) {
         </div>
         {(busy.check || busy.resolve) && <p className="help" role="status">{busy.resolve ? t("resolve_waiting") : t("may_take_long")}</p>}
         {tg.last_error && <div className="banner banner-danger">{tg.last_error}</div>}
-      </header>
+      </Arrival>
 
       {editing && <TargetEditForm target={tg} onCancel={() => go(`#/target/${encodeURIComponent(tg.id)}`)} onSaved={() => { reload(); go(`#/target/${encodeURIComponent(tg.id)}`); }} />}
 
@@ -252,7 +252,7 @@ export default function Target({ param: id, sub }) {
         {evs.data && !events.length && <Empty>{t("no_events")}</Empty>}
         <div className="card-grid">{events.map((e) => <EventCard key={e.id} event={e} compact onChanged={reload} />)}</div>
       </Section>
-      {!editing && <FamilyRelated key={tg.id} kind="target" id={tg.id} title={tg.label || tg.last_title || ""} lang={lang} />}
+      {!editing && <FamilyRelated kind="target" id={tg.id} title={tg.label || tg.last_title} lang={lang} isPrivate={tg.private} />}
     </div>
   );
 }

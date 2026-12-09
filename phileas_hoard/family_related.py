@@ -4,7 +4,7 @@ The shared package asks the central memory (``hoard_link.fam_related``) and serv
 the family-links script (``hoard_link.fam_open``). This module adds its own rules in front of the shared route:
 
 * **The question is built here, from the stored record**, never from what the page sends. A shipment asks with what
-  was bought (its label, or the item) and the shop's name. A trip asks with its title and its destination. The
+  was bought (its label, or the item). A trip asks with its title. The
   ``title`` and ``text`` parameters of the browser are ignored.
 * **Nothing that identifies a person or a parcel travels**: no tracking number, order reference, pickup code or place,
   location, address, note, price or date, and nothing from the mails behind the shipment (subject, sender, snippet).
@@ -34,7 +34,7 @@ SCOPE = {"sphere": "personal"}
 KINDS = ("shipment", "trip")
 OWNERS = ("hermes", "phileas")
 TITLE_CHARS = 120
-TEXT_CHARS = 80
+RELATED_TIMEOUT_S = 4.0
 
 _URI = re.compile(r"^hoard://(" + "|".join(OWNERS) + r")/(" + "|".join(KINDS) + r")/([^/#?\s]+)$")
 _EMAIL = re.compile(r"\S*@\S*")
@@ -85,17 +85,17 @@ def question_for(svc: Any, uri: Any) -> Optional[dict[str, Any]]:
     try:
         if kind == "shipment":
             row = svc.store.shipment(ident)
+            if row.get("archived") or row.get("history_only"):
+                return None
             title = scrub(row.get("label"), row) or scrub(row.get("item"), row)
-            text = scrub(row.get("merchant"), row)
         else:
             row = svc.tstore.trip(ident)
             title = scrub(row.get("title"), row)
-            text = scrub(row.get("destination"), row)
     except PhileasError:
         return None
-    if not title:
-        title, text = text, ""
-    return {"uri": item_uri(kind, row["id"]), "title": _clip(title, TITLE_CHARS) or None, "text": _clip(text, TEXT_CHARS) or None}
+    if not title or row.get("private"):
+        return None
+    return {"uri": item_uri(kind, row["id"]), "title": _clip(title, TITLE_CHARS), "text": None}
 
 
 def install(app: Any) -> dict[str, Any]:
@@ -117,7 +117,7 @@ def install(app: Any) -> dict[str, Any]:
             body = fam_related.declined("not_an_item")
         else:
             body = await asyncio.to_thread(fam_related.related, uri=asked["uri"], title=asked["title"], text=asked["text"],
-                                           scope=SCOPE, exclude_app=list(EXCLUDE), limit=limit)
+                                           scope=SCOPE, exclude_app=list(EXCLUDE), limit=limit, timeout_s=RELATED_TIMEOUT_S)
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
     routes = app.router.routes
@@ -126,4 +126,4 @@ def install(app: Any) -> dict[str, Any]:
     ours = routes[before:]
     del routes[before:]
     routes[0:0] = ours                  # ahead of the shared route of the same path (and of the SPA catch-all)
-    return {**installed, "links": links, "question": "record fields", "scope": SCOPE}
+    return {**installed, "links": links, "question": "record title", "scope": SCOPE}

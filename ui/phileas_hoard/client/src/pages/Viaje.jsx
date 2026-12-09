@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
-import { Busy, Chip, ErrorBox, Field, Icon, ICONS, Modal, Section, Tabs, useBusy, useLoad } from "../components/ui.jsx";
+import { ExtLink, Busy, Chip, ErrorBox, Field, Icon, ICONS, Modal, Section, Tabs, useBusy, useLoad } from "../components/ui.jsx";
 import {
   CATEGORIES, CheckinChip, segCount, KindIcon, PasteModal, SegmentCard, SegmentEditor, StatusChip, daysToGo, localLabel, tripWhen, tsIn, useTripChoices,
 } from "../components/travel.jsx";
@@ -12,7 +12,8 @@ import { dayLabel, money, num } from "../format.js";
 import PersonNameEditor from "../components/PersonNameEditor.jsx";
 import TripSplit from "../components/TripSplit.jsx";
 import TripMerge from "../components/TripMerge.jsx";
-import FamilyRelated from "../components/FamilyRelated.jsx";
+import { FamilyLinks, hasFamilyUri } from "../../../../shared/Family.jsx";
+import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
 
 const ICS_ICON = "M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M12 13v5M9.5 15.5L12 18l2.5-2.5";
 
@@ -461,7 +462,7 @@ function MoveModal({ trip, segment, others, onClose, onSaved }) {
 export default function Viaje({ param, query }) {
   const { t, lang, refreshDash, confirm, notify } = useApp();
   const id = param || "";
-  const { data, error, loading, reload } = useLoad(() => api.call("trip_get", { trip: id }), [id]);
+  const { data, error, reload } = useLoad(() => id ? api.call("trip_get", { trip: id }) : null, [id]);
   const choices = useTripChoices(id);
   const [incorporatedTrips, setIncorporatedTrips] = useState(() => new Set());
   const others = choices.filter((item) => !incorporatedTrips.has(item.id));
@@ -472,11 +473,14 @@ export default function Viaje({ param, query }) {
   const [picked, setPicked] = useState(new Set());
   const after = async () => { await reload(); refreshDash(); };
 
-  if (!data) {
-    return <div className="space-y-3"><a href="#/viajes" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("trip_back")}</a>{error ? <ErrorBox error={error} /> : <p className="help">…</p>}</div>;
-  }
+  if (!data) return <DetailStatus error={error} missing={!id} lang={lang} back="#/viajes" reload={reload} />;
   const trip = data.trip;
   const segments = data.segments;
+  const segmentId = query?.get("segment");
+  const fromFamily = query?.get("from") === "family";
+  if (segmentId && !segments.some((segment) => segment.id === segmentId)) {
+    return <DetailStatus missing lang={lang} back="#/viajes" />;
+  }
   const today = new Date().toISOString().slice(0, 10);
   const doc = (name, args, message) => run(name, async () => { await api.call("trip_update", { trip: trip.id, ...args }); if (message) notify(message); await after(); });
   const delTrip = async () => {
@@ -500,10 +504,12 @@ export default function Viaje({ param, query }) {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-2">
+      <Arrival active={fromFamily && !segmentId} title={trip.title} lang={lang} className="space-y-2">
         <a href="#/viajes" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("trip_back")}</a>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 style={{ overflowWrap: "anywhere" }}>{trip.title}</h1>
+          {!modal && <CopyAddress key={trip.id} kind="trip" id={trip.id} lang={lang} />}
+          {tab === "plan" && !trip.private && !modal && <RelatedJump lang={lang} />}
           <StatusChip status={trip.status} />
           {trip.status === "upcoming" && trip.days_to_go !== null && <Chip className="chip-info">{daysToGo(trip, t)}</Chip>}
           {trip.muted && <Chip>{t("trip_muted")}</Chip>}
@@ -521,7 +527,7 @@ export default function Viaje({ param, query }) {
           <button type="button" className="btn btn-sm btn-danger" onClick={delTrip}>{t("trip_delete")}</button>
           <button type="button" className="btn btn-sm" onClick={delTripKeep}>{t("trip_delete_keep")}</button>
         </div>
-      </header>
+      </Arrival>
 
       <ErrorBox error={error} />
       {data.unassigned_hint > 0 && <div className="banner banner-info">{t("trip_unassigned", { n: data.unassigned_hint })}</div>}
@@ -539,7 +545,7 @@ export default function Viaje({ param, query }) {
             {segments.length === 0 ? <div className="panel help text-center">{t("trips_empty_body")}</div> : (
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
                 {segments.map((s) => (
-                  <SegmentCard key={s.id} s={s} trip={trip} selectable={segments.length > 1} selected={picked.has(s.id)} onSelect={select}
+                  <SegmentCard key={s.id} s={s} trip={trip} arrived={fromFamily && s.id === segmentId} selectable={segments.length > 1} selected={picked.has(s.id)} onSelect={select}
                     onEdit={(x) => setModal({ kind: "edit", segment: x })} onMove={(x) => setModal({ kind: "move", segment: x })} onDelete={delSeg} onChanged={after} />
                 ))}
               </div>
@@ -552,7 +558,7 @@ export default function Viaje({ param, query }) {
                 <ul className="m-0 list-none p-0">
                   {data.links.map((l) => (
                     <li key={l.url} className="flex flex-wrap items-baseline gap-x-3 border-b px-3 py-2 last:border-b-0" style={{ borderColor: "var(--line)" }}>
-                      <a href={l.url} target="_blank" rel="noopener noreferrer" style={{ overflowWrap: "anywhere" }}>{l.kind === "checkin" ? t("ci_open_link") : l.label || l.kind}</a>
+                      <ExtLink href={l.url}>{l.kind === "checkin" ? t("ci_open_link") : l.label || l.kind}</ExtLink>
                       <span className="help">{l.segment}</span>
                     </li>
                   ))}
@@ -573,7 +579,7 @@ export default function Viaje({ param, query }) {
           <Section id="sec-notes" title={t("trip_notes")}>
             <NotesBox trip={trip} onSaved={after} />
           </Section>
-          <FamilyRelated key={trip.id} kind="trip" id={trip.id} title={trip.title || ""} lang={lang} />
+          {!modal && <FamilyRelated kind="trip" id={trip.id} title={trip.title} lang={lang} isPrivate={trip.private} />}
         </div>
       )}
 
@@ -593,7 +599,7 @@ export default function Viaje({ param, query }) {
 }
 
 function NotesBox({ trip, onSaved }) {
-  const { t, notify } = useApp();
+  const { t, lang, notify } = useApp();
   const [busy, run] = useBusy();
   const form = useRebasedDraft({ notes: trip.notes || "" });
   const text = form.draft.notes;
@@ -602,6 +608,7 @@ function NotesBox({ trip, onSaved }) {
   useContextProvider(() => ({ form: "trip_notes", mode: "edit", kind: "trip", object_id: trip.id, title: trip.title, fields: form.draft, changed: form.changed }));
   return (
     <form className="panel space-y-2" onSubmit={(e) => { e.preventDefault(); run("save", async () => { await api.call("trip_update", { trip: trip.id, notes: text }); notify(t("saved")); await onSaved(); }); }}>
+      {!dirty && hasFamilyUri(trip.notes) && <FamilyLinks as="p" className="whitespace-pre-wrap break-words" lang={lang}>{trip.notes}</FamilyLinks>}
       <textarea className="field" rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("trip_notes")} />
       <Busy type="submit" className="btn btn-sm btn-primary" busy={busy.save} disabled={!dirty}>{t("save")}</Busy>
     </form>

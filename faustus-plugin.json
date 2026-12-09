@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "hermes",
   "name": "Hermes's Hoard",
-  "purpose": "Native consolidated Hoard modules in one process; each module defaults OFF.",
+  "purpose": "Track shipments, plan trips, and watch products for availability, preorders and price changes.",
   "capabilities": [
     "restock-watch",
     "price-tracking",
@@ -141,7 +141,8 @@
       "HERMES_TOKEN_FILE": "{TOKEN_FILE}"
     },
     "optional_env": [
-      "HERMES_DATA_DIR"
+      "HERMES_DATA_DIR",
+      "HERMES_KNOWLEDGE_BACKEND"
     ]
   },
   "notes": "Start explicitly from Hoard Hub. Catalogue discovery never starts the server or engines. All modules default OFF; choices persist after explicit activation. Histories are mapped in place, never copied.",
@@ -160,10 +161,11 @@
       "phileas_hoard"
     ],
     "open": [
-      {"uri": "hoard://hermes/shipment/{id}", "path": "/shipments/#/envio/{id}"},
-      {"uri": "hoard://hermes/trip/{id}", "path": "/shipments/#/viaje/{id}"},
-      {"uri": "hoard://hermes/watcher/{id}", "path": "/products/#/watchers/{id}"},
-      {"uri": "hoard://hermes/target/{id}", "path": "/products/#/target/{id}"}
+      {"uri": "hoard://hermes/shipment/{id}", "path": "/shipments/#/envio/{id}?from=family"},
+      {"uri": "hoard://hermes/trip/{id}", "path": "/shipments/#/viaje/{id}?from=family"},
+      {"uri": "hoard://hermes/segment/{id}", "path": "/shipments/#/tramo/{id}?from=family"},
+      {"uri": "hoard://hermes/watcher/{id}", "path": "/products/#/watchers/{id}?from=family"},
+      {"uri": "hoard://hermes/target/{id}", "path": "/products/#/target/{id}?from=family"}
     ]
   },
   "skills": {"slugs": ["hoard-daily-digest", "hoard-what-happened", "web-to-clean-markdown", "unattended-brief"], "limit": 4},

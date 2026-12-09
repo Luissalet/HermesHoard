@@ -6,6 +6,7 @@ export default defineConfig({
   base: "/shipments/",
   root: 'client',
   plugins: [react(), tailwindcss()],
+  resolve: { dedupe: ['react'] },
   build: {
     outDir: "../../../phileas_hoard/static",
     emptyOutDir: true,

@@ -30,7 +30,9 @@ const HIDDEN = [{ path: "target", component: Target, parent: "watchers" }];
 function useHashRoute() {
   const read = () => {
     const [path, query = ""] = window.location.hash.replace(/^#\/?/, "").split("?");
-    const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+    const parts = path.split("/").filter(Boolean).map((part) => {
+      try { return decodeURIComponent(part); } catch { return part; }
+    });
     return { page: parts[0] || "", param: parts[1] || null, sub: parts[2] || null, query: new URLSearchParams(query) };
   };
   const [route, setRoute] = useState(read);
