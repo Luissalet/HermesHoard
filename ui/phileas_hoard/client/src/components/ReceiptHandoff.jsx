@@ -12,6 +12,7 @@ const copy = {
     document: "Justificante", documentRevision: "Indica la revisión del justificante.",
     inventoryOutcome: "Inventario", ledgerOutcome: "Conciliación", applied: "Cantidades aplicadas",
     noApplied: "No se han aplicado cantidades.", matched: "Importe conciliado", remaining: "Importe por conciliar",
+    noReceived: "La recepción figura con cantidad cero en todas las líneas.",
     failed: "No se ha podido completar el envío. Reinténtalo." },
   en: { inventory: "Send to inventory", ledger: "Reconcile movement", paid: "Paid",
     pending: "The destination is still processing the delivery.", check: "Check again", saved: "Delivery confirmed",
@@ -19,6 +20,7 @@ const copy = {
     document: "Supporting document", documentRevision: "Enter the supporting document revision.",
     inventoryOutcome: "Inventory", ledgerOutcome: "Reconciliation", applied: "Applied quantities",
     noApplied: "No quantities applied.", matched: "Matched amount", remaining: "Amount left to reconcile",
+    noReceived: "All quantities in this receipt are zero.",
     failed: "Could not complete the delivery. Try again." },
 };
 
@@ -83,7 +85,7 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
         return;
       }
       const errors = { missing_destination_revision: "missing", missing_purchase_project: "project",
-        missing_document_revision: "documentRevision" };
+        missing_document_revision: "documentRevision", missing_received_quantities: "noReceived" };
       setState(result.status === "pending" ? "pending" : errors[result.detail] || "failed");
     } catch {
       setState("failed");

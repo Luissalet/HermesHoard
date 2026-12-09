@@ -47,6 +47,17 @@ class ReceiptEdit(ShipmentQuery):
     lines: list[Increment] = Field(min_length=1)
 
 
+class RevisedQuantity(BaseModel):
+    line_id: str
+    quantity: FiniteFloat = Field(ge=0)
+
+
+class ReceiptCorrection(ShipmentQuery):
+    receipt: str
+    request_id: str
+    lines: list[RevisedQuantity] = Field(min_length=1)
+
+
 class LineAdd(ShipmentQuery):
     request_id: str
     title: str
@@ -152,6 +163,42 @@ def receive(modules, args):
     return family.once(store.db, "shipment_receive_lines", args, write)
 
 
+def correct(modules, args):
+    svc, _ = lookup(modules, args.shipment)
+    store = svc.store
+
+    def write():
+        row = store.shipment(args.shipment)
+        extra = row.get("extra") or {}
+        order = extra.get("purchase_order") or {}
+        receipt = next((entry for entry in order.get("receipts", []) if entry["id"] == args.receipt), None)
+        if receipt is None:
+            return family.failed(args.request_id, "missing_receipt")
+
+        known = {}
+        for line in receipt["lines"]:
+            ident = line["line_id"]
+            total = Decimal(str(known.get(ident, {}).get("quantity", 0))) + Decimal(str(line["quantity"]))
+            known[ident] = {**line, "quantity": float(total)}
+        updates = {line.line_id: line.quantity for line in args.lines}
+        if not updates.keys() <= known.keys():
+            return family.failed(args.request_id, "missing_purchase_line")
+        before = list(known.values())
+        after = [{**line, "quantity": updates.get(ident, line["quantity"])} for ident, line in known.items()]
+        if before != after:
+            timestamp = datetime.now(timezone.utc).isoformat()
+            receipt.setdefault("corrections", []).append({"request_id": args.request_id, "at": timestamp, "previous": before})
+            receipt["lines"] = after
+            receipt["revision"] = "correction:" + args.request_id
+            row = store.update_shipment(row["id"], extra=extra)
+        result = family.reference(row, "receipt:" + receipt["id"])
+        registered = family.status(store.db, receipt["id"])
+        result["revision"] = receipt.get("revision") or registered.get("result", {}).get("revision") or result["revision"]
+        return family.done(args.request_id, result, receipt={**receipt, "url": receipt_url(row["id"], receipt["id"])})
+
+    return family.once(store.db, "shipment_correct_receipt", args, write)
+
+
 def get(modules, args):
     _, row = lookup(modules, args.shipment)
     return {"order": view(row), "currency": row.get("currency") or "EUR"}
@@ -207,6 +254,7 @@ OPERATIONS = {
     "shipment_purchase_lines": (ShipmentQuery, get, "Read ordered, received and pending quantities and delivery receipts."),
     "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
     "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
+    "shipment_correct_receipt": (ReceiptCorrection, correct, "Correct recorded quantities on an existing receipt in Hermes."),
     "family_delivery_get": (family.DeliveryQuery, delivery_get, "Recover a confirmed family delivery by request ID."),
 }
 TOOLS = [family.tool(name, description, schema, run in (get, delivery_get))
@@ -232,6 +280,10 @@ def install(app, modules):
     @app.post("/api/shipment-purchase-receipts")
     async def record(args: ReceiptEdit):
         return receive(modules, args)
+
+    @app.post("/api/shipment-purchase-receipts/correction")
+    async def amend(args: ReceiptCorrection):
+        return correct(modules, args)
 
     @app.post("/api/shipment-purchase-line")
     async def add(args: LineAdd):
