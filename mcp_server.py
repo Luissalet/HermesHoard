@@ -21,6 +21,7 @@ def catalog():
     from hermes_hoard.preparations import TOOLS as preparation_tools
     from hermes_hoard.product_memory import TOOLS as memory_tools
     from hermes_hoard.purchases import TOOL as purchase_tool
+    from hermes_hoard.today import TOOL as today_tool
     from importlib import import_module
     specs = import_module(PRODUCT + "_hoard.native").SPECS
     return [
@@ -29,6 +30,7 @@ def catalog():
          "inputSchema": {"type": "object", "properties": {"module": {"type": "string", "enum": [s["id"] for s in specs]}, "enabled": {"type": "boolean"}}, "required": ["module", "enabled"]}},
         purchase_tool,
         expense_tool,
+        today_tool,
     ] + preparation_tools + memory_tools + [{k: v for k, v in t.items() if k not in {"module", "native_name"}} for t in tools]
 
 

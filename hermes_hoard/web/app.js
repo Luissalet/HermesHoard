@@ -51,7 +51,11 @@ function render(data) {
       toggle.disabled = true; label.textContent = module.enabled ? 'Deteniendo…' : 'Activando…'; showError('');
       try { await request(`/api/modules/${module.id}`, { method: 'PUT', body: JSON.stringify({ enabled: !module.enabled }) }); }
       catch (e) { showError(e.message); }
-      finally { await refresh(); document.querySelector(`#${module.id} button`)?.focus(); }
+      finally {
+        await refresh();
+        document.dispatchEvent(new Event('hermes-modules-changed'));
+        document.querySelector(`#${module.id} button`)?.focus();
+      }
     };
     controls.append(open, toggle); row.append(content, controls); list.append(row);
   }
@@ -64,7 +68,10 @@ async function refresh() {
 }
 stopAll.onclick = async () => {
   stopAll.disabled = true; showError('');
-  try { render(await request('/api/modules/stop-all', { method: 'POST', body: '{}' })); }
+  try {
+    render(await request('/api/modules/stop-all', { method: 'POST', body: '{}' }));
+    document.dispatchEvent(new Event('hermes-modules-changed'));
+  }
   catch (e) { showError(e.message); await refresh(); }
 };
 await refresh();
