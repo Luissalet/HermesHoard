@@ -59,6 +59,7 @@ class PackagePlanEdit(ShipmentQuery):
 class PackageReceipt(ShipmentQuery):
     package: str
     request_id: str
+    lines: list[Increment] | None = None
 
 
 class ReceiptPackageEdit(ShipmentQuery):
@@ -278,6 +279,10 @@ def receive_package_plan(modules, args):
     def write():
         _, order = lookup(modules, args.shipment)
         _, package = lookup(modules, args.package)
+        if args.lines:
+            return record_receipt(store, order, args.request_id, args.lines, package)
+        if args.lines is not None:
+            return family.failed(args.request_id, "missing_received_quantities")
         plans = package_plans.for_order(store, order, package["id"])
         pending = [Increment(line_id=line["line_id"], quantity=line["remaining"])
                    for plan in plans for line in plan["lines"] if line["remaining"] > 0]
@@ -403,7 +408,7 @@ OPERATIONS = {
     "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
     "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
     "shipment_correct_receipt": (ReceiptCorrection, correct, "Correct recorded quantities on an existing receipt in Hermes."),
-    "shipment_receive_package_plan": (PackageReceipt, receive_package_plan, "Record the still expected quantities of a package as a linked receipt."),
+    "shipment_receive_package_plan": (PackageReceipt, receive_package_plan, "Record expected or explicitly received quantities of a package as a linked receipt."),
     "shipment_package_plan_set": (PackagePlanEdit, set_package_plan, "Set the expected order quantities for a tracked package."),
     "shipment_receipt_package_set": (ReceiptPackageEdit, set_receipt_package, "Link or unlink a recorded receipt from its carrier shipment."),
     "shipment_package_receipts": (ShipmentQuery, package_receipts, "List the receipts delivered by a carrier shipment."),
