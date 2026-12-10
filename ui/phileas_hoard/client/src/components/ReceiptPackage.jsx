@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FamilyLinks } from "../../../../shared/Family.jsx";
+import { FamilyLinks, familyRefAddress } from "../../../../shared/Family.jsx";
 import { Busy, Section } from "./ui.jsx";
 import ReceiptInventoryBatch from "./ReceiptInventoryBatch.jsx";
+import { ReceiptLedgerHandoff } from "./ReceiptHandoff.jsx";
 import { requestId } from "./PurchaseLineForm.jsx";
 import PackagePicker from "./PackagePicker.jsx";
 import { clock, locale } from "../format.js";
@@ -152,6 +153,7 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
   const quantity = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
   const amounts = (lines, field = "quantity") => lines.map((line) => line.title + " · " + quantity.format(line[field]) + " " + line.unit).join(", ");
   const orders = new Map((data?.items || []).map((item) => [item.shipment, item.title || t.receipt]));
+  const refresh = async () => setData(await loadPackage(shipment));
   return <>
     {(focusPlans || data?.plans.length > 0) && <div ref={plansSection} className="scroll-mt-24"
       aria-labelledby="package-plans" tabIndex={focusPlans ? -1 : undefined} data-hoard-arrived={focusPlans ? "" : undefined}>
@@ -185,13 +187,15 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
             <time dateTime={item.received_at}>{clock(Date.parse(item.received_at) / 1000, lang)}</time>
             <p className="help">{amounts(item.lines)}</p>
             {item.inventory.map((ref) => {
-              const address = ref.uri + (ref.locator ? "#" + encodeURIComponent(ref.locator) : "");
+              const address = familyRefAddress(ref);
               return <p className="help" key={address}>{t.inventory} · <FamilyLinks className="break-all" lang={lang}>{address}</FamilyLinks></p>;
             })}
+            <ReceiptLedgerHandoff shipment={item.shipment} receipt={{ id: item.receipt, lines: item.lines, handoffs: item.ledger }}
+              currency={item.currency} lang={lang} onSaved={refresh} />
           </li>)}
         </ul>
         {[...orders].map(([order, title]) => <ReceiptInventoryBatch key={order} shipment={order} packageId={shipment}
-          orderLabel={orders.size > 1 ? title : ""} lang={lang} reload={async () => setData(await loadPackage(shipment))} />)}
+          orderLabel={orders.size > 1 ? title : ""} lang={lang} reload={refresh} />)}
       </>}
     </Section>}
   </>;

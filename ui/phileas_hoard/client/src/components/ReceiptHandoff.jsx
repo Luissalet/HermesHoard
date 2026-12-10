@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FamilyLinks } from "../../../../shared/Family.jsx";
+import { FamilyLinks, familyRefAddress } from "../../../../shared/Family.jsx";
 import { Busy } from "./ui.jsx";
 import { locale, money } from "../format.js";
 import FamilyDestination from "./FamilyDestination.jsx";
@@ -29,9 +29,9 @@ function Outcome({ handoff, receipt, ledger, currency, lang, scale, t }) {
   const quantity = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
   return <div className="space-y-1" data-receipt-outcome={handoff.operation}>
     <p><strong>{ledger ? t.ledgerOutcome : t.inventoryOutcome}</strong> · {t.saved} ·{" "}
-      <FamilyLinks className="break-all" lang={lang}>{handoff.result.uri}</FamilyLinks>
+      <FamilyLinks className="break-all" lang={lang}>{familyRefAddress(handoff.result)}</FamilyLinks>
     </p>
-    {handoff.document && <p>{t.document} · <FamilyLinks className="break-all" lang={lang}>{handoff.document.uri}</FamilyLinks></p>}
+    {handoff.document && <p>{t.document} · <FamilyLinks className="break-all" lang={lang}>{familyRefAddress(handoff.document)}</FamilyLinks></p>}
     {ledger && (amounts.matched !== null || amounts.remaining !== null) && <dl className="flex flex-wrap gap-x-6 gap-y-1">
       {Object.entries(amounts).filter(([, amount]) => amount !== null).map(([field, amount]) =>
         <div key={field}><dt>{t[field]}</dt><dd className="m-0 num">{money(amount, currency, lang)}</dd></div>)}
@@ -60,6 +60,7 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
   const scale = 10 ** digits;
   const operation = ledger ? "reconcile_purchase" : "receive_delivery_lines";
   const known = Object.values(receipt.handoffs || {}).filter((handoff) => handoff.operation === operation);
+  const payableLines = ledger ? [...new Map(receipt.lines.map((line) => [line.line_id, line])).values()] : [];
 
   async function send(event) {
     event.preventDefault();
@@ -105,7 +106,7 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
         value={target} onChange={setTarget} disabled={busy} />
       {ledger && <FamilyDestination shipment={shipment} kind="document" lang={lang}
         value={document} onChange={setDocument} disabled={busy} />}
-      {ledger && receipt.lines.map((line) => <label key={line.line_id} className="grid min-w-0 gap-1">
+      {payableLines.map((line) => <label key={line.line_id} className="grid min-w-0 gap-1">
         <span>{t.paid} · {line.title || line.line_id} ({currency})</span>
         <input type="number" step={1 / scale} min="0" value={payments[line.line_id] ?? ""}
           onChange={(event) => setPayments({ ...payments, [line.line_id]: event.target.value })} />
@@ -120,9 +121,13 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
   </>;
 }
 
+export function ReceiptLedgerHandoff(props) {
+  return <Action {...props} ledger />;
+}
+
 export default function ReceiptHandoff(props) {
   return <div className="mt-1 flex flex-col gap-1">
     <Action {...props} ledger={false} />
-    <Action {...props} ledger />
+    <ReceiptLedgerHandoff {...props} />
   </div>;
 }

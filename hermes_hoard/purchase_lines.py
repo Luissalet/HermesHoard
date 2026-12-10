@@ -201,7 +201,9 @@ def receipt_quantities(receipt):
 def package_receipts(modules, args):
     svc, _ = lookup(modules, args.shipment)
     rows = svc.store.db.query(
-        """SELECT orders.id, orders.label, orders.order_ref, entries.value AS receipt
+        """SELECT orders.id, orders.label, orders.order_ref, entries.value AS receipt,
+                  COALESCE(NULLIF(json_extract(orders.extra, '$.purchase_order.currency'), ''),
+                           NULLIF(orders.currency, ''), 'EUR') AS currency
            FROM shipment_receipt_packages AS link JOIN shipments AS orders ON orders.id = link.shipment_id
            JOIN json_each(orders.extra, '$.purchase_order.receipts') AS entries
              ON json_extract(entries.value, '$.id') = link.receipt_id
@@ -210,11 +212,15 @@ def package_receipts(modules, args):
     items = []
     for row in rows:
         receipt = json.loads(row["receipt"])
-        inventory = [handoff["result"] for handoff in receipt.get("handoffs", {}).values()
+        handoffs = receipt.get("handoffs", {})
+        inventory = [handoff["result"] for handoff in handoffs.values()
                      if handoff["operation"] == "receive_delivery_lines" and handoff.get("result")]
+        ledger = {key: handoff for key, handoff in handoffs.items()
+                  if handoff["operation"] == "reconcile_purchase" and handoff.get("result")}
         items.append({"title": row["label"] or row["order_ref"], "shipment": row["id"], "receipt": receipt["id"],
                       "received_at": receipt["received_at"], "url": receipt_url(row["id"], receipt["id"]),
-                      "lines": receipt_quantities(receipt), "inventory": inventory})
+                      "lines": receipt_quantities(receipt), "inventory": inventory,
+                      "currency": row["currency"], "ledger": ledger})
     return {"items": items, "plans": package_plans.for_package(svc.store, args.shipment)}
 
 

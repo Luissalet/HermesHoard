@@ -20,6 +20,7 @@ const HEADINGS = {
 };
 const copy = (lang) => HEADINGS[lang] || HEADINGS.es;
 export const familyUri = (kind, id) => `hoard://hermes/${kind}/${encodeURIComponent(id)}`;
+export const familyRefAddress = ({ uri, locator }) => uri + (locator ? "#" + encodeURIComponent(locator) : "");
 export const hasFamilyUri = (text) => String(text || "").includes("hoard://");
 
 export function CopyAddress({ kind, id, lang }) {
