@@ -152,6 +152,11 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
   if (!data?.items.length && !data?.plans.length && !error && !focusPlans) return null;
   const quantity = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
   const amounts = (lines, field = "quantity") => lines.map((line) => line.title + " · " + quantity.format(line[field]) + " " + line.unit).join(", ");
+  const lineLinks = (lines) => <ul className="m-0 list-none space-y-0.5 p-0">
+    {lines.map((line) => <li key={line.line_id}>
+      <a className="btn-link break-words" href={line.url}>{line.title} · {quantity.format(line.quantity)} {line.unit}</a>
+    </li>)}
+  </ul>;
   const orders = new Map((data?.items || []).map((item) => [item.shipment, item.title || t.receipt]));
   const refresh = async () => setData(await loadPackage(shipment));
   return <>
@@ -165,7 +170,7 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
             const received = plan.lines.filter((line) => line.received > 0);
             return <li key={plan.order.shipment} className="space-y-1">
               <a className="btn-link break-words" href={plan.order.url}>{plan.order.title || t.receipt}</a>
-              <p className="help">{amounts(plan.lines)}</p>
+              {lineLinks(plan.lines)}
               {received.length > 0 && <p className="help">{t.received} · {amounts(received, "received")}</p>}
               {pending.length > 0 ? <>
                 <p className="help">{t.remaining} · {amounts(pending, "remaining")}</p>
@@ -188,7 +193,7 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
           {data.items.map((item) => <li key={item.shipment + ":" + item.receipt}>
             <a className="btn-link break-words" href={item.url}>{item.title || t.receipt}</a>{" · "}
             <time dateTime={item.received_at}>{clock(Date.parse(item.received_at) / 1000, lang)}</time>
-            <p className="help">{amounts(item.lines)}</p>
+            {lineLinks(item.lines)}
             {item.inventory.map((ref) => {
               const address = familyRefAddress(ref);
               return <p className="help" key={address}>{t.inventory} · <FamilyLinks className="break-all" lang={lang}>{address}</FamilyLinks></p>;
