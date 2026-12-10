@@ -3,6 +3,7 @@ import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy, CopyButton, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
 import ReceiptHandoff from "./ReceiptHandoff.jsx";
+import { ReceiptPackage } from "./ReceiptPackage.jsx";
 import ReceiptInventoryBatch from "./ReceiptInventoryBatch.jsx";
 import ReceiptCorrection from "./ReceiptCorrection.jsx";
 import InventoryItemForm from "./InventoryItemForm.jsx";
@@ -165,6 +166,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
             </a>{" "}
             <CopyButton text={new URL(receipt.url, window.location.origin).href} label={t.link} />{" · "}
             {receipt.lines.map((line) => (line.title || line.line_id) + " · " + number.format(line.quantity) + " " + line.unit).join(", ")}
+            <ReceiptPackage shipment={shipment} receipt={receipt} lang={lang} reload={reload} />
             <ReceiptHandoff shipment={shipment} receipt={receipt} currency={order.currency} lang={lang}
               onSaved={reload} />
             <ReceiptCorrection shipment={shipment} receipt={receipt} lang={lang} reload={reload} />

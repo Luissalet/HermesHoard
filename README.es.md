@@ -33,7 +33,7 @@ Usa **Ctrl+K** desde cualquiera de los módulos para ir a Buscar. Las flechas re
 
 **Fichas recientes** conserva las seis últimas fichas que has abierto desde Buscar en ese navegador. Puedes abrirlas otra vez o borrar la lista desde ahí.
 
-Cuando llega un pedido de la familia, **Líneas del pedido** muestra la cantidad pedida, recibida y pendiente. Registra cada entrega en la misma ficha de envío.
+Cuando llega un pedido de la familia, **Líneas del pedido** muestra la cantidad pedida, recibida y pendiente. Registra cada entrega en la misma ficha de envío. Usa **Vincular paquete** para asociar una recepción parcial con su ficha de transportista. El paquete muestra las recepciones que trajo.
 
 Desde una entrega registrada puedes enviar las cantidades a la despensa o al inventario y conciliar lo pagado con un movimiento del libro de cuentas. La recepción conserva el enlace que devuelve el destino. Usa **Enviar recepciones a inventario** para enviar varias entregas parciales del pedido a la misma ubicación con una sola acción.
 

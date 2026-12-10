@@ -281,6 +281,16 @@ MIGRATIONS: list[str] = [
       arguments TEXT NOT NULL
     );
     """,
+    # 7: one parcel can carry receipts from several orders.
+    """
+    CREATE TABLE shipment_receipt_packages (
+      shipment_id TEXT NOT NULL REFERENCES shipments(id) ON DELETE CASCADE,
+      receipt_id TEXT NOT NULL,
+      package_id TEXT NOT NULL REFERENCES shipments(id) ON DELETE CASCADE,
+      PRIMARY KEY (shipment_id, receipt_id)
+    );
+    CREATE INDEX shipment_receipt_packages_by_package ON shipment_receipt_packages(package_id);
+    """,
 ]
 
 

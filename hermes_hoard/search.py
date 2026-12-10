@@ -31,7 +31,7 @@ QUERIES = {
     },
 }
 LIMIT = 24
-PREVIEW = ("context", "date", "status", "price", "currency")
+PREVIEW = ("context", "date", "status", "price", "currency", "tracking_number")
 
 
 def address(query):
