@@ -6,6 +6,7 @@ import { dayLabel, isoDate, locale, money, shortClock, windowLabel } from "../fo
 import { Busy, Chip, ExtLink, Field, Icon, Modal, useBusy } from "./ui.jsx";
 import { useContextProvider, useRebasedDraft } from "./hooks.js";
 import { afterAddSave } from "../copilot-context.js";
+import DeparturePlan from "./DeparturePlan.jsx";
 
 export const KINDS = ["flight", "train", "bus", "ferry", "car", "lodging", "event"];
 export const CATEGORIES = ["transport", "lodging", "food", "activities", "shopping", "other"];
@@ -151,6 +152,7 @@ export function SegmentCard({ s, trip, arrived, selectable, selected, onSelect, 
         </span>
       </div>
       <SegmentSummary s={s} />
+      {(!cancelled || s.extra?.departure_plan) && <DeparturePlan key={s.id} segment={s} onChanged={onChanged} />}
       <div className="flex flex-wrap items-center gap-1.5">
         {s.booking_ref && <Chip className="mono">{s.booking_ref}</Chip>}
         {extra.map((x) => <Chip key={x}>{x}</Chip>)}
