@@ -159,9 +159,10 @@ def quantities(order):
     lines = []
     for line in order["lines"]:
         received = totals.get(line["line_id"], Decimal(0))
-        pending = max(Decimal(0), Decimal(str(line["quantity"])) - received)
+        difference = Decimal(str(line["quantity"])) - received
         link = order.get("inventory_items", {}).get(line["line_id"])
-        lines.append({**line, "received": float(received), "pending": float(pending),
+        lines.append({**line, "received": float(received), "pending": float(max(Decimal(0), difference)),
+                      "extra_received": float(max(Decimal(0), -difference)),
                       **({"inventory_item": link} if link else {})})
     return lines
 
@@ -248,20 +249,15 @@ def view(row, packages):
     return {**order, "lines": quantities(order), "receipts": receipts}
 
 
-def pending_orders(store):
+def active_order_quantities(store):
     rows = store.db.query(
         """SELECT id, label, order_ref, extra FROM shipments
         WHERE json_extract(extra, '$.purchase_order.key') IS NOT NULL
           AND archived = 0 AND history_only = 0 AND status != ?
         ORDER BY updated_ts DESC, id""", (RETURNED,),
     )
-    pending = []
-    for row in rows:
-        order = json.loads(row["extra"])["purchase_order"]
-        lines = [line for line in quantities(order) if line["pending"] > 0]
-        if lines:
-            pending.append((row["id"], row["label"] or row["order_ref"], lines))
-    return pending
+    return [(row["id"], row["label"] or row["order_ref"], quantities(json.loads(row["extra"])["purchase_order"]))
+            for row in rows]
 
 
 def record_receipt(store, row, request_id, ordered_lines, package=None):

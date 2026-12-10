@@ -45,7 +45,7 @@ Find an inventory location, ledger movement or Atlas project by name in the ship
 
 Open **Line activity** below an order line to see the quantities expected in each package and every delivery recorded for that item. You can open a package or its recorded delivery directly. **Copy line link** shares a family address that opens the line activity. The original item opens with the locator received from the source app. On a package, each expected or received item links back to its line activity. Use **Change ordered quantity** in that activity to adjust the order, including setting the quantity to zero. Recorded deliveries and package plans are kept, and the change appears in the activity. When a revised order comes in from another family app, the changed quantity is recorded with its source link.
 
-**Today** links directly to outstanding order lines. A delivery stays there until its received quantities are recorded, even if the carrier has marked the parcel delivered. A delivered package with quantities to record opens its expected deliveries directly from Today, with the rest of the order shown separately.
+**Today** links directly to outstanding order lines and to lines that received more than was ordered. The line shows the surplus quantity. A delivery stays there until its received quantities are recorded, even if the carrier has marked the parcel delivered. A delivered package with quantities to record opens its expected deliveries directly from Today, with the rest of the order shown separately.
 
 Use **Add line** in an existing shipment to record the items you ordered. Link its Atlas project to send deliveries to family apps.
 

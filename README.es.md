@@ -45,7 +45,7 @@ En los formularios del envío puedes buscar por nombre una ubicación, un movimi
 
 Abre **Recorrido de la línea** bajo un artículo del pedido para ver las cantidades previstas por paquete y todas sus entregas registradas. Puedes abrir el paquete o su recepción desde el recorrido. **Copiar enlace de la línea** copia una dirección de familia que abre ese recorrido. El artículo de origen conserva el localizador enviado por su aplicación. En la ficha del paquete, cada artículo previsto o recibido abre el recorrido de su línea. Usa **Cambiar cantidad pedida** en el recorrido para ajustar el pedido, incluso a cero. Las entregas registradas y las previsiones de los paquetes se conservan, y el cambio figura en el recorrido. Cuando otra aplicación de la familia envía un pedido revisado, el cambio de cantidad se guarda con un enlace al pedido de origen.
 
-**Hoy** abre directamente las líneas de pedido pendientes de recibir. El aviso se mantiene mientras queden cantidades por registrar, aunque el transportista ya haya marcado el paquete como entregado. Si el paquete tiene cantidades previstas por registrar, Hoy abre directamente esa sección y muestra el resto del pedido por separado.
+**Hoy** abre directamente las líneas pendientes de recibir y las que han recibido más de lo pedido. Cada línea muestra su cantidad de más. El aviso se mantiene mientras queden cantidades por registrar, aunque el transportista ya haya marcado el paquete como entregado. Si el paquete tiene cantidades previstas por registrar, Hoy abre directamente esa sección y muestra el resto del pedido por separado.
 
 Usa **Añadir línea** desde un envío para anotar los artículos que has pedido. Asocia su proyecto de Atlas para enviar las recepciones a otras aplicaciones de la familia.
 

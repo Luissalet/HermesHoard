@@ -18,6 +18,7 @@ const labels = {
     purchase_receipt: (record, number) => record.pending === 1
       ? number.format(record.quantity) + " " + record.unit + " por recibir"
       : record.pending + " líneas por recibir",
+    purchase_surplus: (record, number) => "Recibido de más · " + number.format(record.quantity) + " " + record.unit + " · " + record.line_title,
     package_receipt: (record, number) => "Entregado · " + (record.pending === 1
       ? number.format(record.quantity) + " " + record.unit : record.pending + " líneas") + " por registrar",
   },
@@ -37,6 +38,7 @@ const labels = {
     purchase_receipt: (record, number) => record.pending === 1
       ? number.format(record.quantity) + " " + record.unit + " left to receive"
       : record.pending + " lines left to receive",
+    purchase_surplus: (record, number) => "Received in excess · " + number.format(record.quantity) + " " + record.unit + " · " + record.line_title,
     package_receipt: (record, number) => "Delivered · " + (record.pending === 1
       ? number.format(record.quantity) + " " + record.unit : record.pending + " lines") + " to record",
   },
@@ -52,7 +54,7 @@ const receiptHistoryLabel = lang === "en" ? "Receipt history" : "Historial de re
 const quantityFormat = new Intl.NumberFormat(lang === "en" ? "en-GB" : "es-ES", { maximumFractionDigits: 12 });
 
 function context(record) {
-  if (record.reason === "purchase_receipt" || record.reason === "package_receipt") {
+  if (["purchase_receipt", "package_receipt", "purchase_surplus"].includes(record.reason)) {
     return text[record.reason](record, quantityFormat);
   }
   if (record.reason === "departure_plan") {

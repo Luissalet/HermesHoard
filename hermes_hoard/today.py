@@ -12,12 +12,13 @@ from phileas_hoard.model import DELIVERED, OUT_FOR_DELIVERY
 from phileas_hoard.travel.notices import label as segment_label
 
 from .package_plans import for_package
-from .purchase_lines import pending_orders
+from .purchase_lines import active_order_quantities
+from .purchases import purchase_line_url
 from .family_delivery import tool
 
 TOOL = {
     "name": "hermes_today",
-    "description": "See parcels, outstanding order quantities, travel preparations, departure reminders and product alerts.",
+    "description": "See parcels, outstanding or surplus order quantities, travel preparations, departure reminders and product alerts.",
     "inputSchema": {"type": "object", "properties": {}},
     "annotations": {"readOnlyHint": True},
 }
@@ -47,15 +48,16 @@ def item(kind, ident, title, **metadata):
             "url": ROUTES[kind] + encoded + "?from=family", **metadata}
 
 
-def receipt_rows(svc, covered=None):
+def receipt_rows(orders, covered=None):
     pending = []
-    for ident, title, lines in pending_orders(svc.store):
+    for ident, title, lines in orders:
+        lines = [line for line in lines if line["pending"] > 0]
         if covered and ident in covered:
             quantities = covered[ident]
             remaining = [(line, Decimal(str(line["pending"])) - quantities.get(line["line_id"], 0)) for line in lines]
             lines = [{**line, "pending": float(amount)} for line, amount in remaining if amount > 0]
-            if not lines:
-                continue
+        if not lines:
+            continue
         row = item("shipment", ident, title, reason="purchase_receipt", pending=len(lines), shipment=ident)
         row["url"] += "&panel=purchase-lines"
         row["lines"] = [
@@ -67,6 +69,19 @@ def receipt_rows(svc, covered=None):
             row.update({"quantity": lines[0]["pending"], "unit": lines[0]["unit"]})
         pending.append((ident, row))
     return pending
+
+
+def surplus_rows(orders):
+    result = []
+    for ident, title, lines in orders:
+        for line in lines:
+            if line["extra_received"] > 0:
+                row = item("shipment", ident, title, reason="purchase_surplus", shipment=ident, unit=line["unit"],
+                           line_title=line.get("title") or line["line_id"], quantity=line["extra_received"],
+                           locator="line:" + line["line_id"])
+                row["url"] = purchase_line_url(ident, line["line_id"])
+                result.append(row)
+    return result
 
 
 def delivered_receipts(svc):
@@ -102,7 +117,8 @@ def shipments(svc):
     today = date.fromtimestamp(svc.clock())
     arrivals, actions = [], []
     delivered, covered = delivered_receipts(svc)
-    pending = dict(receipt_rows(svc, covered))
+    orders = active_order_quantities(svc.store)
+    pending = dict(receipt_rows(orders, covered))
     for row in svc.store.shipments(active=True, limit=300):
         action = action_required(row, today)
         label = row["label"] or row["item"] or row["merchant"]
@@ -115,7 +131,7 @@ def shipments(svc):
     actions.sort(key=action_sort_key)
     for row in actions:
         row["reason"] = row.pop("action")["kind"]
-    return actions + delivered + list(pending.values()) + arrivals
+    return actions + delivered + surplus_rows(orders) + list(pending.values()) + arrivals
 
 
 def departure_reminders(svc):
@@ -213,7 +229,7 @@ async def section(modules, key):
 
 
 def pending_receipts(svc):
-    return [row for _, row in receipt_rows(svc)]
+    return [row for _, row in receipt_rows(active_order_quantities(svc.store))]
 
 
 async def receipt_page(modules, args):
