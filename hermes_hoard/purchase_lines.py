@@ -56,6 +56,11 @@ class PackagePlanEdit(ShipmentQuery):
     lines: list[Increment]
 
 
+class PackageReceipt(ShipmentQuery):
+    package: str
+    request_id: str
+
+
 class ReceiptPackageEdit(ShipmentQuery):
     receipt: str
     package: str = ""
@@ -236,27 +241,51 @@ def pending_orders(store):
     return pending
 
 
+def record_receipt(store, row, request_id, ordered_lines, package=None):
+    extra = row.get("extra") or {}
+    order = extra.get("purchase_order")
+    known = {line["line_id"]: line for line in order["lines"]} if order else {}
+    if any(line.line_id not in known for line in ordered_lines):
+        return family.failed(request_id, "missing_purchase_line")
+    lines = [{**known[line.line_id], "quantity": line.quantity} for line in ordered_lines]
+    for line in lines:
+        line.pop("expected_minor", None)
+    receipt = {"id": request_id, "received_at": datetime.now(timezone.utc).isoformat(), "lines": lines}
+    order["receipts"].append(receipt)
+    row = store.update_shipment(row["id"], extra=extra)
+    result = {**receipt, "url": receipt_url(row["id"], request_id)}
+    if package is not None:
+        store.db.execute("INSERT INTO shipment_receipt_packages(shipment_id, receipt_id, package_id) VALUES (?, ?, ?)",
+                         (row["id"], request_id, package["id"]))
+        result["package"] = package_record(package)
+    return family.done(request_id, family.reference(row, "receipt:" + request_id), receipt=result)
+
+
 def receive(modules, args):
     svc, _ = lookup(modules, args.shipment)
     store = svc.store
 
     def write():
-        row = store.shipment(args.shipment)
-        extra = row.get("extra") or {}
-        order = extra.get("purchase_order")
-        known = {line["line_id"]: line for line in order["lines"]} if order else {}
-        if any(line.line_id not in known for line in args.lines):
-            return family.failed(args.request_id, "missing_purchase_line")
-        lines = [{**known[line.line_id], "quantity": line.quantity} for line in args.lines]
-        for line in lines:
-            line.pop("expected_minor", None)
-        receipt = {"id": args.request_id, "received_at": datetime.now(timezone.utc).isoformat(), "lines": lines}
-        order["receipts"].append(receipt)
-        row = store.update_shipment(row["id"], extra=extra)
-        return family.done(args.request_id, family.reference(row, "receipt:" + args.request_id),
-                           receipt={**receipt, "url": receipt_url(row["id"], args.request_id)})
+        return record_receipt(store, store.shipment(args.shipment), args.request_id, args.lines)
 
     return family.once(store.db, "shipment_receive_lines", args, write)
+
+
+def receive_package_plan(modules, args):
+    svc = services(modules, "shipments")
+    store = svc.store
+
+    def write():
+        _, order = lookup(modules, args.shipment)
+        _, package = lookup(modules, args.package)
+        plans = package_plans.for_order(store, order, package["id"])
+        pending = [Increment(line_id=line["line_id"], quantity=line["remaining"])
+                   for plan in plans for line in plan["lines"] if line["remaining"] > 0]
+        if not pending:
+            return family.failed(args.request_id, "no_pending_package_lines")
+        return record_receipt(store, order, args.request_id, pending, package)
+
+    return family.once(store.db, "shipment_receive_package_plan", args, write)
 
 
 def correct(modules, args):
@@ -374,6 +403,7 @@ OPERATIONS = {
     "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
     "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
     "shipment_correct_receipt": (ReceiptCorrection, correct, "Correct recorded quantities on an existing receipt in Hermes."),
+    "shipment_receive_package_plan": (PackageReceipt, receive_package_plan, "Record the still expected quantities of a package as a linked receipt."),
     "shipment_package_plan_set": (PackagePlanEdit, set_package_plan, "Set the expected order quantities for a tracked package."),
     "shipment_receipt_package_set": (ReceiptPackageEdit, set_receipt_package, "Link or unlink a recorded receipt from its carrier shipment."),
     "shipment_package_receipts": (ShipmentQuery, package_receipts, "List the receipts delivered by a carrier shipment."),
@@ -415,6 +445,10 @@ def install(app, modules):
     @app.post("/api/shipment-package-plans")
     async def plan_package(args: PackagePlanEdit):
         return set_package_plan(modules, args)
+
+    @app.post("/api/shipment-package-plans/receive")
+    async def receive_plan(args: PackageReceipt):
+        return receive_package_plan(modules, args)
 
     @app.get("/api/shipment-receipt-packages")
     async def receipts_for_package(shipment: str):
