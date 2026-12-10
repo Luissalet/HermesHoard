@@ -135,6 +135,8 @@ python -m venv .venv
 
 Abre `http://127.0.0.1:5221`. `Start.cmd` crea el entorno si no existe. Hermes arranca sin abrir una ventana. El Hoard Hub descubre `faustus-plugin.json` y lanza Hermes de forma explícita. La lectura con navegador usa Playwright con un navegador compatible instalado o con su Chromium (`.venv\Scripts\python.exe -m playwright install chromium`).
 
+El bloque `x-knowledge` del manifiesto dice a la memoria central de la familia qué sabe esta app: los tipos que escribe (`watcher`, `target`); los eventos que emite (`phileas.shipment.delivered`, `phileas.shipment.new`, `phileas.status`, `phileas.trip.changed`, `phileas.trip.new`); y las tablas que su catálogo puede leer (`segments`, `shipments`, `trips` sin sus columnas ocultas). Ver docs/KNOWLEDGE.md del Hub.
+
 | Variable | Para qué sirve |
 | --- | --- |
 | `HERMES_DATA_DIR`, `HERMES_PORT` / `--port` | Carpeta de datos central (`data/` por defecto) y puerto de escucha (`5221` por defecto). |
