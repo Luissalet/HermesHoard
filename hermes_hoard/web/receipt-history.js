@@ -3,8 +3,10 @@ import { node, request, rootLanguage } from "./module-actions.js";
 const lang = rootLanguage();
 const copy = {
   es: { title: "Historial de recepciones", back: "Volver a Hoy", label: "Buscar por pedido, envío o artículo",
-    search: "Buscar", clear: "Ver todas", loading: "Cargando recepciones…", off: "El módulo de Envíos está desactivado.",
-    empty: "Todavía no hay recepciones registradas.", unmatched: "No hay recepciones que coincidan con la búsqueda.",
+    filters: "Filtrar recepciones", all: "Todas", open: "Por resolver", confirmed: "Con confirmación",
+    search: "Buscar", clear: "Borrar búsqueda", loading: "Cargando recepciones…", off: "El módulo de Envíos está desactivado.",
+    empty: "Todavía no hay recepciones registradas.", noOpen: "No hay envíos a la familia por resolver.",
+    noConfirmed: "Aún no hay envíos a la familia confirmados.", unmatched: "No hay recepciones que coincidan con la búsqueda.",
     error: "No se ha podido cargar el historial.", retry: "Reintentar", adjusted: "Cantidades ajustadas",
     pending: "En curso", failed: "Con error",
     unconfirmed: "Sin confirmar", check: "Consultar de nuevo", transferError: "No se ha podido consultar el envío.",
@@ -12,8 +14,10 @@ const copy = {
     openDestination: { homehoard: "Abrir en inventario", cookhoard: "Abrir en despensa", ledger: "Abrir conciliación" },
     shipment: "Envío", previous: "Anterior", next: "Siguiente", range: (first, last, total) => first + "–" + last + " de " + total },
   en: { title: "Receipt history", back: "Back to Today", label: "Search by order, shipment or item",
-    search: "Search", clear: "See all", loading: "Loading receipts…", off: "The Shipments module is off.",
-    empty: "No receipts have been recorded yet.", unmatched: "No receipts match your search.",
+    filters: "Filter receipts", all: "All", open: "Needs attention", confirmed: "With confirmation",
+    search: "Search", clear: "Clear search", loading: "Loading receipts…", off: "The Shipments module is off.",
+    empty: "No receipts have been recorded yet.", noOpen: "No family transfers need attention.",
+    noConfirmed: "No family transfers have been confirmed yet.", unmatched: "No receipts match your search.",
     error: "Could not load receipt history.", retry: "Retry", adjusted: "Quantities adjusted",
     pending: "In progress", failed: "Failed",
     unconfirmed: "Unconfirmed", check: "Check again", transferError: "Could not check the transfer.",
@@ -30,7 +34,9 @@ const title = document.getElementById("receipt-history-title");
 const form = document.getElementById("receipt-history-search");
 const input = form.elements.query;
 const clear = document.getElementById("receipt-history-clear");
+const filters = document.getElementById("receipt-history-filters");
 const content = document.getElementById("receipt-history-items");
+const views = ["all", "open", "confirmed"];
 const pageSize = 12;
 
 title.textContent = t.title;
@@ -38,10 +44,12 @@ document.getElementById("receipt-history-back").textContent = t.back;
 document.getElementById("receipt-history-label").textContent = t.label;
 form.querySelector("button").textContent = t.search;
 clear.textContent = t.clear;
+filters.setAttribute("aria-label", t.filters);
 
-function address(query = "", page = 1) {
+function address(query = "", view = "all", page = 1) {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
+  if (view !== "all") params.set("view", view);
   if (page > 1) params.set("page", page);
   return "#receipt-history" + (params.size ? "?" + params : "");
 }
@@ -122,14 +130,21 @@ async function load(focus = false) {
   }
   const params = new URLSearchParams(search);
   const query = params.get("q") || "";
+  const view = views.includes(params.get("view")) ? params.get("view") : "all";
   const page = Math.max(1, parseInt(params.get("page"), 10) || 1);
   input.value = query;
   clear.hidden = !query;
+  clear.href = address("", view);
+  filters.replaceChildren(...views.map((value) => {
+    const link = node("a", t[value], { href: address(query, value), className: "today-more" });
+    if (value === view) link.setAttribute("aria-current", "page");
+    return link;
+  }));
   const status = node("p", t.loading);
   status.setAttribute("role", "status");
   content.replaceChildren(status);
   try {
-    const result = await request("/api/receipts/history?" + new URLSearchParams({ query, offset: (page - 1) * pageSize, limit: pageSize }));
+    const result = await request("/api/receipts/history?" + new URLSearchParams({ query, view, offset: (page - 1) * pageSize, limit: pageSize }));
     if (ticket !== version) return;
     if (result.state === "error") throw new Error();
     if (result.state === "off") {
@@ -137,8 +152,9 @@ async function load(focus = false) {
       return;
     }
     if (!result.items.length) {
-      if (page > 1 && result.count) location.replace(address(query, Math.ceil(result.count / pageSize)));
-      else status.textContent = query ? t.unmatched : t.empty;
+      if (page > 1 && result.count) location.replace(address(query, view, Math.ceil(result.count / pageSize)));
+      else if (query) status.textContent = t.unmatched;
+      else status.textContent = { open: t.noOpen, confirmed: t.noConfirmed }[view] || t.empty;
       return;
     }
     const list = node("ul", "", { className: "today-list receipt-history-list" });
@@ -147,10 +163,10 @@ async function load(focus = false) {
     if (list.querySelector("a[href^=\"hoard://\"]")) showFamilyLinks(list);
     if (result.count <= result.limit) return;
     const pager = node("div", "", { className: "receipt-pager" });
-    if (page > 1) pager.append(node("a", t.previous, { href: address(query, page - 1), className: "today-more" }));
+    if (page > 1) pager.append(node("a", t.previous, { href: address(query, view, page - 1), className: "today-more" }));
     pager.append(node("span", t.range(result.offset + 1, result.offset + result.items.length, result.count)));
     if (result.offset + result.items.length < result.count) {
-      pager.append(node("a", t.next, { href: address(query, page + 1), className: "today-more" }));
+      pager.append(node("a", t.next, { href: address(query, view, page + 1), className: "today-more" }));
     }
     content.append(pager);
   } catch {
@@ -164,7 +180,8 @@ async function load(focus = false) {
 
 form.onsubmit = (event) => {
   event.preventDefault();
-  const url = address(input.value.trim());
+  const view = new URLSearchParams(location.hash.split("?")[1]).get("view") || "all";
+  const url = address(input.value.trim(), view);
   if (location.hash === url) void load();
   else location.hash = url;
 };
