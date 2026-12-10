@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/static/family.css">
   <script type="module" src="/static/app.js"></script>
   <script type="module" src="/static/today.js"></script>
+  <script type="module" src="/static/receipt-history.js"></script>
   <script type="module" src="/static/preparation-board.js"></script>
   <script type="module" src="/static/search.js"></script>
   <script type="module" src="/api/copilot/launcher.js"></script>
@@ -46,6 +47,19 @@
       <a class="today-more" href="#today" id="pending-receipts-back"></a>
       <h2 id="pending-receipts-title" tabindex="-1"></h2>
       <div id="pending-receipts-items"></div>
+    </section>
+    <section id="receipt-history" aria-labelledby="receipt-history-title" hidden>
+      <a class="today-more" href="#today" id="receipt-history-back"></a>
+      <h2 id="receipt-history-title" tabindex="-1"></h2>
+      <form class="receipt-history-search" id="receipt-history-search">
+        <label for="receipt-history-query" id="receipt-history-label"></label>
+        <div>
+          <input type="search" id="receipt-history-query" name="query">
+          <button type="submit" class="secondary"></button>
+        </div>
+        <a class="today-more" href="#receipt-history" id="receipt-history-clear" hidden></a>
+      </form>
+      <div id="receipt-history-items"></div>
     </section>
     <section id="trip-preparations-board" aria-labelledby="preparation-board-title" hidden>
       <a class="today-more" href="#today" id="preparation-board-back"></a>

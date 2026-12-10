@@ -48,11 +48,18 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 .today-column { min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
 .today-column h3 { margin: 0 0 6px; font-size: 16px; }
 .today-list { list-style: none; margin: 0 0 8px; padding: 0; }
-#pending-receipts, #trip-preparations-board { margin: 16px 0 28px; scroll-margin-top: 16px; }
+#pending-receipts, #trip-preparations-board, #receipt-history { margin: 16px 0 28px; scroll-margin-top: 16px; }
 .preparation-board-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .preparation-board-list a { flex: 1 1 12rem; min-width: 0; }
 .preparation-board-list button { min-height: 44px; }
 #preparation-board-filters a[aria-current] { font-weight: 700; }
+.receipt-history-search { max-width: 46rem; margin-bottom: 12px; }
+.receipt-history-search label { display: block; margin-bottom: 4px; }
+.receipt-history-search div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.receipt-history-search button { min-height: 44px; }
+.receipt-history-list { max-width: 46rem; }
+.receipt-history-list li + li { border-top: 1px solid var(--line); }
+.receipt-history-list time { color: var(--muted); font-size: 13px; }
 .receipt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .receipt-pager a { display: inline-flex; min-height: 44px; align-items: center; }
 .today-list a { display: grid; min-height: 44px; padding: 6px 0; overflow-wrap: anywhere; text-decoration: none; }
@@ -64,7 +71,7 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 #search { margin: 0 0 28px; scroll-margin-top: 16px; }
 #search h2 { margin: 0 0 10px; font-size: 22px; }
 .hermes-search-form { display: flex; flex-wrap: wrap; gap: 8px; max-width: 46rem; }
-.hermes-search-form input {
+.hermes-search-form input, .receipt-history-search input {
   min-width: 0; flex: 1 1 13rem; min-height: 44px; padding: 8px 12px; font: inherit;
   background: var(--hoard-sunken); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
 }

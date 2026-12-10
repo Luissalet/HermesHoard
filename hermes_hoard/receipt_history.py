@@ -1,0 +1,55 @@
+"""Find recorded deliveries across all shipments, including completed orders."""
+
+import json
+
+from pydantic import BaseModel
+
+from .family_delivery import tool
+from .purchase_lines import receipt_url
+from .today import read_section
+
+
+class HistoryQuery(BaseModel):
+    query: str = ""
+    offset: int = 0
+    limit: int = 20
+
+
+TOOL = tool("hermes_receipt_history", "Find recorded deliveries by shipment, order or line.",
+            HistoryQuery, read_only=True)
+
+
+def rows(svc, query):
+    records = svc.store.db.query(
+        """SELECT s.id, s.label, s.order_ref, delivery.value AS receipt
+           FROM shipments AS s, json_each(s.extra, '$.purchase_order.receipts') AS delivery
+           ORDER BY json_extract(delivery.value, '$.received_at') DESC, s.id, delivery.key DESC"""
+    )
+    terms = query.casefold().split()
+    result = []
+    for record in records:
+        receipt = json.loads(record["receipt"])
+        lines = [{"line_id": line["line_id"], "title": line.get("title") or line["line_id"],
+                  "quantity": line["quantity"], "unit": line["unit"]} for line in receipt["lines"]]
+        label = record["label"] or record["order_ref"]
+        searchable = " ".join([label or "", record["order_ref"] or "", *(line["title"] for line in lines)])
+        text = searchable.casefold()
+        if any(term not in text for term in terms):
+            continue
+        result.append({"shipment": record["id"], "title": label, "order_ref": record["order_ref"],
+                       "receipt": receipt["id"], "received_at": receipt["received_at"], "lines": lines,
+                       "adjusted": bool(receipt.get("corrections")), "url": receipt_url(record["id"], receipt["id"])})
+    return result
+
+
+async def history(modules, args):
+    offset = max(args.offset, 0)
+    limit = min(100, max(args.limit, 1))
+    result = await read_section(modules, "shipments", lambda svc: rows(svc, args.query), offset, limit)
+    return {"offset": offset, "limit": limit, **result}
+
+
+def install(app, modules):
+    @app.get("/api/receipts/history")
+    async def get(query: str = "", offset: int = 0, limit: int = 20):
+        return await history(modules, HistoryQuery(query=query, offset=offset, limit=limit))

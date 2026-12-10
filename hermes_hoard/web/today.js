@@ -40,6 +40,7 @@ const destinations = { shipments: "/shipments/", travel: "/shipments/#/viajes", 
 const outlet = document.querySelector("#today-sections");
 document.querySelector("#today-title").textContent = text.title;
 const formatter = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "es-ES", { day: "numeric", month: "short" });
+const receiptHistoryLabel = lang === "en" ? "Receipt history" : "Historial de recepciones";
 const quantityFormat = new Intl.NumberFormat(lang === "en" ? "en-GB" : "es-ES", { maximumFractionDigits: 12 });
 
 function context(record) {
@@ -60,6 +61,8 @@ function section(key) {
   const body = node("div");
   const extra = key === "shipments" ? node("a", text.allReceipts, { href: "#pending-receipts", className: "today-more" })
     : key === "travel" ? node("a", text.allPreparations, { href: "#trip-preparations-board", className: "today-more" }) : null;
+  const historyLink = key === "shipments"
+    ? node("a", receiptHistoryLabel, { href: "#receipt-history", className: "today-more" }) : null;
   const status = (message) => {
     const p = node("p", message);
     p.setAttribute("role", "status");
@@ -79,6 +82,7 @@ function section(key) {
       if (!result.items.length) {
         status(text.empty);
         if (extra) body.append(extra);
+        if (historyLink) body.append(node("br"), historyLink);
         return;
       }
       const list = node("ul", "", { className: "today-list" });
@@ -91,6 +95,7 @@ function section(key) {
       }
       body.replaceChildren(list, node("a", text.more, { href: destinations[key], className: "today-more" }));
       if (extra) body.append(node("br"), extra);
+      if (historyLink) body.append(node("br"), historyLink);
     } catch {
       if (ticket !== current) return;
       status(text.error);

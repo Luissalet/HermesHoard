@@ -51,7 +51,7 @@ Al conciliar una recepción, puedes buscar o pegar la referencia de un justifica
 
 Copia el enlace de una recepción para abrir esa entrega concreta dentro del envío.
 
-Abre **Ver todas las recepciones pendientes** desde Hoy para consultar las líneas y cantidades que aún faltan, incluidas las de pedidos que quedan fuera del resumen.
+Abre **Ver todas las recepciones pendientes** desde Hoy para consultar las líneas y cantidades que aún faltan, incluidas las de pedidos que quedan fuera del resumen. **Historial de recepciones** permite buscar por envío, pedido o artículo y abrir cada entrega parcial, incluidas las de pedidos completados.
 
 Los envíos confirmados muestran las cantidades que ha aplicado el inventario y los importes conciliado y pendiente que devuelve Ledger, cuando el destino facilita esos datos.
 
