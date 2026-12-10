@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from phileas_hoard import numbers
 
 from .family_delivery import reference
-from .purchases import package_record, shipment_address
+from .purchases import package_record, purchase_line_url, shipment_address
 
 
 def replace(conn, shipment, package, lines):
@@ -102,5 +102,8 @@ def for_package(store, package):
         shipment = store.shipment(row["shipment_id"])
         order = {"shipment": shipment["id"], "title": shipment["label"] or shipment["order_ref"],
                  "url": shipment_address(shipment["id"])["url"] + "&panel=purchase-lines"}
-        plans.extend({**plan, "order": order} for plan in for_order(store, shipment, package))
+        for plan in for_order(store, shipment, package):
+            for line in plan["lines"]:
+                line["url"] = purchase_line_url(shipment["id"], line["line_id"])
+            plans.append({**plan, "order": order})
     return plans

@@ -217,9 +217,10 @@ def package_receipts(modules, args):
                      if handoff["operation"] == "receive_delivery_lines" and handoff.get("result")]
         ledger = {key: handoff for key, handoff in handoffs.items()
                   if handoff["operation"] == "reconcile_purchase" and handoff.get("result")}
+        lines = [{**line, "url": purchase_line_url(row["id"], line["line_id"])} for line in receipt_quantities(receipt)]
         items.append({"title": row["label"] or row["order_ref"], "shipment": row["id"], "receipt": receipt["id"],
                       "received_at": receipt["received_at"], "url": receipt_url(row["id"], receipt["id"]),
-                      "lines": receipt_quantities(receipt), "inventory": inventory,
+                      "lines": lines, "inventory": inventory,
                       "currency": row["currency"], "ledger": ledger})
     return {"items": items, "plans": package_plans.for_package(svc.store, args.shipment)}
 

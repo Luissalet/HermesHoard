@@ -26,7 +26,7 @@ export default function PurchaseLineActivity({ line, lang, number, focused }) {
         <p className="font-medium">{t.plans}</p>
         <ul className="m-0 list-none space-y-1 p-0">
           {packages.map((entry) => <li key={entry.package.shipment}>
-            <a className="btn-link break-words" href={entry.package.url}>{entry.package.title || t.package}</a>
+            <a className="btn-link break-words" href={entry.package.url + "&panel=package-plans"}>{entry.package.title || t.package}</a>
             <p className="help">
               {t.expected} {amount(entry.quantity)} · {t.arrived} {amount(entry.received)} · {t.pending} {amount(entry.remaining)}
             </p>

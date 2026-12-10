@@ -43,7 +43,7 @@ If a family transfer is still running or its reply was lost, reopen the shipment
 
 Find an inventory location, ledger movement or Atlas project by name in the shipment form, or paste its family address.
 
-Open **Line activity** below an order line to see the quantities expected in each package and every delivery recorded for that item. You can open a package or its recorded delivery directly. **Copy line link** shares a family address that opens the line activity. The original item opens with the locator received from the source app.
+Open **Line activity** below an order line to see the quantities expected in each package and every delivery recorded for that item. You can open a package or its recorded delivery directly. **Copy line link** shares a family address that opens the line activity. The original item opens with the locator received from the source app. On a package, each expected or received item links back to its line activity.
 
 **Today** links directly to outstanding order lines. A delivery stays there until its received quantities are recorded, even if the carrier has marked the parcel delivered. A delivered package with quantities to record opens its expected deliveries directly from Today, with the rest of the order shown separately.
 
