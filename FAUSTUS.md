@@ -25,7 +25,7 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_receipt_package_set` vincula una recepción a su paquete de seguimiento. Una cadena vacía en `package` quita el vínculo. `shipment_package_receipts` lista las recepciones del paquete con su enlace exacto.
 
-`shipment_send_delivery_lines` envía las cantidades de una recepción a una ubicación de despensa o inventario. `shipment_reconcile_receipt` concilia los importes de esa recepción en unidades monetarias menores con un movimiento. Ambas herramientas conservan la referencia confirmada por el destino.
+`shipment_send_delivery_lines` envía las cantidades de una recepción a una ubicación de despensa o inventario. `shipment_reconcile_receipt` concilia los importes de esa recepción en unidades monetarias menores con un movimiento. Ambas herramientas conservan la referencia confirmada por el destino. `shipment_package_receipts` muestra las conciliaciones confirmadas con la URI y el localizador del movimiento.
 
 `shipment_send_receipts_inventory` envía las recepciones de un pedido a la ubicación indicada. Si indicas `package`, solo se envían las recepciones vinculadas a ese paquete. Devuelve cada resultado y el total de envíos confirmados, en curso, con error o ya dirigidos a otra ubicación.
 
