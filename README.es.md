@@ -51,7 +51,7 @@ Al conciliar una recepción, puedes buscar o pegar la referencia de un justifica
 
 Copia el enlace de una recepción para abrir esa entrega concreta dentro del envío.
 
-Abre **Ver todas las recepciones pendientes** desde Hoy para consultar las líneas y cantidades que aún faltan, incluidas las de pedidos que quedan fuera del resumen. **Historial de recepciones** permite buscar por envío, pedido o artículo y abrir cada entrega parcial, incluidas las de pedidos completados. Filtra las recepciones con envíos por resolver o con alguna confirmación. Desde el historial puedes abrir el pedido de origen en su app, abrir las fichas confirmadas de inventario o conciliación y volver a consultar un envío pendiente. **Volver al historial de recepciones** recupera la búsqueda, el filtro y la recepción cuando vuelves desde el envío.
+Abre **Ver todas las recepciones pendientes** desde Hoy para consultar las líneas y cantidades que aún faltan, incluidas las de pedidos que quedan fuera del resumen. **Historial de recepciones** permite buscar por envío, pedido, artículo o número de seguimiento y abrir cada entrega parcial, incluidas las de pedidos completados. Filtra las recepciones con envíos por resolver o con alguna confirmación. Desde el historial puedes abrir el paquete vinculado, el pedido de origen en su app y las fichas confirmadas de inventario o conciliación. También puedes volver a consultar un envío pendiente. **Volver al historial de recepciones** recupera la búsqueda, el filtro y la recepción cuando vuelves desde el envío.
 
 Los envíos confirmados muestran las cantidades que ha aplicado el inventario y los importes conciliado y pendiente que devuelve Ledger, cuando el destino facilita esos datos.
 

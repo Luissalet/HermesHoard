@@ -166,6 +166,11 @@ def set_receipt_package(modules, args):
         return {"receipt": args.receipt, "package": package_record(package)}
 
 
+def receipt_quantities(receipt):
+    return [{"line_id": line["line_id"], "title": line.get("title") or line["line_id"],
+             "quantity": line["quantity"], "unit": line["unit"]} for line in receipt["lines"]]
+
+
 def package_receipts(modules, args):
     svc, _ = lookup(modules, args.shipment)
     rows = svc.store.db.query(
@@ -179,7 +184,8 @@ def package_receipts(modules, args):
     for row in rows:
         receipt = json.loads(row["receipt"])
         items.append({"title": row["label"] or row["order_ref"], "shipment": row["id"], "receipt": receipt["id"],
-                      "received_at": receipt["received_at"], "url": receipt_url(row["id"], receipt["id"])})
+                      "received_at": receipt["received_at"], "url": receipt_url(row["id"], receipt["id"]),
+                      "lines": receipt_quantities(receipt)})
     return {"items": items}
 
 

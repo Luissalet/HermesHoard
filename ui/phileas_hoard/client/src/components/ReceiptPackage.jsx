@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Busy, Section } from "./ui.jsx";
-import { clock } from "../format.js";
+import { clock, locale } from "../format.js";
 
 const endpoint = "/api/shipment-receipt-packages";
 const copy = {
@@ -78,7 +78,7 @@ export function ReceiptPackage({ shipment, receipt, lang, reload }) {
         {results.map((item) => <li key={item.uri}>
           <button type="button" className="btn btn-sm min-h-11 max-w-full break-words" disabled={busy} onClick={() =>
             void save(decodeURIComponent(item.uri.split("/").at(-1)))}>
-            {[item.title || t.shipment, item.preview?.tracking_number, item.preview?.context].filter(Boolean).join(" · ")}
+            {[...new Set([item.title || t.shipment, item.preview?.tracking_number, item.preview?.context])].filter(Boolean).join(" · ")}
           </button>
         </li>)}
       </ul>}
@@ -108,12 +108,14 @@ export function PackageReceipts({ shipment, lang }) {
   }, [shipment]);
 
   if (!items.length && !error) return null;
+  const quantity = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
   return <Section id="package-receipts" title={t.title}>
     {error ? <p className="help" role="status">{t.reverseError}</p> :
       <ul className="panel m-0 list-none space-y-2">
         {items.map((item) => <li key={item.shipment + ":" + item.receipt}>
           <a className="btn-link break-words" href={item.url}>{item.title || t.receipt}</a>{" · "}
           <time dateTime={item.received_at}>{clock(Date.parse(item.received_at) / 1000, lang)}</time>
+          <p className="help">{item.lines.map((line) => line.title + " · " + quantity.format(line.quantity) + " " + line.unit).join(", ")}</p>
         </li>)}
       </ul>}
   </Section>;
