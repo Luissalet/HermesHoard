@@ -4,7 +4,7 @@ import { Busy } from "./ui.jsx";
 
 const copy = {
   es: { title: "Enviar recepciones a inventario", send: "Enviar a esta ubicación",
-    counts: ({ done, pending, failed, skipped }) => done + " confirmadas · " + pending + " en curso · " + failed + " con error · " + skipped + " en otra ubicación",
+    counts: ({ done, pending, failed, skipped }) => done + (done === 1 ? " confirmada · " : " confirmadas · ") + pending + " en curso · " + failed + " con error · " + skipped + " en otra ubicación",
     project: "Asocia un proyecto al pedido para enviar sus recepciones.", revision: "Indica la revisión de la ubicación.",
     error: "No se han podido enviar las recepciones. Reinténtalo." },
   en: { title: "Send receipts to inventory", send: "Send to this location",

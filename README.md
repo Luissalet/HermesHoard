@@ -51,7 +51,7 @@ When reconciling a delivery, find or paste a supporting document. The receipt li
 
 Copy a delivery's link from its receipt to open that exact delivery in the shipment.
 
-Open **See all pending receipts** from Today to see which lines and quantities are still outstanding, including orders outside the summary. **Receipt history** searches recorded deliveries by shipment, order or item and opens each partial receipt, including completed orders. Filter receipts by family transfers that need attention or have a confirmation. Results open the confirmed inventory or ledger record and let you check a transfer again if it is still pending.
+Open **See all pending receipts** from Today to see which lines and quantities are still outstanding, including orders outside the summary. **Receipt history** searches recorded deliveries by shipment, order or item and opens each partial receipt, including completed orders. Filter receipts by family transfers that need attention or have a confirmation. Results open the confirmed inventory or ledger record and let you check a transfer again if it is still pending. **Back to receipt history** restores the search, filter and receipt when returning from the shipment.
 
 Confirmed transfers show the quantities applied by inventory and the matched and remaining amounts from Ledger when those details are available.
 
