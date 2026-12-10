@@ -17,6 +17,8 @@ const labels = {
     purchase_receipt: (record, number) => record.pending === 1
       ? number.format(record.quantity) + " " + record.unit + " por recibir"
       : record.pending + " líneas por recibir",
+    package_receipt: (record, number) => "Entregado · " + (record.pending === 1
+      ? number.format(record.quantity) + " " + record.unit : record.pending + " líneas") + " por registrar",
   },
   en: {
     title: "Today in Hermes", shipments: "Shipments", travel: "Trips", products: "Products",
@@ -33,6 +35,8 @@ const labels = {
     purchase_receipt: (record, number) => record.pending === 1
       ? number.format(record.quantity) + " " + record.unit + " left to receive"
       : record.pending + " lines left to receive",
+    package_receipt: (record, number) => "Delivered · " + (record.pending === 1
+      ? number.format(record.quantity) + " " + record.unit : record.pending + " lines") + " to record",
   },
 };
 const text = labels[lang] || labels.es;
@@ -44,7 +48,9 @@ const receiptHistoryLabel = lang === "en" ? "Receipt history" : "Historial de re
 const quantityFormat = new Intl.NumberFormat(lang === "en" ? "en-GB" : "es-ES", { maximumFractionDigits: 12 });
 
 function context(record) {
-  if (record.reason === "purchase_receipt") return text.purchase_receipt(record, quantityFormat);
+  if (record.reason === "purchase_receipt" || record.reason === "package_receipt") {
+    return text[record.reason](record, quantityFormat);
+  }
   const reason = record.reason === "preparations"
     ? text.preparations(record.pending) + (record.overdue ? " · " + text.overdue(record.overdue) : "")
     : text[record.reason] || text.alert;

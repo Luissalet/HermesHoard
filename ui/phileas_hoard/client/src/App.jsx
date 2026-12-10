@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, errorText } from "./api.js";
 import { initialLang, makeT, saveLang } from "./i18n.js";
 import { AppContext } from "./context.js";
@@ -8,7 +8,6 @@ import Envios from "./pages/Envios.jsx";
 import Viajes from "./pages/Viajes.jsx";
 import Viaje from "./pages/Viaje.jsx";
 import SegmentDetail from "./pages/SegmentDetail.jsx";
-import Detalle from "./pages/Detalle.jsx";
 import Correo from "./pages/Correo.jsx";
 import Historial from "./pages/Historial.jsx";
 import Ajustes from "./pages/Ajustes.jsx";
@@ -22,6 +21,8 @@ const PAGES = [
   { path: "historial", key: "nav_history", icon: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2", component: Historial },
   { path: "ajustes", key: "nav_settings", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .3-1.4-1.4.3-2-3-1-1 2h-2l-1-2-3 1 .3 2L6.8 7.3 5 7 4 10l2 1v2l-2 1 1 3 2-.3 1.4 1.4-.3 2 3 1 1-2h2l1 2 3-1-.3-2 1.4-1.4 2 .3 1-3-2-1z", component: Ajustes },
 ];
+const Detalle = lazy(() => import("./pages/Detalle.jsx"));
+
 // Not in the nav: reached from the lists.
 const HIDDEN = [{ path: "envio", component: Detalle, parent: "" }, { path: "viaje", component: Viaje, parent: "viajes" }, { path: "tramo", component: SegmentDetail, parent: "viajes" }];
 
@@ -193,7 +194,9 @@ export default function App() {
               {t("stale")}: {dashError.message}. <button type="button" className="btn-link" onClick={refreshDash}>{t("retry")}</button>
             </div>
           )}
-          <Component key={`${route.page}/${route.param || ""}/${route.query.toString()}`} param={route.param} query={route.query} />
+          <Suspense fallback={<p className="help" role="status">{t("shipment_detail_loading")}</p>}>
+            <Component key={`${route.page}/${route.param || ""}/${route.query.toString()}`} param={route.param} query={route.query} />
+          </Suspense>
           <div className="mt-8 flex flex-wrap items-center gap-3 border-t pt-3 md:hidden" style={{ borderColor: "var(--line)" }}>
             <SchedulerLight scheduler={dash?.scheduler} t={t} />
             <button type="button" className="btn btn-sm" onClick={() => changeLang(lang === "es" ? "en" : "es")}>{t("language")}</button>

@@ -37,6 +37,7 @@ const D = {
   tracking_lookup_close: ["Cerrar consulta", "Close lookup"],
   tracking_lookup_help: ["Consulta puntual a las fuentes del transportista configuradas. No añade el número a tus envíos ni programa seguimiento.", "One-off lookup using the configured carrier sources. Does not add the number to your shipments or schedule tracking."],
   tracking_lookup_go: ["Consultar", "Look up"],
+  shipment_detail_loading: ["Cargando envío…", "Loading shipment…"],
   tracking_lookup_loading: ["Consultando…", "Looking up…"],
   tracking_lookup_sent_carrier: ["Transportista solicitado", "Requested carrier"],
   tracking_lookup_no_source: ["No hay una fuente disponible para este transportista", "No source is available for this carrier"],

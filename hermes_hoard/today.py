@@ -1,20 +1,22 @@
 """Short, independent views of the work that is due in Hermes."""
 import asyncio
 from datetime import date
+from decimal import Decimal
 from urllib.parse import quote
 
 from fastapi import HTTPException
 from pydantic import BaseModel
 
 from phileas_hoard.action import action_required, sort_key as action_sort_key
-from phileas_hoard.model import OUT_FOR_DELIVERY
+from phileas_hoard.model import DELIVERED, OUT_FOR_DELIVERY
 
+from .package_plans import for_package
 from .purchase_lines import pending_orders
 from .family_delivery import tool
 
 TOOL = {
     "name": "hermes_today",
-    "description": "See today's parcels, outstanding order quantities, travel preparations and product alerts.",
+    "description": "See parcels, delivered packages to record, outstanding order quantities, travel preparations and product alerts.",
     "inputSchema": {"type": "object", "properties": {}},
     "annotations": {"readOnlyHint": True},
 }
@@ -44,9 +46,15 @@ def item(kind, ident, title, **metadata):
             "url": ROUTES[kind] + encoded + "?from=family", **metadata}
 
 
-def receipt_rows(svc):
+def receipt_rows(svc, covered=None):
     pending = []
     for ident, title, lines in pending_orders(svc.store):
+        if covered and ident in covered:
+            quantities = covered[ident]
+            remaining = [(line, Decimal(str(line["pending"])) - quantities.get(line["line_id"], 0)) for line in lines]
+            lines = [{**line, "pending": float(amount)} for line, amount in remaining if amount > 0]
+            if not lines:
+                continue
         row = item("shipment", ident, title, reason="purchase_receipt", pending=len(lines), shipment=ident)
         row["url"] += "&panel=purchase-lines"
         row["lines"] = [
@@ -60,21 +68,53 @@ def receipt_rows(svc):
     return pending
 
 
+def delivered_receipts(svc):
+    packages = svc.store.db.query(
+        """SELECT id, label, item, tracking_number FROM shipments AS package
+           WHERE archived = 0 AND history_only = 0 AND status = ?
+             AND EXISTS (SELECT 1 FROM shipment_package_plans WHERE package_id = package.id)
+           ORDER BY COALESCE(delivered_ts, updated_ts) DESC, id""", (DELIVERED,),
+    )
+    items, covered = [], {}
+    for package in packages:
+        lines = []
+        for plan in for_package(svc.store, package["id"]):
+            pending = [line for line in plan["lines"] if line["remaining"] > 0]
+            lines.extend(pending)
+            if pending:
+                quantities = covered.setdefault(plan["order"]["shipment"], {})
+                for line in pending:
+                    ident = line["line_id"]
+                    quantities[ident] = quantities.get(ident, Decimal(0)) + Decimal(str(line["remaining"]))
+        if not lines:
+            continue
+        label = package["label"] or package["item"] or package["tracking_number"]
+        row = item("shipment", package["id"], label, reason="package_receipt", pending=len(lines), shipment=package["id"])
+        row["url"] += "&panel=package-plans"
+        if len(lines) == 1:
+            row.update(quantity=lines[0]["remaining"], unit=lines[0]["unit"])
+        items.append(row)
+    return items, covered
+
+
 def shipments(svc):
     today = date.fromtimestamp(svc.clock())
     arrivals, actions = [], []
-    pending = dict(receipt_rows(svc))
+    delivered, covered = delivered_receipts(svc)
+    pending = dict(receipt_rows(svc, covered))
     for row in svc.store.shipments(active=True, limit=300):
         action = action_required(row, today)
         label = row["label"] or row["item"] or row["merchant"]
         if action:
             actions.append(item("shipment", row["id"], label, action=action, date=action["deadline"]))
-        elif row["id"] not in pending and (row["status"] == OUT_FOR_DELIVERY or row["eta_likely"] == today.isoformat()):
+        elif row["id"] not in pending and row["id"] not in covered and (
+            row["status"] == OUT_FOR_DELIVERY or row["eta_likely"] == today.isoformat()
+        ):
             arrivals.append(item("shipment", row["id"], label, reason="arrival", date=row["eta_likely"]))
     actions.sort(key=action_sort_key)
     for row in actions:
         row["reason"] = row.pop("action")["kind"]
-    return actions + list(pending.values()) + arrivals
+    return actions + delivered + list(pending.values()) + arrivals
 
 
 def travel(svc):

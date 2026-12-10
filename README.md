@@ -43,7 +43,7 @@ If a family transfer is still running or its reply was lost, reopen the shipment
 
 Find an inventory location, ledger movement or Atlas project by name in the shipment form, or paste its family address.
 
-**Today** links directly to outstanding order lines. A delivery stays there until its received quantities are recorded, even if the carrier has marked the parcel delivered.
+**Today** links directly to outstanding order lines. A delivery stays there until its received quantities are recorded, even if the carrier has marked the parcel delivered. A delivered package with quantities to record opens its expected deliveries directly from Today, with the rest of the order shown separately.
 
 Use **Add line** in an existing shipment to record the items you ordered. Link its Atlas project to send deliveries to family apps.
 
