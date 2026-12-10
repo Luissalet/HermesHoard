@@ -47,15 +47,15 @@ def item(kind, ident, title, **metadata):
 def receipt_rows(svc):
     pending = []
     for ident, title, lines in pending_orders(svc.store):
-        metadata = {
-            "reason": "purchase_receipt", "pending": len(lines), "shipment": ident,
-            "lines": [{"line_id": line["line_id"], "title": line.get("title") or line["line_id"],
-                       "quantity": line["pending"], "unit": line["unit"]} for line in lines],
-        }
-        if len(lines) == 1:
-            metadata.update({"quantity": lines[0]["pending"], "unit": lines[0]["unit"]})
-        row = item("shipment", ident, title, **metadata)
+        row = item("shipment", ident, title, reason="purchase_receipt", pending=len(lines), shipment=ident)
         row["url"] += "&panel=purchase-lines"
+        row["lines"] = [
+            {"line_id": line["line_id"], "title": line.get("title") or line["line_id"],
+             "quantity": line["pending"], "unit": line["unit"], "url": row["url"] + "&line=" + quote(line["line_id"], safe="")}
+            for line in lines
+        ]
+        if len(lines) == 1:
+            row.update({"quantity": lines[0]["pending"], "unit": lines[0]["unit"]})
         pending.append((ident, row))
     return pending
 

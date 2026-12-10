@@ -114,10 +114,11 @@ document.getElementById("pending-receipts-back").textContent = text.back;
 pendingTitle.textContent = text.receiptList;
 const pageSize = 12;
 
-function pageAddress(page, shipment) {
+function pageAddress(page, shipment, line) {
   const search = new URLSearchParams();
   if (page > 1) search.set("page", page);
   if (shipment) search.set("shipment", shipment);
+  if (shipment && line) search.set("line", line);
   return "#pending-receipts" + (search.size ? "?" + search : "");
 }
 
@@ -134,6 +135,7 @@ async function loadReceipts(focus = false) {
   const queryParams = new URLSearchParams(query);
   const page = Math.max(1, parseInt(queryParams.get("page"), 10) || 1);
   const shipment = queryParams.get("shipment") || "";
+  const lineId = queryParams.get("line") || "";
   const status = node("p", text.loading);
   status.setAttribute("role", "status");
   pendingItems.replaceChildren(status);
@@ -157,21 +159,26 @@ async function loadReceipts(focus = false) {
       return;
     }
     const currentPage = Math.floor(result.offset / pageSize) + 1;
-    const restored = result.items.some((record) => record.shipment === shipment);
-    if (shipment && (currentPage !== page || !restored)) {
-      history.replaceState(null, "", pageAddress(currentPage, restored ? shipment : ""));
+    const restored = result.items.find((record) => record.shipment === shipment);
+    const restoredLine = !!lineId && restored?.lines.some((line) => line.line_id === lineId);
+    if (shipment && (currentPage !== page || !restored || (lineId && !restoredLine))) {
+      history.replaceState(null, "", pageAddress(currentPage, restored ? shipment : "", restoredLine ? lineId : ""));
     }
-    const list = node("ul", "", { className: "today-list" });
+    const list = node("ul", "", { className: "today-list pending-receipt-list" });
     let restoredLink;
     for (const record of result.items) {
       const row = node("li");
-      const link = node("a", "", { href: record.url + "&pending_page=" + currentPage });
-      if (record.shipment === shipment) restoredLink = link;
+      const origin = "&pending_page=" + currentPage;
+      const link = node("a", "", { href: record.url + origin });
+      if (record === restored) restoredLink = link;
       link.append(node("strong", record.title || text.shipment));
+      const lines = node("div", "", { className: "pending-receipt-lines" });
       for (const line of record.lines) {
-        link.append(node("span", line.title + " · " + quantityFormat.format(line.quantity) + " " + line.unit));
+        const item = node("a", line.title + " · " + quantityFormat.format(line.quantity) + " " + line.unit, { href: line.url + origin });
+        if (record === restored && line.line_id === lineId) restoredLink = item;
+        lines.append(item);
       }
-      row.append(link);
+      row.append(link, lines);
       list.append(row);
     }
     pendingItems.replaceChildren(list);

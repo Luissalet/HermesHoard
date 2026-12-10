@@ -61,7 +61,7 @@ Use **Correct quantities** on a recorded delivery to recalculate what is still o
 
 Use **Link item** on a purchase line to select its inventory or pantry record. New transfers of that line use the linked item's family reference.
 
-When opening a shipment from **Pending receipts**, use **Back to pending receipts** to return to its place in the list.
+When opening a shipment from **Pending receipts**, use **Back to pending receipts** to return to its place in the list. Select an individual article to focus the quantity for that line and return to it while it is still pending.
 
 Use **Copy from another trip** in Preparations to reuse a checklist. Copied items start open, and due dates keep their offset from the new trip's start when both trips have a start date.
 
