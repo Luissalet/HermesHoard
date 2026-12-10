@@ -78,6 +78,22 @@ def for_order(store, shipment, package_id=None):
     return list(plans.values())
 
 
+def allocation(lines, plans):
+    planned = defaultdict(Decimal)
+    for plan in plans:
+        for line in plan["lines"]:
+            planned[line["line_id"]] += Decimal(str(line["remaining"]))
+    summary = []
+    for line in lines:
+        ident = line["line_id"]
+        remaining = Decimal(str(line["pending"]))
+        expected = planned[ident]
+        summary.append({"line_id": ident, "title": line.get("title") or ident, "unit": line["unit"],
+                        "planned": float(expected), "unallocated": float(max(Decimal(0), remaining - expected)),
+                        "overplanned": float(max(Decimal(0), expected - remaining))})
+    return summary
+
+
 def for_package(store, package):
     rows = store.db.query("SELECT DISTINCT shipment_id FROM shipment_package_plans WHERE package_id = ? ORDER BY shipment_id",
                           (package,))

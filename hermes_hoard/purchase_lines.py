@@ -337,6 +337,7 @@ def get(modules, args):
     order = view(row, packages)
     if order:
         order["package_plans"] = package_plans.for_order(svc.store, row)
+        order["package_allocation"] = package_plans.allocation(order["lines"], order["package_plans"])
     return {"order": order, "currency": row.get("currency") or "EUR"}
 
 
