@@ -210,9 +210,11 @@ def package_receipts(modules, args):
     items = []
     for row in rows:
         receipt = json.loads(row["receipt"])
+        inventory = [handoff["result"] for handoff in receipt.get("handoffs", {}).values()
+                     if handoff["operation"] == "receive_delivery_lines" and handoff.get("result")]
         items.append({"title": row["label"] or row["order_ref"], "shipment": row["id"], "receipt": receipt["id"],
                       "received_at": receipt["received_at"], "url": receipt_url(row["id"], receipt["id"]),
-                      "lines": receipt_quantities(receipt)})
+                      "lines": receipt_quantities(receipt), "inventory": inventory})
     return {"items": items, "plans": package_plans.for_package(svc.store, args.shipment)}
 
 

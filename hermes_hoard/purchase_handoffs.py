@@ -14,12 +14,13 @@ class ReceiptRef(ShipmentQuery):
     receipt: str
 
 
-class InventoryBatch(ShipmentQuery):
+class InventorySend(ReceiptRef):
     place: family.TargetRef
 
 
-class InventorySend(InventoryBatch):
-    receipt: str
+class InventoryBatch(ShipmentQuery):
+    place: family.TargetRef
+    package: str = ""
 
 
 class LedgerSend(ReceiptRef):
@@ -159,6 +160,13 @@ async def send_batch(modules, lock, args):
         svc, row = lookup(modules, args.shipment)
         order = (row["extra"] or {}).get("purchase_order") or {}
         receipts = [receipt for receipt in order.get("receipts", []) if any(line["quantity"] > 0 for line in receipt["lines"])]
+        if args.package:
+            lookup(modules, args.package)
+            linked = {entry["receipt_id"] for entry in svc.store.db.query(
+                "SELECT receipt_id FROM shipment_receipt_packages WHERE shipment_id = ? AND package_id = ?",
+                (args.shipment, args.package),
+            )}
+            receipts = [receipt for receipt in receipts if receipt["id"] in linked]
         if receipts and not order.get("project"):
             raise HTTPException(422, detail="missing_purchase_project")
         uri = family.reference(row, "purchase-lines")["uri"]
@@ -178,7 +186,7 @@ async def send_batch(modules, lock, args):
         return {"items": items, "counts": counts}
 
 
-BATCH_TOOL = family.tool("shipment_send_receipts_inventory", "Send the recorded receipts of an order to one inventory location.",
+BATCH_TOOL = family.tool("shipment_send_receipts_inventory", "Send the recorded receipts of an order or one tracked package to an inventory location.",
                         InventoryBatch)
 
 

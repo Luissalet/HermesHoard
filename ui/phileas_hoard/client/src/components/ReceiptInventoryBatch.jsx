@@ -13,7 +13,7 @@ const copy = {
     error: "Could not send the receipts. Try again." },
 };
 
-export default function ReceiptInventoryBatch({ shipment, lang, reload }) {
+export default function ReceiptInventoryBatch({ shipment, packageId, orderLabel, lang, reload }) {
   const t = copy[lang] || copy.es;
   const [place, setPlace] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ export default function ReceiptInventoryBatch({ shipment, lang, reload }) {
     try {
       const response = await fetch("/api/shipment-delivery-inventory/batch", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ shipment, place: { ...place, revision: place.revision.trim() } }),
+        body: JSON.stringify({ shipment, package: packageId, place: { ...place, revision: place.revision.trim() } }),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -48,7 +48,7 @@ export default function ReceiptInventoryBatch({ shipment, lang, reload }) {
   }
 
   return <details className="my-2">
-    <summary className="font-semibold">{t.title}</summary>
+    <summary className="font-semibold">{t.title}{orderLabel ? " · " + orderLabel : ""}</summary>
     <form className="space-y-2 py-2" onSubmit={send}>
       <FamilyDestination shipment={shipment} kind="inventory" value={place} onChange={setPlace} lang={lang} disabled={busy} />
       <Busy type="submit" className="btn btn-sm min-h-11" busy={busy} disabled={!place?.uri}>{t.send}</Busy>
