@@ -61,7 +61,7 @@ Usa **Corregir cantidades** en una entrega registrada para volver a calcular lo 
 
 Usa **Vincular artículo** en una línea de pedido para elegir su ficha en el inventario o la despensa. Las nuevas transferencias de esa línea usan la referencia del artículo vinculado.
 
-Al abrir un envío desde **Recepciones pendientes**, puedes volver a su posición en la lista con **Volver a recepciones pendientes**.
+Al abrir un envío desde **Recepciones pendientes**, puedes volver a su posición en la lista con **Volver a recepciones pendientes**. Si pulsas en un artículo, se enfoca el campo de cantidad de esa línea y puedes volver a ella mientras siga pendiente.
 
 Usa **Copiar de otro viaje** en Preparativos para reutilizar una lista. Las tareas copiadas quedan abiertas y, si ambos viajes tienen fecha de inicio, conservan la distancia de cada vencimiento al inicio.
 

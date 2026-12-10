@@ -57,6 +57,10 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 .receipt-history-search label { display: block; margin-bottom: 4px; }
 .receipt-history-search div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .receipt-history-search button { min-height: 44px; }
+.pending-receipt-list li + li { border-top: 1px solid var(--line); }
+.pending-receipt-lines { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.pending-receipt-lines a { display: inline-flex; align-items: center; }
+.pending-receipt-lines a:hover { text-decoration: underline; }
 .receipt-history-list { max-width: 46rem; }
 .receipt-history-list li + li { border-top: 1px solid var(--line); }
 .receipt-history-list time { color: var(--muted); font-size: 13px; }

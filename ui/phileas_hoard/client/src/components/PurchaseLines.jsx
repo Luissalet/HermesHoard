@@ -13,12 +13,12 @@ const copy = {
     quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
     fill: "Rellenar cantidades pendientes", returnPending: "Volver a recepciones pendientes",
     failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada.",
-    link: "Copiar enlace de la recepción", missingReceipt: "No se ha encontrado esa recepción en el envío." },
+    link: "Copiar enlace de la recepción", missingLine: "No se ha encontrado esa línea en el pedido.", missingReceipt: "No se ha encontrado esa recepción en el envío." },
   en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending",
     quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
     fill: "Fill outstanding quantities", returnPending: "Back to pending receipts",
     failed: "Could not record the delivery. Try again.", saved: "Delivery recorded.",
-    link: "Copy receipt link", missingReceipt: "That receipt could not be found in this shipment." },
+    link: "Copy receipt link", missingLine: "That line could not be found in this order.", missingReceipt: "That receipt could not be found in this shipment." },
 };
 
 async function load(shipment) {
@@ -27,7 +27,7 @@ async function load(shipment) {
   return response.json();
 }
 
-export default function PurchaseLines({ shipment, lang, focus, receiptId, pendingPage }) {
+export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId, pendingPage }) {
   const t = copy[lang] || copy.es;
   const [data, setData] = useState(null);
   const [values, setValues] = useState({});
@@ -37,6 +37,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, pendin
   const attempt = useRef(null);
   const section = useRef(null);
   const activeReceipt = useRef(null);
+  const activeLine = useRef(null);
   const number = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
 
   useEffect(() => {
@@ -57,15 +58,20 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, pendin
   const orderKey = order?.key;
   const loaded = data !== null;
   const receiptFound = !!receiptId && !!order?.receipts.some((receipt) => receipt.id === receiptId);
+  const selectedLine = lineId ? order?.lines.find((line) => line.line_id === lineId) : null;
+  const linePending = !!selectedLine?.pending;
+  const lineFound = !!selectedLine;
   useEffect(() => {
-    if ((!focus && !receiptId) || !loaded) return;
-    const target = activeReceipt.current || section.current;
+    if ((!focus && !receiptId && !lineId) || !loaded) return;
+    const row = activeLine.current;
+    const destination = activeReceipt.current || row || section.current;
+    const target = destination === row ? row?.querySelector("input[type=number]") || row : destination;
     const frame = requestAnimationFrame(() => {
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "start" });
+      destination?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [focus, orderKey, receiptId, receiptFound, loaded]);
+  }, [focus, orderKey, receiptId, receiptFound, lineId, lineFound, linePending, loaded]);
   if (!data) return null;
   const reload = async () => setData(await load(shipment));
 
@@ -73,7 +79,9 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, pendin
     .filter((line) => line.quantity > 0);
   const canFill = order?.lines.some((line) => line.pending > 0 && !values[line.line_id]);
   const draftForm = "receipt-draft-" + shipment;
-  const back = pendingPage && "/#pending-receipts?" + new URLSearchParams({ page: pendingPage, shipment });
+  const returnQuery = new URLSearchParams({ page: pendingPage || "1", shipment });
+  if (lineId) returnQuery.set("line", lineId);
+  const back = pendingPage && "/#pending-receipts?" + returnQuery;
 
   async function record(event) {
     event.preventDefault();
@@ -107,6 +115,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, pendin
     <Section id="purchase-lines" title={t.title}>
     <div className="panel space-y-3">
       {receiptId && !receiptFound && <p className="help" role="status">{t.missingReceipt}</p>}
+      {lineId && !lineFound && <p className="help" role="status">{t.missingLine}</p>}
       {order && order.origin.uri !== "hoard://hermes/shipment/" + encodeURIComponent(shipment) &&
         <p className="help">{t.origin} <FamilyLinks className="break-all" lang={lang}>{order.origin.uri}</FamilyLinks></p>}
       <PurchaseLineForm shipment={shipment} currency={order?.currency || data.currency} hasOrder={!!order} lang={lang} reload={reload} />
@@ -116,7 +125,9 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, pendin
         {canFill && <button type="button" className="btn btn-sm min-h-11" disabled={busy}
           onClick={() => setValues((draft) => fillMissingQuantities(order.lines, draft))}>{t.fill}</button>}
       </form>
-        {order.lines.map((line) => <div key={line.line_id} id={"line:" + line.line_id} className="space-y-1">
+        {order.lines.map((line) => <div key={line.line_id} id={"line:" + line.line_id} className="space-y-1 scroll-mt-24"
+          ref={line.line_id === lineId ? activeLine : undefined} tabIndex={line.line_id === lineId ? -1 : undefined}
+          data-hoard-arrived={line.line_id === lineId && !receiptFound ? "" : undefined}>
           <strong className="break-words">{line.title || line.line_id}</strong>{" "}
           {!line.title && <FamilyLinks className="help break-all" lang={lang}>{line.item.uri}</FamilyLinks>}
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
@@ -141,7 +152,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, pendin
             ref={receipt.id === receiptId ? activeReceipt : undefined} tabIndex={-1}
             aria-current={receipt.id === receiptId ? "location" : undefined}
             data-hoard-arrived={receipt.id === receiptId ? "" : undefined}>
-            <a className="btn-link" href={receipt.url + (pendingPage ? "&pending_page=" + encodeURIComponent(pendingPage) : "")}>
+            <a className="btn-link" href={receipt.url + (pendingPage ? "&pending_page=" + encodeURIComponent(pendingPage) : "") + (lineId ? "&line=" + encodeURIComponent(lineId) : "")}>
               <time dateTime={receipt.received_at}>{clock(Date.parse(receipt.received_at) / 1000, lang)}</time>
             </a>{" "}
             <CopyButton text={new URL(receipt.url, window.location.origin).href} label={t.link} />{" · "}
