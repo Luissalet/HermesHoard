@@ -351,6 +351,11 @@ export default function Detalle({ param, query }) {
   const s = data.shipment;
   const isPrivate = s.archived || s.history_only || s.private;
   const receiptId = query?.get("receipt");
+  const historyOrigin = receiptId && query?.has("history_page") ? {
+    history_q: query.get("history_q") || "",
+    history_view: query.get("history_view") || "all",
+    history_page: query.get("history_page"),
+  } : null;
   const lineId = query?.get("line");
   const purchasePanel = query?.get("panel") === "purchase-lines";
   const fromFamily = query?.get("from") === "family" && !purchasePanel && !receiptId && !lineId;
@@ -362,7 +367,7 @@ export default function Detalle({ param, query }) {
       <EtaPanel s={s} similar={data.similar || []} onChanged={reload} />
       <PickupPanel s={s} />
       <PurchaseLines key={s.id} shipment={s.id} lang={lang} focus={purchasePanel} receiptId={receiptId} lineId={lineId}
-        pendingPage={query?.get("pending_page")} />
+        pendingPage={query?.get("pending_page")} historyOrigin={historyOrigin} />
       <ShipmentTransfers key={"transfers-" + s.id} shipment={s.id} lang={lang} />
       <ShipmentExpense key={s.id} shipment={s.id} lang={lang} />
       <div className="grid gap-6 xl:grid-cols-2">

@@ -46,11 +46,15 @@ form.querySelector("button").textContent = t.search;
 clear.textContent = t.clear;
 filters.setAttribute("aria-label", t.filters);
 
-function address(query = "", view = "all", page = 1) {
+function address(query = "", view = "all", page = 1, shipment = "", receipt = "") {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (view !== "all") params.set("view", view);
   if (page > 1) params.set("page", page);
+  if (receipt) {
+    if (shipment) params.set("shipment", shipment);
+    params.set("receipt", receipt);
+  }
   return "#receipt-history" + (params.size ? "?" + params : "");
 }
 
@@ -96,9 +100,9 @@ function transferItem(row, transfer) {
   return action;
 }
 
-function entry(row) {
+function entry(row, origin) {
   const li = node("li");
-  const link = node("a", "", { href: row.url });
+  const link = node("a", "", { href: row.url + "&" + origin });
   const timestamp = new Date(row.received_at);
   link.append(node("strong", row.title || t.shipment));
   if (row.order_ref && row.order_ref !== row.title) link.append(node("span", row.order_ref));
@@ -124,11 +128,13 @@ async function load(focus = false) {
   const [hash, search] = location.hash.split("?");
   panel.hidden = hash !== "#receipt-history";
   if (panel.hidden) return;
-  if (focus) {
+  const params = new URLSearchParams(search);
+  const shipment = params.get("shipment") || "";
+  const receipt = params.get("receipt") || "";
+  if (focus || receipt) {
     title.focus({ preventScroll: true });
     panel.scrollIntoView();
   }
-  const params = new URLSearchParams(search);
   const query = params.get("q") || "";
   const view = views.includes(params.get("view")) ? params.get("view") : "all";
   const page = Math.max(1, parseInt(params.get("page"), 10) || 1);
@@ -144,7 +150,12 @@ async function load(focus = false) {
   status.setAttribute("role", "status");
   content.replaceChildren(status);
   try {
-    const result = await request("/api/receipts/history?" + new URLSearchParams({ query, view, offset: (page - 1) * pageSize, limit: pageSize }));
+    const args = new URLSearchParams({ query, view, offset: (page - 1) * pageSize, limit: pageSize });
+    if (receipt) {
+      if (shipment) args.set("shipment", shipment);
+      args.set("receipt", receipt);
+    }
+    const result = await request("/api/receipts/history?" + args);
     if (ticket !== version) return;
     if (result.state === "error") throw new Error();
     if (result.state === "off") {
@@ -153,20 +164,34 @@ async function load(focus = false) {
     }
     if (!result.items.length) {
       if (page > 1 && result.count) location.replace(address(query, view, Math.ceil(result.count / pageSize)));
-      else if (query) status.textContent = t.unmatched;
-      else status.textContent = { open: t.noOpen, confirmed: t.noConfirmed }[view] || t.empty;
+      else {
+        if (receipt) history.replaceState(null, "", address(query, view));
+        status.textContent = query ? t.unmatched : { open: t.noOpen, confirmed: t.noConfirmed }[view] || t.empty;
+      }
       return;
     }
+    const currentPage = Math.floor(result.offset / result.limit) + 1;
+    const origin = new URLSearchParams({ history_q: query, history_view: view, history_page: currentPage });
     const list = node("ul", "", { className: "today-list receipt-history-list" });
-    list.append(...result.items.map(entry));
+    let target;
+    for (const row of result.items) {
+      const item = entry(row, origin);
+      if (row.receipt === receipt && (!shipment || row.shipment === shipment)) target = item.firstElementChild;
+      list.append(item);
+    }
     content.replaceChildren(list);
+    if (receipt) {
+      history.replaceState(null, "", address(query, view, currentPage, shipment, target ? receipt : ""));
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "nearest" });
+    }
     if (list.querySelector("a[href^=\"hoard://\"]")) showFamilyLinks(list);
     if (result.count <= result.limit) return;
     const pager = node("div", "", { className: "receipt-pager" });
-    if (page > 1) pager.append(node("a", t.previous, { href: address(query, view, page - 1), className: "today-more" }));
+    if (currentPage > 1) pager.append(node("a", t.previous, { href: address(query, view, currentPage - 1), className: "today-more" }));
     pager.append(node("span", t.range(result.offset + 1, result.offset + result.items.length, result.count)));
     if (result.offset + result.items.length < result.count) {
-      pager.append(node("a", t.next, { href: address(query, view, page + 1), className: "today-more" }));
+      pager.append(node("a", t.next, { href: address(query, view, currentPage + 1), className: "today-more" }));
     }
     content.append(pager);
   } catch {

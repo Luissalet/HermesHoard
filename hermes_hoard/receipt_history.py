@@ -20,6 +20,8 @@ class HistoryQuery(BaseModel):
     view: View = "all"
     offset: int = 0
     limit: int = 20
+    shipment: str = ""
+    receipt: str = ""
 
 
 TOOL = tool("hermes_receipt_history", "Find recorded deliveries and filter by family transfer status.",
@@ -60,11 +62,17 @@ def rows(svc, query, view):
 async def history(modules, args):
     offset = max(args.offset, 0)
     limit = min(100, max(args.limit, 1))
-    result = await read_section(modules, "shipments", lambda svc: rows(svc, args.query, args.view), offset, limit)
+    anchor = None
+    if args.receipt:
+        def anchor(row):
+            return row["receipt"] == args.receipt and (not args.shipment or row["shipment"] == args.shipment)
+
+    result = await read_section(modules, "shipments", lambda svc: rows(svc, args.query, args.view), offset, limit, anchor)
     return {"offset": offset, "limit": limit, **result}
 
 
 def install(app, modules):
     @app.get("/api/receipts/history")
-    async def get(query: str = "", view: View = "all", offset: int = 0, limit: int = 20):
-        return await history(modules, HistoryQuery(query=query, view=view, offset=offset, limit=limit))
+    async def get(query: str = "", view: View = "all", offset: int = 0, limit: int = 20, shipment: str = "", receipt: str = ""):
+        return await history(modules, HistoryQuery(query=query, view=view, offset=offset, limit=limit,
+                                                 shipment=shipment, receipt=receipt))
