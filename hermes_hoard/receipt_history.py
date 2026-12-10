@@ -30,7 +30,8 @@ TOOL = tool("hermes_receipt_history", "Find recorded deliveries and filter by fa
 
 def rows(svc, query, view):
     records = svc.store.db.query(
-        """SELECT s.id, s.label, s.order_ref, delivery.value AS receipt
+        """SELECT s.id, s.label, s.order_ref, delivery.value AS receipt,
+                  json_extract(s.extra, '$.purchase_order.origin') AS order_origin
            FROM shipments AS s, json_each(s.extra, '$.purchase_order.receipts') AS delivery
            ORDER BY json_extract(delivery.value, '$.received_at') DESC, s.id, delivery.key DESC"""
     )
@@ -52,7 +53,10 @@ def rows(svc, query, view):
             continue
         if view == "confirmed" and not any(handoff["status"] == "done" for handoff in handoffs):
             continue
-        result.append({"shipment": record["id"], "title": label, "order_ref": record["order_ref"],
+        origin = json.loads(record["order_origin"]) if record["order_origin"] else None
+        if origin and origin["uri"] == uri:
+            origin = None
+        result.append({"shipment": record["id"], "title": label, "order_ref": record["order_ref"], "order_origin": origin,
                        "receipt": receipt["id"], "received_at": receipt["received_at"], "lines": lines,
                        "adjusted": bool(receipt.get("corrections")), "url": receipt_url(record["id"], receipt["id"]),
                        "transfers": handoffs})

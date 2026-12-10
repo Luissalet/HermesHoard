@@ -10,7 +10,7 @@ const copy = {
     error: "No se ha podido cargar el historial.", retry: "Reintentar", adjusted: "Cantidades ajustadas",
     pending: "En curso", failed: "Con error",
     unconfirmed: "Sin confirmar", check: "Consultar de nuevo", transferError: "No se ha podido consultar el envío.",
-    destinations: { homehoard: "Inventario", cookhoard: "Despensa", ledger: "Conciliación" },
+    openOrder: "Abrir pedido de origen", destinations: { homehoard: "Inventario", cookhoard: "Despensa", ledger: "Conciliación" },
     openDestination: { homehoard: "Abrir en inventario", cookhoard: "Abrir en despensa", ledger: "Abrir conciliación" },
     shipment: "Envío", previous: "Anterior", next: "Siguiente", range: (first, last, total) => first + "–" + last + " de " + total },
   en: { title: "Receipt history", back: "Back to Today", label: "Search by order, shipment or item",
@@ -21,7 +21,7 @@ const copy = {
     error: "Could not load receipt history.", retry: "Retry", adjusted: "Quantities adjusted",
     pending: "In progress", failed: "Failed",
     unconfirmed: "Unconfirmed", check: "Check again", transferError: "Could not check the transfer.",
-    destinations: { homehoard: "Inventory", cookhoard: "Pantry", ledger: "Reconciliation" },
+    openOrder: "Open original order", destinations: { homehoard: "Inventory", cookhoard: "Pantry", ledger: "Reconciliation" },
     openDestination: { homehoard: "Open in inventory", cookhoard: "Open in pantry", ledger: "Open reconciliation" },
     shipment: "Shipment", previous: "Previous", next: "Next", range: (first, last, total) => first + "–" + last + " of " + total },
 };
@@ -73,11 +73,14 @@ function showFamilyLinks(list) {
   });
 }
 
+function familyAddress({ uri, locator }) {
+  return uri + (locator ? "#" + encodeURIComponent(locator) : "");
+}
+
 function transferItem(row, transfer) {
   const name = t.destinations[transfer.app] || transfer.app;
   if (transfer.status === "done" && transfer.result?.uri) {
-    const { uri, locator } = transfer.result;
-    return node("a", t.openDestination[transfer.app] || name, { href: uri + (locator ? "#" + encodeURIComponent(locator) : "") });
+    return node("a", t.openDestination[transfer.app] || name, { href: familyAddress(transfer.result) });
   }
   const action = node("div", "", { className: "receipt-history-transfer" });
   const button = node("button", t.check, { type: "button", className: "secondary" });
@@ -112,8 +115,9 @@ function entry(row, origin) {
   }
   if (row.adjusted) link.append(node("span", t.adjusted));
   li.append(link);
-  if (row.transfers.length) {
+  if (row.order_origin?.uri || row.transfers.length) {
     const group = node("div", "", { className: "receipt-history-transfers" });
+    if (row.order_origin?.uri) group.append(node("a", t.openOrder, { href: familyAddress(row.order_origin) }));
     group.append(...row.transfers.map((transfer) => transferItem(row, transfer)));
     li.append(group);
   }
