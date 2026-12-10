@@ -30,10 +30,18 @@ class PurchaseLine(QuantityLine):
     expected_minor: int | None = None
 
 
+class IncomingPackage(BaseModel):
+    tracking_number: str
+    lines: list[Increment]
+    label: str = ""
+    carrier: str = ""
+
+
 class PurchasePayload(BaseModel):
     lines: list[PurchaseLine] = Field(min_length=1)
     currency: str
     order_ref: str
+    packages: list[IncomingPackage] | None = None
 
 
 Track = family.Envelope[PurchasePayload]
@@ -111,7 +119,10 @@ def track(modules, args):
         else:
             row = store.create_shipment(label=payload.order_ref, order_ref=payload.order_ref,
                                         currency=order["currency"], status="ordered", source="manual", extra=new_extra)
-        return family.done(args.request_id, family.reference(row, "purchase-lines"), order_ref=payload.order_ref)
+        details = {"order_ref": payload.order_ref}
+        if payload.packages:
+            details["packages"] = package_plans.import_for_order(store, row, payload.packages)
+        return family.done(args.request_id, family.reference(row, "purchase-lines"), **details)
 
     return family.once(store.db, "track_purchase_lines", args, write)
 
@@ -358,7 +369,7 @@ def delivery_get(modules, args):
 
 
 OPERATIONS = {
-    "track_purchase_lines": (Track, track, "Track ordered lines in a shipment and return its family reference."),
+    "track_purchase_lines": (Track, track, "Track ordered lines and their optional package allocations, returning their family references."),
     "shipment_purchase_lines": (ShipmentQuery, get, "Read ordered, received and pending quantities and delivery receipts."),
     "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
     "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
