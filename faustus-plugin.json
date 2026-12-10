@@ -167,6 +167,7 @@
     "open": [
       {"uri": "hoard://hermes/shipment/{id}", "path": "/shipments/#/envio/{id}?from=family"},
       {"uri": "hoard://hermes/trip/{id}", "path": "/shipments/#/viaje/{id}?from=family"},
+      {"uri": "hoard://hermes/segment/{id}", "locator": "departure-plan", "path": "/shipments/#/tramo/{id}?from=family&panel=departure-plan"},
       {"uri": "hoard://hermes/segment/{id}", "path": "/shipments/#/tramo/{id}?from=family"},
       {"uri": "hoard://hermes/watcher/{id}", "path": "/products/#/watchers/{id}?from=family"},
       {"uri": "hoard://hermes/target/{id}", "path": "/products/#/target/{id}?from=family"}

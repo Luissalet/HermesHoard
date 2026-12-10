@@ -14,7 +14,7 @@ const copy = {
     loading: "Searching family memory…", empty: "No matching destinations.", error: "Could not search family memory. Try again." },
 };
 
-export default function FamilyDestination({ shipment, kind, value, onChange, lang, disabled }) {
+export default function FamilyDestination({ shipment, kind, value, onChange, lang, disabled, endpoint = "/api/shipment-destinations" }) {
   const t = copy[lang] || copy.es;
   const [query, setQuery] = useState(value?.uri || "");
   const [picked, setPicked] = useState(null);
@@ -40,8 +40,9 @@ export default function FamilyDestination({ shipment, kind, value, onChange, lan
     setState("loading");
     setRecords([]);
     try {
-      const response = await fetch("/api/shipment-destinations?" + new URLSearchParams({ shipment, kind, query: query.trim() }),
-        { signal: job.signal });
+      const params = new URLSearchParams({ kind, query: query.trim() });
+      if (shipment) params.set("shipment", shipment);
+      const response = await fetch(endpoint + "?" + params, { signal: job.signal });
       if (!response.ok) throw new Error();
       const { items } = await response.json();
       if (job.signal.aborted) return;

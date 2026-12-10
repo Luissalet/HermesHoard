@@ -121,7 +121,7 @@ export function SegmentSummary({ s }) {
   );
 }
 
-export function SegmentCard({ s, trip, arrived, selectable, selected, onSelect, onEdit, onMove, onDelete, onChanged }) {
+export function SegmentCard({ s, trip, arrived, departureFocus, selectable, selected, onSelect, onEdit, onMove, onDelete, onChanged }) {
   const { t, lang, notify } = useApp();
   const [busy, run] = useBusy();
   const cancelled = s.status === "cancelled";
@@ -138,7 +138,7 @@ export function SegmentCard({ s, trip, arrived, selectable, selected, onSelect, 
   });
   const extra = [s.terminal && `${t("seg_terminal")} ${s.terminal}`, s.gate && `${t("seg_gate")} ${s.gate}`, s.coach && `${t("seg_coach")} ${s.coach}`, s.seat && `${t("seg_seat")} ${s.seat}`, s.travel_class].filter(Boolean);
   return (
-    <Arrival as="article" active={arrived} title={segmentTitle(s)} lang={lang} className={`panel space-y-2 seg-card${cancelled ? " seg-cancelled" : ""}`} aria-label={segmentTitle(s)} style={cancelled ? { opacity: 0.7 } : undefined}>
+    <Arrival as="article" active={arrived && !departureFocus} title={segmentTitle(s)} lang={lang} className={`panel space-y-2 seg-card${cancelled ? " seg-cancelled" : ""}`} aria-label={segmentTitle(s)} style={cancelled ? { opacity: 0.7 } : undefined}>
       <div className="flex flex-wrap items-center gap-2">
         {selectable && <input type="checkbox" checked={!!selected} onChange={(e) => onSelect(s.id, e.target.checked)} aria-label={`${t("trip_split")}: ${segmentTitle(s)}`} />}
         <span style={{ color: "var(--accent)" }}><KindIcon kind={s.kind} /></span>
@@ -152,7 +152,7 @@ export function SegmentCard({ s, trip, arrived, selectable, selected, onSelect, 
         </span>
       </div>
       <SegmentSummary s={s} />
-      {(!cancelled || s.extra?.departure_plan) && <DeparturePlan key={s.id} segment={s} onChanged={onChanged} />}
+      {(!cancelled || s.extra?.departure_plan) && <DeparturePlan key={s.id} segment={s} onChanged={onChanged} focused={departureFocus} />}
       <div className="flex flex-wrap items-center gap-1.5">
         {s.booking_ref && <Chip className="mono">{s.booking_ref}</Chip>}
         {extra.map((x) => <Chip key={x}>{x}</Chip>)}

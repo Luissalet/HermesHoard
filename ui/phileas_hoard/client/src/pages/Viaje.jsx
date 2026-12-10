@@ -587,7 +587,8 @@ export default function Viaje({ param, query }) {
             {segments.length === 0 ? <div className="panel help text-center">{t("trips_empty_body")}</div> : (
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
                 {segments.map((s) => (
-                  <SegmentCard key={s.id} s={s} trip={trip} arrived={fromFamily && s.id === segmentId} selectable={segments.length > 1} selected={picked.has(s.id)} onSelect={select}
+                  <SegmentCard key={s.id} s={s} trip={trip} arrived={fromFamily && s.id === segmentId}
+                    departureFocus={query?.get("panel") === "departure-plan" && s.id === segmentId} selectable={segments.length > 1} selected={picked.has(s.id)} onSelect={select}
                     onEdit={(x) => setModal({ kind: "edit", segment: x })} onMove={(x) => setModal({ kind: "move", segment: x })} onDelete={delSeg} onChanged={after} />
                 ))}
               </div>
