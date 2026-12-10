@@ -41,7 +41,7 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_reconcile_receipt` admite un `document` opcional y conserva la referencia del justificante junto al movimiento confirmado. Puedes buscar documentos con `shipment_destination_search` y `kind: "document"`.
 
-`shipment_purchase_lines` añade `activity` a cada línea con los paquetes previstos, sus cantidades previstas, recibidas y pendientes, y las entregas registradas de esa línea. Una entrega sin paquete devuelve `package: null`.
+`shipment_purchase_lines` añade `activity` a cada línea con los paquetes previstos, sus cantidades previstas, recibidas y pendientes, y las entregas registradas de esa línea. Una entrega sin paquete devuelve `package: null`. Cada línea devuelve `reference` con localizador `line:<identificador>` y su `url` exacta para abrir el recorrido.
 
 `shipment_purchase_lines` devuelve una dirección web relativa `url` por recepción que abre y enfoca esa entrega en la ficha.
 

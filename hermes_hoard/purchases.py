@@ -56,6 +56,10 @@ def shipment_address(ident):
             "url": f"/shipments/#/envio/{quote(ident, safe='')}?from=family"}
 
 
+def purchase_line_url(shipment, line_id):
+    return shipment_address(shipment)["url"] + "&panel=purchase-lines&line=" + quote(line_id, safe="") + "&activity=1"
+
+
 def package_record(row):
     return {**shipment_address(row["id"]), "shipment": row["id"],
             "title": row["label"] or row["item"] or row["tracking_number"],

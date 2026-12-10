@@ -26,6 +26,8 @@ CASES = [
     ("hoard://hermes/watcher/w_9", "/products/#/watchers/w_9?from=family"),
     ("hoard://hermes/target/tg%20x", "/products/#/target/tg%20x?from=family"),
     ("hoard://hermes/shipment/s_7f3a#page:2", "/shipments/#/envio/s_7f3a?from=family"),
+    ("hoard://hermes/shipment/s_7f3a#line%3Aa%2Fb%20%26%20c",
+     "/shipments/#/envio/s_7f3a?from=family&panel=purchase-lines&line=a%2Fb%20%26%20c&activity=1"),
 ]
 CASES += [
     ("hoard://hermes/segment/g_1", "/shipments/#/tramo/g_1?from=family"),
@@ -67,7 +69,7 @@ def _hub_resolve(tmp_path: Path, cases: list) -> dict:
 def test_open_patterns_are_valid_for_the_hub(tmp_path):
     declared = _manifest()["x-family"]["open"]
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 6
+    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 7
 
 
 def test_each_uri_opens_the_exact_page(tmp_path):

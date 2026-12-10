@@ -370,7 +370,7 @@ export default function Detalle({ param, query }) {
       <EtaPanel s={s} similar={data.similar || []} onChanged={reload} />
       <PickupPanel s={s} />
       <PackageReceipts key={s.id} shipment={s.id} lang={lang} focusPlans={packagePanel} />
-      <PurchaseLines key={s.id} shipment={s.id} lang={lang} focus={purchasePanel} receiptId={receiptId} lineId={lineId}
+      <PurchaseLines key={s.id} shipment={s.id} lang={lang} focus={purchasePanel} receiptId={receiptId} lineId={lineId} focusActivity={query?.get("activity") === "1"}
         pendingPage={query?.get("pending_page")} historyOrigin={historyOrigin} />
       <ShipmentTransfers key={"transfers-" + s.id} shipment={s.id} lang={lang} />
       <ShipmentExpense key={s.id} shipment={s.id} lang={lang} />
