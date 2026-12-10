@@ -6,6 +6,8 @@ from pydantic import BaseModel
 
 from .family_delivery import tool
 from .purchase_lines import receipt_url
+from .purchases import shipment_address
+from .shipment_transfers import receipt_transfers
 from .today import read_section
 
 
@@ -26,6 +28,7 @@ def rows(svc, query):
            ORDER BY json_extract(delivery.value, '$.received_at') DESC, s.id, delivery.key DESC"""
     )
     terms = query.casefold().split()
+    transfers = receipt_transfers(svc)
     result = []
     for record in records:
         receipt = json.loads(record["receipt"])
@@ -36,9 +39,12 @@ def rows(svc, query):
         text = searchable.casefold()
         if any(term not in text for term in terms):
             continue
+        uri = shipment_address(record["id"])["uri"]
+        handoffs = transfers.get((uri, receipt["id"]), [])
         result.append({"shipment": record["id"], "title": label, "order_ref": record["order_ref"],
                        "receipt": receipt["id"], "received_at": receipt["received_at"], "lines": lines,
-                       "adjusted": bool(receipt.get("corrections")), "url": receipt_url(record["id"], receipt["id"])})
+                       "adjusted": bool(receipt.get("corrections")), "url": receipt_url(record["id"], receipt["id"]),
+                       "transfers": handoffs})
     return result
 
 
