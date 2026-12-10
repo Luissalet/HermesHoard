@@ -67,7 +67,7 @@ Use **Copy from another trip** in Preparations to reuse a checklist. Copied item
 
 Use **Add to Agenda** on a dated preparation to link its reminder. Date and status changes sent by Agenda update that preparation in Hermes.
 
-Open **Departure reminder** on a trip segment to choose when to set off. The time uses your device's time zone. You can complete or cancel the reminder from the same panel.
+Open **Departure reminder** on a trip segment to choose when to set off. The time uses your device's time zone. You can complete or cancel the reminder from the same panel. Use **Add reminder to Agenda** to publish it. The panel links to the confirmed milestone, and time or status changes from Agenda appear on the reminder.
 
 A dated preparation alert in **Today** names and opens the first task still due in that trip.
 

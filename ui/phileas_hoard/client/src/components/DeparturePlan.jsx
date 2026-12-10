@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "../context.js";
 import { locale } from "../format.js";
 import { Busy, Field } from "./ui.jsx";
+import DepartureAgenda from "./DepartureAgenda.jsx";
 
 const copy = {
   es: { title: "Aviso de salida", time: "Fecha y hora local", empty: "Elige a qué hora quieres ponerte en marcha.",
@@ -18,16 +19,27 @@ function localInput(start) {
   return new Date(time.getTime() - time.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-export default function DeparturePlan({ segment, onChanged }) {
+export default function DeparturePlan({ segment, onChanged, focused }) {
   const { t, lang } = useApp();
   const labels = copy[lang] || copy.es;
   const [plan, setPlan] = useState(segment.extra?.departure_plan);
   const [start, setStart] = useState(localInput(plan?.start));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const panel = useRef(null);
 
   useEffect(() => setPlan(segment.extra?.departure_plan), [segment.extra?.departure_plan]);
   useEffect(() => setStart(localInput(plan?.start)), [plan?.start]);
+  useEffect(() => {
+    if (!focused) return;
+    panel.current.open = true;
+    const frame = requestAnimationFrame(() => {
+      const summary = panel.current?.querySelector("summary");
+      summary?.focus({ preventScroll: true });
+      summary?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focused]);
 
   async function save(state) {
     setBusy(true);
@@ -48,7 +60,7 @@ export default function DeparturePlan({ segment, onChanged }) {
     }
   }
 
-  return <details>
+  return <details ref={panel}>
     <summary className="font-medium">
       {labels.title}
       {plan && <span className="help"> · {new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeStyle: "short" }).format(new Date(plan.start))} · {labels[plan.state]}</span>}
@@ -67,5 +79,6 @@ export default function DeparturePlan({ segment, onChanged }) {
       </div>
       {error && <p className="help" role="alert">{labels.error}</p>}
     </form>
+    {plan && <DepartureAgenda segment={segment.id} plan={plan} onChanged={onChanged} />}
   </details>;
 }

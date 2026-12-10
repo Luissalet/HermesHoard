@@ -49,15 +49,16 @@ def edit(modules, args):
     with svc.tstore.db.transaction():
         _, segment = lookup(modules, args.segment)
         plan = plan_for(segment)
-        if args.start is not None:
-            start = args.start.astimezone(timezone.utc).isoformat()
-            if start != plan.get("start"):
-                plan.pop("end", None)
-            plan["start"] = start
-        if not plan.get("start"):
+        start = args.start.astimezone(timezone.utc).isoformat() if args.start is not None else plan.get("start")
+        if not start:
             raise HTTPException(422, detail="departure_time_required")
-        plan["state"] = args.state
-        write(svc, args.segment, plan)
+        time_changed = start != plan.get("start")
+        if time_changed:
+            plan.pop("end", None)
+        if time_changed or plan.get("state") != args.state:
+            plan.pop("changed_from_agenda", None)
+            plan.update(start=start, state=args.state)
+            write(svc, args.segment, plan)
     return plan
 
 

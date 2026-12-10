@@ -30,12 +30,15 @@ class DestinationQuery(ShipmentQuery):
 
 async def search(modules, args):
     _, shipment = lookup(modules, args.shipment)
-    if not args.query.strip():
-        return {"items": []}
     extra = shipment.get("extra") or {}
     order = extra.get("purchase_order") or {}
-    scope = order.get("scope") or {"sphere": "personal"}
-    answer = await asyncio.to_thread(fam_know.recall, args.query.strip(), scope=scope, limit=30, timeout_s=4)
+    return await find_destinations(args.query, args.kind, order.get("scope") or {"sphere": "personal"})
+
+
+async def find_destinations(query, destination, scope):
+    if not query.strip():
+        return {"items": []}
+    answer = await asyncio.to_thread(fam_know.recall, query.strip(), scope=scope, limit=30, timeout_s=4)
     if not answer.get("ok"):
         raise HTTPException(503, detail="memory_unavailable")
     choices = {}
@@ -46,7 +49,7 @@ async def search(modules, args):
         except ValueError:
             continue
         kind = address.path.lstrip("/").partition("/")[0]
-        if address.scheme == "hoard" and kind in KINDS[args.kind].get(address.netloc, set()):
+        if address.scheme == "hoard" and kind in KINDS[destination].get(address.netloc, set()):
             ref = {"uri": uri, "revision": str(hit.get("revision") or "")}
             locator = hit.get("locator")
             if locator:

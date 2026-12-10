@@ -67,7 +67,7 @@ Usa **Copiar de otro viaje** en Preparativos para reutilizar una lista. Las tare
 
 Usa **Añadir a Agenda** en un preparativo fechado para enlazar su recordatorio. Los cambios de fecha y estado que devuelve Agenda se aplican al preparativo en Hermes.
 
-Abre **Aviso de salida** en un tramo y elige cuándo quieres ponerte en marcha. La hora se muestra en la zona horaria de tu dispositivo. Puedes completar o cancelar el aviso desde el mismo panel.
+Abre **Aviso de salida** en un tramo y elige cuándo quieres ponerte en marcha. La hora se muestra en la zona horaria de tu dispositivo. Puedes completar o cancelar el aviso desde el mismo panel. Usa **Añadir aviso a Agenda** para publicarlo. El panel enlaza al hito confirmado y recoge los cambios de hora y estado que devuelve Agenda.
 
 Los avisos fechados de **Hoy** muestran y abren el preparativo pendiente que vence primero en cada viaje.
 

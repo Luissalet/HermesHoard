@@ -61,7 +61,7 @@ La ficha de la recepción toma el resultado del campo `details` confirmado por e
 
 `trip_preparation_to_agenda` publica el recordatorio de un preparativo con fecha. `agenda_apply_change` aplica los cambios que vuelven de Agenda, tanto a las recogidas de envíos como a los preparativos de viaje.
 
-`segment_departure_set` guarda un aviso personal de salida en un tramo. Acepta `start` como fecha y hora con zona horaria, y `state` con los valores `planned`, `done` o `cancelled`. `segment_get` lo devuelve en `extra.departure_plan`. Puedes cambiar el estado de un aviso existente indicando solo el tramo y el estado.
+`segment_departure_set` guarda un aviso personal de salida en un tramo. Acepta `start` como fecha y hora con zona horaria, y `state` con los valores `planned`, `done` o `cancelled`. `segment_get` lo devuelve en `extra.departure_plan`. Puedes cambiar el estado de un aviso existente indicando solo el tramo y el estado. `segment_departure_to_agenda` publica o actualiza el hito `departure-plan` y devuelve su referencia confirmada. Usa el proyecto de Agenda del viaje cuando está enlazado y acepta `project` para elegirlo si hace falta. `agenda_apply_change` aplica los cambios de ese hito al aviso personal.
 
 Los avisos fechados de viaje en `hermes_today` incluyen el título y el enlace del preparativo pendiente que vence primero.
 
