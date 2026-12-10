@@ -6,11 +6,19 @@ const copy = {
     search: "Buscar", clear: "Ver todas", loading: "Cargando recepciones…", off: "El módulo de Envíos está desactivado.",
     empty: "Todavía no hay recepciones registradas.", unmatched: "No hay recepciones que coincidan con la búsqueda.",
     error: "No se ha podido cargar el historial.", retry: "Reintentar", adjusted: "Cantidades ajustadas",
+    pending: "En curso", failed: "Con error",
+    unconfirmed: "Sin confirmar", check: "Consultar de nuevo", transferError: "No se ha podido consultar el envío.",
+    destinations: { homehoard: "Inventario", cookhoard: "Despensa", ledger: "Conciliación" },
+    openDestination: { homehoard: "Abrir en inventario", cookhoard: "Abrir en despensa", ledger: "Abrir conciliación" },
     shipment: "Envío", previous: "Anterior", next: "Siguiente", range: (first, last, total) => first + "–" + last + " de " + total },
   en: { title: "Receipt history", back: "Back to Today", label: "Search by order, shipment or item",
     search: "Search", clear: "See all", loading: "Loading receipts…", off: "The Shipments module is off.",
     empty: "No receipts have been recorded yet.", unmatched: "No receipts match your search.",
     error: "Could not load receipt history.", retry: "Retry", adjusted: "Quantities adjusted",
+    pending: "In progress", failed: "Failed",
+    unconfirmed: "Unconfirmed", check: "Check again", transferError: "Could not check the transfer.",
+    destinations: { homehoard: "Inventory", cookhoard: "Pantry", ledger: "Reconciliation" },
+    openDestination: { homehoard: "Open in inventory", cookhoard: "Open in pantry", ledger: "Open reconciliation" },
     shipment: "Shipment", previous: "Previous", next: "Next", range: (first, last, total) => first + "–" + last + " of " + total },
 };
 const t = copy[lang];
@@ -38,6 +46,48 @@ function address(query = "", page = 1) {
   return "#receipt-history" + (params.size ? "?" + params : "");
 }
 
+const familyEndpoint = "/shipments/api/family";
+let family;
+let linkHandle;
+
+function showFamilyLinks(list) {
+  family ??= import(familyEndpoint + "/uri-links.js").catch(() => {
+    family = undefined;
+    return null;
+  });
+  void family.then((library) => {
+    if (!library || !list.isConnected) return;
+    linkHandle = library.enhance(list, { lang, endpoint: familyEndpoint + "/open", describe: false });
+  });
+}
+
+function transferItem(row, transfer) {
+  const name = t.destinations[transfer.app] || transfer.app;
+  if (transfer.status === "done" && transfer.result?.uri) {
+    const { uri, locator } = transfer.result;
+    return node("a", t.openDestination[transfer.app] || name, { href: uri + (locator ? "#" + encodeURIComponent(locator) : "") });
+  }
+  const action = node("div", "", { className: "receipt-history-transfer" });
+  const button = node("button", t.check, { type: "button", className: "secondary" });
+  button.setAttribute("aria-label", t.check + " · " + name);
+  const status = node("span", name + " · " + (t[transfer.status] || t.unconfirmed));
+  status.setAttribute("role", "status");
+  action.append(status, button);
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const answer = await request("/api/shipment-transfers", "POST", { shipment: row.shipment, request_id: transfer.request_id });
+      if (answer.code === "destination_unavailable") throw new Error();
+      if (action.isConnected) await load();
+    } catch {
+      status.textContent = t.transferError;
+    } finally {
+      button.disabled = false;
+    }
+  };
+  return action;
+}
+
 function entry(row) {
   const li = node("li");
   const link = node("a", "", { href: row.url });
@@ -50,12 +100,19 @@ function entry(row) {
   }
   if (row.adjusted) link.append(node("span", t.adjusted));
   li.append(link);
+  if (row.transfers.length) {
+    const group = node("div", "", { className: "receipt-history-transfers" });
+    group.append(...row.transfers.map((transfer) => transferItem(row, transfer)));
+    li.append(group);
+  }
   return li;
 }
 
 let version = 0;
 async function load(focus = false) {
   const ticket = ++version;
+  linkHandle?.disconnect();
+  linkHandle = undefined;
   const [hash, search] = location.hash.split("?");
   panel.hidden = hash !== "#receipt-history";
   if (panel.hidden) return;
@@ -87,6 +144,7 @@ async function load(focus = false) {
     const list = node("ul", "", { className: "today-list receipt-history-list" });
     list.append(...result.items.map(entry));
     content.replaceChildren(list);
+    if (list.querySelector("a[href^=\"hoard://\"]")) showFamilyLinks(list);
     if (result.count <= result.limit) return;
     const pager = node("div", "", { className: "receipt-pager" });
     if (page > 1) pager.append(node("a", t.previous, { href: address(query, page - 1), className: "today-more" }));

@@ -60,6 +60,10 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 .receipt-history-list { max-width: 46rem; }
 .receipt-history-list li + li { border-top: 1px solid var(--line); }
 .receipt-history-list time { color: var(--muted); font-size: 13px; }
+.receipt-history-transfers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
+.receipt-history-transfers a { display: inline-flex; align-items: center; }
+.receipt-history-transfer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.receipt-history-transfer button { min-height: 44px; }
 .receipt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .receipt-pager a { display: inline-flex; min-height: 44px; align-items: center; }
 .today-list a { display: grid; min-height: 44px; padding: 6px 0; overflow-wrap: anywhere; text-decoration: none; }

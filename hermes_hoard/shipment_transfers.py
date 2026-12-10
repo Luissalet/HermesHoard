@@ -26,6 +26,29 @@ def describe(args):
     return "agenda_put_milestone", "people", None
 
 
+def receipt_transfers(svc):
+    records = svc.store.db.query(
+        """SELECT o.arguments, d.response FROM family_outbox AS o
+        LEFT JOIN family_deliveries AS d ON d.request_id = o.request_id
+        WHERE json_extract(o.arguments, '$.origin.locator') LIKE 'receipt:%'
+        ORDER BY o.rowid DESC"""
+    )
+    by_receipt = {}
+    for record in records:
+        request = json.loads(record["arguments"])
+        operation, app, destination = describe(request)
+        if destination is None:
+            continue
+        response = json.loads(record["response"]) if record["response"] else {}
+        origin = request["origin"]
+        key = (origin["uri"], origin["locator"].removeprefix("receipt:"))
+        by_receipt.setdefault(key, []).append({
+            "request_id": request["request_id"], "operation": operation, "app": app, "destination": destination,
+            "status": response.get("status", "unconfirmed"), "result": response.get("result"),
+        })
+    return by_receipt
+
+
 def list_transfers(modules, args):
     svc, row = lookup(modules, args.shipment)
     uri = shipment_address(row["id"])["uri"]
