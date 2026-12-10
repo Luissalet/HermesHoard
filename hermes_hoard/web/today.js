@@ -11,6 +11,7 @@ const labels = {
     previous: "Anterior", next: "Siguiente", range: (first, last, count) => first + "–" + last + " de " + count,
     arrival: "Entrega prevista hoy", pickup: "Recoger paquete", customs_payment: "Pagar aduanas", customs_documents: "Presentar documentos",
     address: "Corregir dirección", failed_attempt: "Entrega fallida", exception: "Incidencia", checkin: "Facturación",
+    departure_plan: "Aviso de salida", departure_overdue: "Aviso de salida vencido",
     RESTOCK: "Reposición", PREORDER_OPEN: "Preventa", SALE_OPEN: "Venta abierta", PRICE_DROP: "Bajada de precio", alert: "Aviso",
     preparations: (count) => count === 1 ? "1 preparativo pendiente" : count + " preparativos pendientes",
     overdue: (count) => count + " fuera de plazo",
@@ -29,6 +30,7 @@ const labels = {
     previous: "Previous", next: "Next", range: (first, last, count) => first + "–" + last + " of " + count,
     arrival: "Expected today", pickup: "Collect parcel", customs_payment: "Pay customs", customs_documents: "Provide documents",
     address: "Correct address", failed_attempt: "Delivery attempt failed", exception: "Delivery issue", checkin: "Check-in",
+    departure_plan: "Departure reminder", departure_overdue: "Overdue departure reminder",
     RESTOCK: "Restock", PREORDER_OPEN: "Pre-order", SALE_OPEN: "On sale", PRICE_DROP: "Price drop", alert: "Alert",
     preparations: (count) => count === 1 ? "1 preparation pending" : count + " preparations pending",
     overdue: (count) => count + " overdue",
@@ -44,12 +46,18 @@ const destinations = { shipments: "/shipments/", travel: "/shipments/#/viajes", 
 const outlet = document.querySelector("#today-sections");
 document.querySelector("#today-title").textContent = text.title;
 const formatter = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "es-ES", { day: "numeric", month: "short" });
+const departureFormat = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "es-ES",
+  { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const receiptHistoryLabel = lang === "en" ? "Receipt history" : "Historial de recepciones";
 const quantityFormat = new Intl.NumberFormat(lang === "en" ? "en-GB" : "es-ES", { maximumFractionDigits: 12 });
 
 function context(record) {
   if (record.reason === "purchase_receipt" || record.reason === "package_receipt") {
     return text[record.reason](record, quantityFormat);
+  }
+  if (record.reason === "departure_plan") {
+    const reason = record.overdue ? text.departure_overdue : text.departure_plan;
+    return reason + " · " + departureFormat.format(new Date(record.starts_at));
   }
   const reason = record.reason === "preparations"
     ? text.preparations(record.pending) + (record.overdue ? " · " + text.overdue(record.overdue) : "")

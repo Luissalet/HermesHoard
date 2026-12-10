@@ -69,6 +69,8 @@ Usa **Añadir a Agenda** en un preparativo fechado para enlazar su recordatorio.
 
 Abre **Aviso de salida** en un tramo y elige cuándo quieres ponerte en marcha. La hora se muestra en la zona horaria de tu dispositivo. Puedes completar o cancelar el aviso desde el mismo panel. Usa **Añadir aviso a Agenda** para publicarlo. El panel enlaza al hito confirmado y recoge los cambios de hora y estado que devuelve Agenda.
 
+Desde **Hoy** puedes abrir directamente el aviso de salida dentro de su tramo. Aparecen los avisos pendientes que vencen en las próximas 24 horas o llevan hasta 24 horas vencidos.
+
 Los avisos fechados de **Hoy** muestran y abren el preparativo pendiente que vence primero en cada viaje.
 
 Abre **Ver todos los preparativos** desde Hoy para filtrar los pendientes de tus viajes. Puedes abrir una tarea en su ficha o completarla desde la lista. **Volver a preparativos** recupera el filtro y vuelve a la tarea si sigue pendiente.

@@ -69,6 +69,8 @@ Use **Add to Agenda** on a dated preparation to link its reminder. Date and stat
 
 Open **Departure reminder** on a trip segment to choose when to set off. The time uses your device's time zone. You can complete or cancel the reminder from the same panel. Use **Add reminder to Agenda** to publish it. The panel links to the confirmed milestone, and time or status changes from Agenda appear on the reminder.
 
+**Today** opens departure reminders directly within their segment. It shows pending reminders due within the next 24 hours or overdue by up to 24 hours.
+
 A dated preparation alert in **Today** names and opens the first task still due in that trip.
 
 Open **See all preparations** from Today to filter pending tasks across trips. You can open a task in its trip or complete it from the list. **Back to preparations** restores the filter and returns to the task if it is still pending.

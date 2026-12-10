@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from phileas_hoard.action import action_required, sort_key as action_sort_key
 from phileas_hoard.model import DELIVERED, OUT_FOR_DELIVERY
+from phileas_hoard.travel.notices import label as segment_label
 
 from .package_plans import for_package
 from .purchase_lines import pending_orders
@@ -16,7 +17,7 @@ from .family_delivery import tool
 
 TOOL = {
     "name": "hermes_today",
-    "description": "See parcels, delivered packages to record, outstanding order quantities, travel preparations and product alerts.",
+    "description": "See parcels, outstanding order quantities, travel preparations, departure reminders and product alerts.",
     "inputSchema": {"type": "object", "properties": {}},
     "annotations": {"readOnlyHint": True},
 }
@@ -117,6 +118,34 @@ def shipments(svc):
     return actions + delivered + list(pending.values()) + arrivals
 
 
+def departure_reminders(svc):
+    now = svc.clock()
+    day_seconds = 24 * 60 * 60
+    segments = svc.tstore.db.query(
+        """
+        SELECT s.*, json_extract(s.extra, '$.departure_plan.start') AS departure_start,
+               unixepoch(json_extract(s.extra, '$.departure_plan.start')) AS departure_epoch
+        FROM segments s
+        LEFT JOIN trips t ON t.id = s.trip_id
+        WHERE json_extract(s.extra, '$.departure_plan.state') = 'planned'
+          AND s.status != 'cancelled' AND s.history_only = 0
+          AND coalesce(t.cancelled, 0) = 0 AND coalesce(t.history_only, 0) = 0
+          AND unixepoch(json_extract(s.extra, '$.departure_plan.start')) BETWEEN ? AND ?
+        ORDER BY departure_epoch, s.id
+        """,
+        (now - day_seconds, now + day_seconds),
+    )
+    lang = svc.travel.cfg().lang
+    reminders = []
+    for segment in segments:
+        reminder = item("segment", segment["id"], segment_label(dict(segment), lang), reason="departure_plan",
+                        starts_at=segment["departure_start"], overdue=segment["departure_epoch"] < now,
+                        locator="departure-plan")
+        reminder["url"] += "&panel=departure-plan"
+        reminders.append(reminder)
+    return reminders
+
+
 def travel(svc):
     view = svc.travel.overview(all_upcoming=True)
     checkins = [item("segment", s["segment_id"], s["label"], reason="checkin", date=s["dep_local"])
@@ -135,7 +164,7 @@ def travel(svc):
                 row["url"] += "&preparation=" + quote(task, safe="")
                 row["preparation"] = trip["preparations_next_title"]
         rows.append(row)
-    return checkins + rows
+    return departure_reminders(svc) + checkins + rows
 
 
 def products(svc):
