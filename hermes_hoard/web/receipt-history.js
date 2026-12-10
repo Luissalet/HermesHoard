@@ -3,7 +3,8 @@ import { node, request, rootLanguage } from "./module-actions.js";
 const lang = rootLanguage();
 const copy = {
   es: { title: "Historial de recepciones", back: "Volver a Hoy", label: "Buscar por pedido, envío, artículo o seguimiento",
-    filters: "Filtrar recepciones", all: "Todas", open: "Por resolver", confirmed: "Con confirmación",
+    scope: "Recepciones de este paquete", removeScope: "Quitar filtro de paquete", backPackage: "Volver al paquete",
+    emptyPackage: "Este paquete aún no tiene recepciones.", filters: "Filtrar recepciones", all: "Todas", open: "Por resolver", confirmed: "Con confirmación",
     search: "Buscar", clear: "Borrar búsqueda", loading: "Cargando recepciones…", off: "El módulo de Envíos está desactivado.",
     empty: "Todavía no hay recepciones registradas.", noOpen: "No hay envíos a la familia por resolver.",
     noConfirmed: "Aún no hay envíos a la familia confirmados.", unmatched: "No hay recepciones que coincidan con la búsqueda.",
@@ -14,7 +15,8 @@ const copy = {
     openDestination: { homehoard: "Abrir en inventario", cookhoard: "Abrir en despensa", ledger: "Abrir conciliación" },
     shipment: "Envío", previous: "Anterior", next: "Siguiente", range: (first, last, total) => first + "–" + last + " de " + total },
   en: { title: "Receipt history", back: "Back to Today", label: "Search by order, shipment, item or tracking number",
-    filters: "Filter receipts", all: "All", open: "Needs attention", confirmed: "With confirmation",
+    scope: "Receipts in this package", removeScope: "Clear package filter", backPackage: "Back to package",
+    emptyPackage: "This package has no receipts yet.", filters: "Filter receipts", all: "All", open: "Needs attention", confirmed: "With confirmation",
     search: "Search", clear: "Clear search", loading: "Loading receipts…", off: "The Shipments module is off.",
     empty: "No receipts have been recorded yet.", noOpen: "No family transfers need attention.",
     noConfirmed: "No family transfers have been confirmed yet.", unmatched: "No receipts match your search.",
@@ -35,22 +37,27 @@ const form = document.getElementById("receipt-history-search");
 const input = form.elements.query;
 const clear = document.getElementById("receipt-history-clear");
 const filters = document.getElementById("receipt-history-filters");
+const packageFilter = document.getElementById("receipt-history-package");
+const back = document.getElementById("receipt-history-back");
 const content = document.getElementById("receipt-history-items");
 const views = ["all", "open", "confirmed"];
 const pageSize = 12;
 
 title.textContent = t.title;
-document.getElementById("receipt-history-back").textContent = t.back;
+packageFilter.querySelector("span").textContent = t.scope;
+const clearPackage = packageFilter.querySelector("a");
+clearPackage.textContent = t.removeScope;
 document.getElementById("receipt-history-label").textContent = t.label;
 form.querySelector("button").textContent = t.search;
 clear.textContent = t.clear;
 filters.setAttribute("aria-label", t.filters);
 
-function address(query = "", view = "all", page = 1, shipment = "", receipt = "") {
+function address({ query = "", view = "all", page = 1, shipment = "", receipt = "", packageId = "" } = {}) {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (view !== "all") params.set("view", view);
   if (page > 1) params.set("page", page);
+  if (packageId) params.set("package", packageId);
   if (receipt) {
     if (shipment) params.set("shipment", shipment);
     params.set("receipt", receipt);
@@ -142,6 +149,7 @@ async function load(focus = false) {
   const params = new URLSearchParams(search);
   const shipment = params.get("shipment") || "";
   const receipt = params.get("receipt") || "";
+  const packageId = params.get("package") || "";
   if (focus || receipt) {
     title.focus({ preventScroll: true });
     panel.scrollIntoView();
@@ -151,9 +159,13 @@ async function load(focus = false) {
   const page = Math.max(1, parseInt(params.get("page"), 10) || 1);
   input.value = query;
   clear.hidden = !query;
-  clear.href = address("", view);
+  clear.href = address({ view, packageId });
+  packageFilter.hidden = !packageId;
+  clearPackage.href = address({ query, view });
+  back.textContent = packageId ? t.backPackage : t.back;
+  back.href = packageId ? "/shipments/#/envio/" + encodeURIComponent(packageId) + "?from=family" : "#today";
   filters.replaceChildren(...views.map((value) => {
-    const link = node("a", t[value], { href: address(query, value), className: "today-more" });
+    const link = node("a", t[value], { href: address({ query, view: value, packageId }), className: "today-more" });
     if (value === view) link.setAttribute("aria-current", "page");
     return link;
   }));
@@ -162,6 +174,7 @@ async function load(focus = false) {
   content.replaceChildren(status);
   try {
     const args = new URLSearchParams({ query, view, offset: (page - 1) * pageSize, limit: pageSize });
+    if (packageId) args.set("package", packageId);
     if (receipt) {
       if (shipment) args.set("shipment", shipment);
       args.set("receipt", receipt);
@@ -174,15 +187,16 @@ async function load(focus = false) {
       return;
     }
     if (!result.items.length) {
-      if (page > 1 && result.count) location.replace(address(query, view, Math.ceil(result.count / pageSize)));
+      if (page > 1 && result.count) location.replace(address({ query, view, page: Math.ceil(result.count / pageSize), packageId }));
       else {
-        if (receipt) history.replaceState(null, "", address(query, view));
-        status.textContent = query ? t.unmatched : { open: t.noOpen, confirmed: t.noConfirmed }[view] || t.empty;
+        if (receipt) history.replaceState(null, "", address({ query, view, packageId }));
+        status.textContent = query ? t.unmatched : { open: t.noOpen, confirmed: t.noConfirmed }[view] || (packageId ? t.emptyPackage : t.empty);
       }
       return;
     }
     const currentPage = Math.floor(result.offset / result.limit) + 1;
     const origin = new URLSearchParams({ history_q: query, history_view: view, history_page: currentPage });
+    if (packageId) origin.set("history_package", packageId);
     const list = node("ul", "", { className: "today-list receipt-history-list" });
     let target;
     for (const row of result.items) {
@@ -192,17 +206,17 @@ async function load(focus = false) {
     }
     content.replaceChildren(list);
     if (receipt) {
-      history.replaceState(null, "", address(query, view, currentPage, shipment, target ? receipt : ""));
+      history.replaceState(null, "", address({ query, view, page: currentPage, shipment, receipt: target ? receipt : "", packageId }));
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: "nearest" });
     }
     if (list.querySelector("a[href^=\"hoard://\"]")) showFamilyLinks(list);
     if (result.count <= result.limit) return;
     const pager = node("div", "", { className: "receipt-pager" });
-    if (currentPage > 1) pager.append(node("a", t.previous, { href: address(query, view, currentPage - 1), className: "today-more" }));
+    if (currentPage > 1) pager.append(node("a", t.previous, { href: address({ query, view, page: currentPage - 1, packageId }), className: "today-more" }));
     pager.append(node("span", t.range(result.offset + 1, result.offset + result.items.length, result.count)));
     if (result.offset + result.items.length < result.count) {
-      pager.append(node("a", t.next, { href: address(query, view, currentPage + 1), className: "today-more" }));
+      pager.append(node("a", t.next, { href: address({ query, view, page: currentPage + 1, packageId }), className: "today-more" }));
     }
     content.append(pager);
   } catch {
@@ -216,8 +230,8 @@ async function load(focus = false) {
 
 form.onsubmit = (event) => {
   event.preventDefault();
-  const view = new URLSearchParams(location.hash.split("?")[1]).get("view") || "all";
-  const url = address(input.value.trim(), view);
+  const params = new URLSearchParams(location.hash.split("?")[1]);
+  const url = address({ query: input.value.trim(), view: params.get("view") || "all", packageId: params.get("package") || "" });
   if (location.hash === url) void load();
   else location.hash = url;
 };

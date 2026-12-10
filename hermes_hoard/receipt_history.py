@@ -22,13 +22,14 @@ class HistoryQuery(BaseModel):
     limit: int = 20
     shipment: str = ""
     receipt: str = ""
+    package: str = ""
 
 
-TOOL = tool("hermes_receipt_history", "Find recorded deliveries by order, item or tracking number and filter by transfer status.",
+TOOL = tool("hermes_receipt_history", "Find recorded deliveries by order, item or tracking number and filter by package or transfer status.",
             HistoryQuery, read_only=True)
 
 
-def rows(svc, query, view):
+def rows(svc, query, view, package_id):
     records = svc.store.db.query(
         """SELECT s.id, s.label, s.order_ref, s.tracking_number AS shipment_number, delivery.value AS receipt,
                   json_extract(s.extra, '$.purchase_order.origin') AS order_origin,
@@ -38,7 +39,9 @@ def rows(svc, query, view):
            LEFT JOIN shipment_receipt_packages AS link
              ON link.shipment_id = s.id AND link.receipt_id = json_extract(delivery.value, '$.id')
            LEFT JOIN shipments AS package ON package.id = link.package_id
-           ORDER BY json_extract(delivery.value, '$.received_at') DESC, s.id, delivery.key DESC"""
+           WHERE (? = '' OR link.package_id = ?)
+           ORDER BY json_extract(delivery.value, '$.received_at') DESC, s.id, delivery.key DESC""",
+        (package_id, package_id),
     )
     terms = query.casefold().split()
     transfers = receipt_transfers(svc)
@@ -82,12 +85,13 @@ async def history(modules, args):
         def anchor(row):
             return row["receipt"] == args.receipt and (not args.shipment or row["shipment"] == args.shipment)
 
-    result = await read_section(modules, "shipments", lambda svc: rows(svc, args.query, args.view), offset, limit, anchor)
+    result = await read_section(modules, "shipments", lambda svc: rows(svc, args.query, args.view, args.package), offset, limit, anchor)
     return {"offset": offset, "limit": limit, **result}
 
 
 def install(app, modules):
     @app.get("/api/receipts/history")
-    async def get(query: str = "", view: View = "all", offset: int = 0, limit: int = 20, shipment: str = "", receipt: str = ""):
+    async def get(query: str = "", view: View = "all", offset: int = 0, limit: int = 20,
+                  shipment: str = "", receipt: str = "", package: str = ""):
         return await history(modules, HistoryQuery(query=query, view=view, offset=offset, limit=limit,
-                                                 shipment=shipment, receipt=receipt))
+                                                 shipment=shipment, receipt=receipt, package=package))
