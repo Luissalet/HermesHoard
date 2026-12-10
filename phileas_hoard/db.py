@@ -291,6 +291,17 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX shipment_receipt_packages_by_package ON shipment_receipt_packages(package_id);
     """,
+    # 8: order quantities allocated to a tracked parcel before delivery.
+    """
+    CREATE TABLE shipment_package_plans (
+      shipment_id TEXT NOT NULL REFERENCES shipments(id) ON DELETE CASCADE,
+      package_id TEXT NOT NULL REFERENCES shipments(id) ON DELETE CASCADE,
+      line_id TEXT NOT NULL,
+      quantity REAL NOT NULL,
+      PRIMARY KEY (shipment_id, package_id, line_id)
+    );
+    CREATE INDEX shipment_package_plans_by_package ON shipment_package_plans(package_id, shipment_id);
+    """,
 ]
 
 

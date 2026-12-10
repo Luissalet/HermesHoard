@@ -11,8 +11,9 @@ from pydantic import BaseModel, FiniteFloat, Field
 from phileas_hoard.model import RETURNED
 
 from . import family_delivery as family
+from . import package_plans
 from .expenses import lookup
-from .purchases import services, shipment_address
+from .purchases import package_record, services, shipment_address
 
 
 class Increment(BaseModel):
@@ -40,6 +41,11 @@ Track = family.Envelope[PurchasePayload]
 
 class ShipmentQuery(BaseModel):
     shipment: str
+
+
+class PackagePlanEdit(ShipmentQuery):
+    package: str
+    lines: list[Increment]
 
 
 class ReceiptPackageEdit(ShipmentQuery):
@@ -130,10 +136,14 @@ def quantities(order):
     return lines
 
 
-def package_record(row):
-    return {**shipment_address(row["id"]), "shipment": row["id"],
-            "title": row["label"] or row["item"] or row["tracking_number"],
-            "tracking_number": row["tracking_number"]}
+def set_package_plan(modules, args):
+    svc = services(modules, "shipments")
+    with svc.store.db.transaction() as conn:
+        _, order = lookup(modules, args.shipment)
+        _, package = lookup(modules, args.package)
+        package_plans.replace(conn, order, package, args.lines)
+        plans = package_plans.for_order(svc.store, order)
+    return {"package_plans": plans}
 
 
 def receipt_packages(store, shipment):
@@ -186,7 +196,7 @@ def package_receipts(modules, args):
         items.append({"title": row["label"] or row["order_ref"], "shipment": row["id"], "receipt": receipt["id"],
                       "received_at": receipt["received_at"], "url": receipt_url(row["id"], receipt["id"]),
                       "lines": receipt_quantities(receipt)})
-    return {"items": items}
+    return {"items": items, "plans": package_plans.for_package(svc.store, args.shipment)}
 
 
 def view(row, packages):
@@ -277,7 +287,10 @@ def correct(modules, args):
 def get(modules, args):
     svc, row = lookup(modules, args.shipment)
     packages = receipt_packages(svc.store, args.shipment)
-    return {"order": view(row, packages), "currency": row.get("currency") or "EUR"}
+    order = view(row, packages)
+    if order:
+        order["package_plans"] = package_plans.for_order(svc.store, row)
+    return {"order": order, "currency": row.get("currency") or "EUR"}
 
 
 def add_line(modules, args):
@@ -350,6 +363,7 @@ OPERATIONS = {
     "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
     "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
     "shipment_correct_receipt": (ReceiptCorrection, correct, "Correct recorded quantities on an existing receipt in Hermes."),
+    "shipment_package_plan_set": (PackagePlanEdit, set_package_plan, "Set the expected order quantities for a tracked package."),
     "shipment_receipt_package_set": (ReceiptPackageEdit, set_receipt_package, "Link or unlink a recorded receipt from its carrier shipment."),
     "shipment_package_receipts": (ShipmentQuery, package_receipts, "List the receipts delivered by a carrier shipment."),
     "family_delivery_get": (family.DeliveryQuery, delivery_get, "Recover a confirmed family delivery by request ID."),
@@ -386,6 +400,10 @@ def install(app, modules):
     @app.post("/api/shipment-purchase-line")
     async def add(args: LineAdd):
         return add_line(modules, args)
+
+    @app.post("/api/shipment-package-plans")
+    async def plan_package(args: PackagePlanEdit):
+        return set_package_plan(modules, args)
 
     @app.get("/api/shipment-receipt-packages")
     async def receipts_for_package(shipment: str):
