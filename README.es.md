@@ -35,7 +35,7 @@ Usa **Ctrl+K** desde cualquiera de los módulos para ir a Buscar. Las flechas re
 
 Cuando llega un pedido de la familia, **Líneas del pedido** muestra la cantidad pedida, recibida y pendiente. Registra cada entrega en la misma ficha de envío. Usa **Vincular paquete** para asociar una recepción parcial con su ficha de transportista. El paquete muestra las recepciones que trajo. Usa **Planificar un paquete** para repartir las cantidades previstas entre varias fichas de transporte antes de recibirlas. Si un pedido de la familia trae el reparto y sus números de seguimiento, Hermes incorpora las fichas y sus cantidades al recibirlo. Usa **Registrar lo previsto** para anotar el resto, o **Registrar otras cantidades** si el paquete trae una cantidad distinta. La recepción queda enlazada al paquete y a las líneas originales del pedido.
 
-Desde una entrega registrada puedes enviar las cantidades a la despensa o al inventario y conciliar lo pagado con un movimiento del libro de cuentas. La recepción conserva el enlace que devuelve el destino. Usa **Enviar recepciones a inventario** para enviar varias entregas parciales del pedido a la misma ubicación con una sola acción.
+Desde una entrega registrada puedes enviar las cantidades a la despensa o al inventario y conciliar lo pagado con un movimiento del libro de cuentas. La recepción conserva el enlace que devuelve el destino. Usa **Enviar recepciones a inventario** para enviar varias entregas parciales del pedido a la misma ubicación con una sola acción. Desde la ficha del paquete, solo se envían sus recepciones y se muestran sus enlaces confirmados.
 
 Desde el panel de recogida puedes añadir la fecha a Agenda. Los cambios que devuelve Agenda actualizan la fecha y el estado del hito en el envío original.
 

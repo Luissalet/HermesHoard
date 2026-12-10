@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy, Section } from "./ui.jsx";
+import ReceiptInventoryBatch from "./ReceiptInventoryBatch.jsx";
 import { requestId } from "./PurchaseLineForm.jsx";
 import PackagePicker from "./PackagePicker.jsx";
 import { clock, locale } from "../format.js";
@@ -10,13 +12,13 @@ const copy = {
     change: "Cambiar paquete", unlink: "Quitar vínculo", loaded: "Paquete vinculado.", removed: "Vínculo quitado.",
     saveError: "No se ha podido guardar el vínculo.", reverseError: "No se han podido consultar las recepciones de este paquete.",
     receive: "Registrar lo previsto", remaining: "Por recibir", receivedAll: "Previsión recibida", received: "Recibido",
-    partial: "Registrar otras cantidades", amount: "Cantidad recibida", savePartial: "Registrar estas cantidades",
+    partial: "Registrar otras cantidades", amount: "Cantidad recibida", savePartial: "Registrar estas cantidades", inventory: "Inventario",
     recorded: "Recepción registrada.", recordError: "No se ha podido registrar la recepción. Reinténtalo." },
   en: { title: "Receipts in this package", plans: "Expected in this package", shipment: "Package", receipt: "Receipt", link: "Link package",
     change: "Change package", unlink: "Unlink package", loaded: "Package linked.", removed: "Package unlinked.",
     saveError: "Could not save the package link.", reverseError: "Could not load the receipts in this package.",
     receive: "Record expected delivery", remaining: "Still to receive", receivedAll: "Expected delivery received", received: "Received",
-    partial: "Record different quantities", amount: "Received quantity", savePartial: "Record these quantities",
+    partial: "Record different quantities", amount: "Received quantity", savePartial: "Record these quantities", inventory: "Inventory",
     recorded: "Delivery recorded.", recordError: "Could not record the delivery. Try again." },
 };
 
@@ -136,6 +138,7 @@ export function PackageReceipts({ shipment, lang }) {
   if (!data?.items.length && !data?.plans.length && !error) return null;
   const quantity = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
   const amounts = (lines, field = "quantity") => lines.map((line) => line.title + " · " + quantity.format(line[field]) + " " + line.unit).join(", ");
+  const orders = new Map((data?.items || []).map((item) => [item.shipment, item.title || t.receipt]));
   return <>
     {data?.plans.length > 0 && <Section id="package-plans" title={t.plans}>
       <ul className="panel m-0 list-none space-y-2">
@@ -158,14 +161,21 @@ export function PackageReceipts({ shipment, lang }) {
       {message && <p className="help" role="status">{message}</p>}
     </Section>}
     {(error || data?.items.length > 0) && <Section id="package-receipts" title={t.title}>
-      {error ? <p className="help" role="status">{t.reverseError}</p> :
+      {error ? <p className="help" role="status">{t.reverseError}</p> : <>
         <ul className="panel m-0 list-none space-y-2">
           {data.items.map((item) => <li key={item.shipment + ":" + item.receipt}>
             <a className="btn-link break-words" href={item.url}>{item.title || t.receipt}</a>{" · "}
             <time dateTime={item.received_at}>{clock(Date.parse(item.received_at) / 1000, lang)}</time>
             <p className="help">{amounts(item.lines)}</p>
+            {item.inventory.map((ref) => {
+              const address = ref.uri + (ref.locator ? "#" + encodeURIComponent(ref.locator) : "");
+              return <p className="help" key={address}>{t.inventory} · <FamilyLinks className="break-all" lang={lang}>{address}</FamilyLinks></p>;
+            })}
           </li>)}
-        </ul>}
+        </ul>
+        {[...orders].map(([order, title]) => <ReceiptInventoryBatch key={order} shipment={order} packageId={shipment}
+          orderLabel={orders.size > 1 ? title : ""} lang={lang} reload={async () => setData(await loadPackage(shipment))} />)}
+      </>}
     </Section>}
   </>;
 }
