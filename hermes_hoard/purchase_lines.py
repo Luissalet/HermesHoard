@@ -337,6 +337,25 @@ def correct(modules, args):
     return family.once(store.db, "shipment_correct_receipt", args, write)
 
 
+def add_line_activity(order):
+    activity = {line["line_id"]: {"packages": [], "receipts": []} for line in order["lines"]}
+    for plan in order["package_plans"]:
+        for line in plan["lines"]:
+            activity[line["line_id"]]["packages"].append({
+                "package": plan["package"], "quantity": line["quantity"],
+                "received": line["received"], "remaining": line["remaining"],
+            })
+    for receipt in reversed(order["receipts"]):
+        for line in receipt["lines"]:
+            if line["line_id"] in activity:
+                activity[line["line_id"]]["receipts"].append({
+                    "id": receipt["id"], "received_at": receipt["received_at"], "url": receipt["url"],
+                    "quantity": line["quantity"], "unit": line["unit"], "package": receipt.get("package"),
+                })
+    for line in order["lines"]:
+        line["activity"] = activity[line["line_id"]]
+
+
 def get(modules, args):
     svc, row = lookup(modules, args.shipment)
     packages = receipt_packages(svc.store, args.shipment)
@@ -344,6 +363,7 @@ def get(modules, args):
     if order:
         order["package_plans"] = package_plans.for_order(svc.store, row)
         order["package_allocation"] = package_plans.allocation(order["lines"], order["package_plans"])
+        add_line_activity(order)
     return {"order": order, "currency": row.get("currency") or "EUR"}
 
 
@@ -413,7 +433,7 @@ def delivery_get(modules, args):
 
 OPERATIONS = {
     "track_purchase_lines": (Track, track, "Track ordered lines and their optional package allocations, returning their family references."),
-    "shipment_purchase_lines": (ShipmentQuery, get, "Read ordered, received and pending quantities and delivery receipts."),
+    "shipment_purchase_lines": (ShipmentQuery, get, "Read ordered, received and pending quantities and the expected packages and recorded deliveries for each line."),
     "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
     "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
     "shipment_correct_receipt": (ReceiptCorrection, correct, "Correct recorded quantities on an existing receipt in Hermes."),

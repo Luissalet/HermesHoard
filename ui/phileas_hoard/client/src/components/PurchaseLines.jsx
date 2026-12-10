@@ -3,6 +3,7 @@ import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy, CopyButton, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
 import ReceiptHandoff from "./ReceiptHandoff.jsx";
+import PurchaseLineActivity from "./PurchaseLineActivity.jsx";
 import { ReceiptPackage } from "./ReceiptPackage.jsx";
 import ReceiptInventoryBatch from "./ReceiptInventoryBatch.jsx";
 import ReceiptCorrection from "./ReceiptCorrection.jsx";
@@ -150,6 +151,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
             <input type="number" step="any" min="0" form={draftForm} value={values[line.line_id] ?? ""} disabled={busy}
               onChange={(event) => setValues({ ...values, [line.line_id]: event.target.value })} />
           </label>}
+          <PurchaseLineActivity line={line} lang={lang} number={number} />
           <InventoryItemForm shipment={shipment} line={line} lang={lang} reload={reload} />
         </div>)}
         {order.lines.some((line) => line.pending > 0) && <Busy type="submit" form={draftForm} className="btn btn-sm"
