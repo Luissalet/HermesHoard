@@ -13,12 +13,14 @@ const copy = {
     saveError: "No se ha podido guardar el vínculo.", reverseError: "No se han podido consultar las recepciones de este paquete.",
     receive: "Registrar lo previsto", remaining: "Por recibir", receivedAll: "Previsión recibida", received: "Recibido",
     partial: "Registrar otras cantidades", amount: "Cantidad recibida", savePartial: "Registrar estas cantidades", inventory: "Inventario",
+    today: "Volver a Hoy", loadingPlans: "Cargando previsión…", emptyPlans: "Este paquete no tiene previsiones.",
     recorded: "Recepción registrada.", recordError: "No se ha podido registrar la recepción. Reinténtalo." },
   en: { title: "Receipts in this package", plans: "Expected in this package", shipment: "Package", receipt: "Receipt", link: "Link package",
     change: "Change package", unlink: "Unlink package", loaded: "Package linked.", removed: "Package unlinked.",
     saveError: "Could not save the package link.", reverseError: "Could not load the receipts in this package.",
     receive: "Record expected delivery", remaining: "Still to receive", receivedAll: "Expected delivery received", received: "Received",
     partial: "Record different quantities", amount: "Received quantity", savePartial: "Record these quantities", inventory: "Inventory",
+    today: "Back to Today", loadingPlans: "Loading expected delivery…", emptyPlans: "This package has no expected deliveries.",
     recorded: "Delivery recorded.", recordError: "Could not record the delivery. Try again." },
 };
 
@@ -88,13 +90,14 @@ async function loadPackage(shipment, signal) {
   return response.json();
 }
 
-export function PackageReceipts({ shipment, lang }) {
+export function PackageReceipts({ shipment, lang, focusPlans = false }) {
   const t = copy[lang] || copy.es;
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const attempts = useRef(new Map());
+  const plansSection = useRef(null);
 
   useEffect(() => {
     const job = new AbortController();
@@ -105,6 +108,16 @@ export function PackageReceipts({ shipment, lang }) {
     });
     return () => job.abort();
   }, [shipment]);
+
+  const plansLoaded = !!data || error;
+  useEffect(() => {
+    if (!focusPlans || !plansLoaded) return;
+    const frame = requestAnimationFrame(() => {
+      plansSection.current?.focus({ preventScroll: true });
+      plansSection.current?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusPlans, plansLoaded]);
 
   async function record(order, lines) {
     if (busy) return false;
@@ -135,32 +148,36 @@ export function PackageReceipts({ shipment, lang }) {
     }
   }
 
-  if (!data?.items.length && !data?.plans.length && !error) return null;
+  if (!data?.items.length && !data?.plans.length && !error && !focusPlans) return null;
   const quantity = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
   const amounts = (lines, field = "quantity") => lines.map((line) => line.title + " · " + quantity.format(line[field]) + " " + line.unit).join(", ");
   const orders = new Map((data?.items || []).map((item) => [item.shipment, item.title || t.receipt]));
   return <>
-    {data?.plans.length > 0 && <Section id="package-plans" title={t.plans}>
-      <ul className="panel m-0 list-none space-y-2">
-        {data.plans.map((plan) => {
-          const pending = plan.lines.filter((line) => line.remaining > 0);
-          const received = plan.lines.filter((line) => line.received > 0);
-          return <li key={plan.order.shipment} className="space-y-1">
-            <a className="btn-link break-words" href={plan.order.url}>{plan.order.title || t.receipt}</a>
-            <p className="help">{amounts(plan.lines)}</p>
-            {received.length > 0 && <p className="help">{t.received} · {amounts(received, "received")}</p>}
-            {pending.length > 0 ? <>
-              <p className="help">{t.remaining} · {amounts(pending, "remaining")}</p>
-              <Busy className="btn btn-sm min-h-11" type="button" disabled={!!busy}
-                busy={busy === plan.order.shipment} onClick={() => void record(plan.order.shipment)}>{t.receive}</Busy>
-            </> : <p className="help">{t.receivedAll}</p>}
-            <PackageQuantities plan={plan} t={t} busy={!!busy} onRecord={(lines) => record(plan.order.shipment, lines)} />
-          </li>;
-        })}
-      </ul>
-      {message && <p className="help" role="status">{message}</p>}
-    </Section>}
-    {(error || data?.items.length > 0) && <Section id="package-receipts" title={t.title}>
+    {(focusPlans || data?.plans.length > 0) && <div ref={plansSection} className="scroll-mt-24"
+      aria-labelledby="package-plans" tabIndex={focusPlans ? -1 : undefined} data-hoard-arrived={focusPlans ? "" : undefined}>
+      {focusPlans && <a className="btn-link inline-flex min-h-11 items-center" href="/#today">{t.today}</a>}
+      <Section id="package-plans" title={t.plans}>
+        {data?.plans.length ? <ul className="panel m-0 list-none space-y-2">
+          {data.plans.map((plan) => {
+            const pending = plan.lines.filter((line) => line.remaining > 0);
+            const received = plan.lines.filter((line) => line.received > 0);
+            return <li key={plan.order.shipment} className="space-y-1">
+              <a className="btn-link break-words" href={plan.order.url}>{plan.order.title || t.receipt}</a>
+              <p className="help">{amounts(plan.lines)}</p>
+              {received.length > 0 && <p className="help">{t.received} · {amounts(received, "received")}</p>}
+              {pending.length > 0 ? <>
+                <p className="help">{t.remaining} · {amounts(pending, "remaining")}</p>
+                <Busy className="btn btn-sm min-h-11" type="button" disabled={!!busy}
+                  busy={busy === plan.order.shipment} onClick={() => void record(plan.order.shipment)}>{t.receive}</Busy>
+              </> : <p className="help">{t.receivedAll}</p>}
+              <PackageQuantities plan={plan} t={t} busy={!!busy} onRecord={(lines) => record(plan.order.shipment, lines)} />
+            </li>;
+          })}
+        </ul> : <p className="help" role="status">{error ? t.reverseError : data ? t.emptyPlans : t.loadingPlans}</p>}
+        {message && <p className="help" role="status">{message}</p>}
+      </Section>
+    </div>}
+    {((error && !focusPlans) || data?.items.length > 0) && <Section id="package-receipts" title={t.title}>
       {error ? <p className="help" role="status">{t.reverseError}</p> : <>
         <ul className="panel m-0 list-none space-y-2">
           {data.items.map((item) => <li key={item.shipment + ":" + item.receipt}>

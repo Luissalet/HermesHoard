@@ -35,7 +35,7 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_destination_search` busca ubicaciones, movimientos o proyectos para un envío. Devuelve la dirección y, cuando la memoria los ofrece, el localizador y la revisión.
 
-`hermes_today` muestra recepciones pendientes en Envíos. El motivo `purchase_receipt` incluye el número de líneas pendientes y, si queda una sola, la cantidad y su unidad.
+`hermes_today` muestra recepciones pendientes en Envíos. El motivo `purchase_receipt` incluye el número de líneas pendientes y, si queda una sola, la cantidad y su unidad. `package_receipt` lleva a la previsión de un paquete entregado que aún tiene cantidades por registrar.
 
 `shipment_purchase_line_add` añade una línea a un envío existente. `shipment_purchase_project_set` asocia el proyecto que se usará al enviar sus recepciones a la familia.
 

@@ -359,7 +359,8 @@ export default function Detalle({ param, query }) {
   } : null;
   const lineId = query?.get("line");
   const purchasePanel = query?.get("panel") === "purchase-lines";
-  const fromFamily = query?.get("from") === "family" && !purchasePanel && !receiptId && !lineId;
+  const packagePanel = query?.get("panel") === "package-plans";
+  const fromFamily = query?.get("from") === "family" && !purchasePanel && !packagePanel && !receiptId && !lineId;
   return (
     <div className="space-y-6">
       <Header s={s} onChanged={reload} fromFamily={fromFamily} related={!isPrivate && !renaming} editing={renaming} setEditing={setRenaming} />
@@ -367,7 +368,7 @@ export default function Detalle({ param, query }) {
       <ErrorBox error={error} />
       <EtaPanel s={s} similar={data.similar || []} onChanged={reload} />
       <PickupPanel s={s} />
-      <PackageReceipts key={s.id} shipment={s.id} lang={lang} />
+      <PackageReceipts key={s.id} shipment={s.id} lang={lang} focusPlans={packagePanel} />
       <PurchaseLines key={s.id} shipment={s.id} lang={lang} focus={purchasePanel} receiptId={receiptId} lineId={lineId}
         pendingPage={query?.get("pending_page")} historyOrigin={historyOrigin} />
       <ShipmentTransfers key={"transfers-" + s.id} shipment={s.id} lang={lang} />
