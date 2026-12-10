@@ -14,13 +14,13 @@ import { fillMissingQuantities } from "./receipt-draft.js";
 const PurchasePackagePlans = lazy(() => import("./PurchasePackagePlans.jsx"));
 
 const copy = {
-  es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente",
+  es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente", surplus: "Recibido de más",
     quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
     fill: "Rellenar cantidades pendientes", loadingPlans: "Cargando paquetes previstos…", returnPending: "Volver a recepciones pendientes",
     returnHistory: "Volver al historial de recepciones", failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada.",
     source: "Artículo de origen", lineLink: "Copiar enlace de la línea", loading: "Cargando líneas del pedido…",
     loadError: "No se han podido cargar las líneas del pedido.", retry: "Reintentar", link: "Copiar enlace de la recepción", missingLine: "No se ha encontrado esa línea en el pedido.", missingReceipt: "No se ha encontrado esa recepción en el envío." },
-  en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending",
+  en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending", surplus: "Received in excess",
     quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
     fill: "Fill outstanding quantities", loadingPlans: "Loading expected packages…", returnPending: "Back to pending receipts",
     returnHistory: "Back to receipt history", failed: "Could not record the delivery. Try again.", saved: "Delivery recorded.",
@@ -146,6 +146,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             {[[t.ordered, line.quantity], [t.received, line.received], [t.pending, line.pending]].map(([label, amount]) =>
               <div key={label}><dt className="help">{label}</dt><dd className="m-0">{number.format(amount)} {line.unit}</dd></div>)}
+            {line.extra_received > 0 && <div><dt className="help">{t.surplus}</dt><dd className="m-0">{number.format(line.extra_received)} {line.unit}</dd></div>}
           </dl>
           {line.pending > 0 && <label className="flex flex-wrap items-center gap-2">
             <span>{t.quantity} · {line.title || line.line_id}</span>
