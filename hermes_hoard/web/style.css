@@ -68,7 +68,7 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 .receipt-history-links a { display: inline-flex; align-items: center; }
 .receipt-history-transfer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .receipt-history-transfer button { min-height: 44px; }
-.receipt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.receipt-pager:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .receipt-pager a { display: inline-flex; min-height: 44px; align-items: center; }
 .today-list a { display: grid; min-height: 44px; padding: 6px 0; overflow-wrap: anywhere; text-decoration: none; }
 .today-list a:hover strong { text-decoration: underline; }

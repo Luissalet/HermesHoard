@@ -86,9 +86,11 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
   const returnQuery = new URLSearchParams({ page: pendingPage || "1", shipment });
   if (lineId) returnQuery.set("line", lineId);
   const back = pendingPage && "/#pending-receipts?" + returnQuery;
-  const historyBack = historyOrigin && "/#receipt-history?" + new URLSearchParams({
+  const historyQuery = historyOrigin && new URLSearchParams({
     q: historyOrigin.history_q, view: historyOrigin.history_view, page: historyOrigin.history_page, shipment, receipt: receiptId,
   });
+  if (historyOrigin?.history_package) historyQuery.set("package", historyOrigin.history_package);
+  const historyBack = historyQuery && "/#receipt-history?" + historyQuery;
   const historySuffix = historyOrigin ? "&" + new URLSearchParams(historyOrigin) : "";
 
   async function record(event) {

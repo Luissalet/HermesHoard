@@ -14,14 +14,14 @@ const copy = {
     saveError: "No se ha podido guardar el vínculo.", reverseError: "No se han podido consultar las recepciones de este paquete.",
     receive: "Registrar lo previsto", remaining: "Por recibir", receivedAll: "Previsión recibida", received: "Recibido",
     partial: "Registrar otras cantidades", amount: "Cantidad recibida", savePartial: "Registrar estas cantidades", inventory: "Inventario",
-    today: "Volver a Hoy", loadingPlans: "Cargando previsión…", emptyPlans: "Este paquete no tiene previsiones.",
+    today: "Volver a Hoy", receiptHistory: "Ver historial del paquete", loadingPlans: "Cargando previsión…", emptyPlans: "Este paquete no tiene previsiones.",
     recorded: "Recepción registrada.", recordError: "No se ha podido registrar la recepción. Reinténtalo." },
   en: { title: "Receipts in this package", plans: "Expected in this package", shipment: "Package", receipt: "Receipt", link: "Link package",
     change: "Change package", unlink: "Unlink package", loaded: "Package linked.", removed: "Package unlinked.",
     saveError: "Could not save the package link.", reverseError: "Could not load the receipts in this package.",
     receive: "Record expected delivery", remaining: "Still to receive", receivedAll: "Expected delivery received", received: "Received",
     partial: "Record different quantities", amount: "Received quantity", savePartial: "Record these quantities", inventory: "Inventory",
-    today: "Back to Today", loadingPlans: "Loading expected delivery…", emptyPlans: "This package has no expected deliveries.",
+    today: "Back to Today", receiptHistory: "View package history", loadingPlans: "Loading expected delivery…", emptyPlans: "This package has no expected deliveries.",
     recorded: "Delivery recorded.", recordError: "Could not record the delivery. Try again." },
 };
 
@@ -181,6 +181,9 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
     </div>}
     {((error && !focusPlans) || data?.items.length > 0) && <Section id="package-receipts" title={t.title}>
       {error ? <p className="help" role="status">{t.reverseError}</p> : <>
+        <a className="btn-link inline-flex min-h-11 items-center" href={"/#receipt-history?" + new URLSearchParams({ package: shipment })}>
+          {t.receiptHistory}
+        </a>
         <ul className="panel m-0 list-none space-y-2">
           {data.items.map((item) => <li key={item.shipment + ":" + item.receipt}>
             <a className="btn-link break-words" href={item.url}>{item.title || t.receipt}</a>{" · "}

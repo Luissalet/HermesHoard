@@ -356,6 +356,7 @@ export default function Detalle({ param, query }) {
     history_q: query.get("history_q") || "",
     history_view: query.get("history_view") || "all",
     history_page: query.get("history_page"),
+    ...(query.has("history_package") ? { history_package: query.get("history_package") } : {}),
   } : null;
   const lineId = query?.get("line");
   const purchasePanel = query?.get("panel") === "purchase-lines";
