@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { clock } from "../format.js";
+import PurchaseLineQuantity from "./PurchaseLineQuantity.jsx";
 
 const copy = {
   es: { title: "Recorrido de la línea", plans: "Paquetes previstos", receipts: "Entregas de esta línea",
@@ -10,7 +11,7 @@ const copy = {
     noPackage: "No linked package", empty: "This line has no expected packages or deliveries yet." },
 };
 
-export default function PurchaseLineActivity({ line, lang, number, focused }) {
+export default function PurchaseLineActivity({ line, lang, number, focused, shipment, reload }) {
   const t = copy[lang] || copy.es;
   const { packages, receipts } = line.activity;
   const amount = (quantity, unit = line.unit) => number.format(quantity) + " " + unit;
@@ -21,6 +22,7 @@ export default function PurchaseLineActivity({ line, lang, number, focused }) {
   return <details ref={panel} data-line-activity="">
     <summary className="min-h-11 content-center font-semibold">{t.title}</summary>
     <div className="space-y-2 pb-2 pl-3 border-l" style={{ borderColor: "var(--line)" }}>
+      <PurchaseLineQuantity shipment={shipment} line={line} lang={lang} number={number} reload={reload} />
       {!packages.length && !receipts.length && <p className="help">{t.empty}</p>}
       {packages.length > 0 && <div>
         <p className="font-medium">{t.plans}</p>

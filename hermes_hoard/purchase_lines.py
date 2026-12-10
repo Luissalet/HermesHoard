@@ -77,6 +77,10 @@ class RevisedQuantity(BaseModel):
     quantity: FiniteFloat = Field(ge=0)
 
 
+class OrderedQuantity(ShipmentQuery, RevisedQuantity):
+    pass
+
+
 class ReceiptCorrection(ShipmentQuery):
     receipt: str
     request_id: str
@@ -119,6 +123,8 @@ def track(modules, args):
                  "lines": list(lines.values()), "receipts": previous.get("receipts", [])}
         if previous.get("inventory_items"):
             order["inventory_items"] = previous["inventory_items"]
+        if previous.get("quantity_changes"):
+            order["quantity_changes"] = previous["quantity_changes"]
         new_extra = {**extra, "purchase_order": order}
         if row:
             row = store.update_shipment(row["id"], extra=new_extra)
@@ -338,6 +344,29 @@ def correct(modules, args):
     return family.once(store.db, "shipment_correct_receipt", args, write)
 
 
+def remember_quantity_change(order, line_id, before, after, unit, source=None):
+    change = {"at": datetime.now(timezone.utc).isoformat(), "before": before, "after": after, "unit": unit}
+    if source is not None:
+        change["source"] = source
+    order.setdefault("quantity_changes", {}).setdefault(line_id, []).append(change)
+
+
+def set_ordered_quantity(modules, args):
+    svc = services(modules, "shipments")
+    with svc.store.db.transaction():
+        _, shipment = lookup(modules, args.shipment)
+        extra = shipment.get("extra") or {}
+        order = extra.get("purchase_order") or {}
+        line = next((candidate for candidate in order.get("lines", []) if candidate["line_id"] == args.line_id), None)
+        if line is None:
+            raise HTTPException(404, detail="missing_purchase_line")
+        if line["quantity"] != args.quantity:
+            remember_quantity_change(order, args.line_id, line["quantity"], args.quantity, line["unit"])
+            line["quantity"] = args.quantity
+            shipment = svc.store.update_shipment(args.shipment, extra=extra)
+        return {"quantity": line["quantity"], "reference": family.reference(shipment, "line:" + args.line_id)}
+
+
 def add_line_activity(order, shipment):
     activity = {line["line_id"]: {"packages": [], "receipts": []} for line in order["lines"]}
     for plan in order["package_plans"]:
@@ -355,7 +384,7 @@ def add_line_activity(order, shipment):
                 })
     for line in order["lines"]:
         line_id = line["line_id"]
-        line["activity"] = activity[line_id]
+        line["activity"] = {**activity[line_id], "changes": order.get("quantity_changes", {}).get(line_id, [])}
         line["reference"] = family.reference(shipment, "line:" + line_id)
         line["url"] = purchase_line_url(shipment["id"], line_id)
 
@@ -439,6 +468,7 @@ OPERATIONS = {
     "track_purchase_lines": (Track, track, "Track ordered lines and their optional package allocations, returning their family references."),
     "shipment_purchase_lines": (ShipmentQuery, get, "Read ordered, received and pending quantities and the expected packages and recorded deliveries for each line."),
     "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
+    "shipment_purchase_quantity_set": (OrderedQuantity, set_ordered_quantity, "Change the ordered quantity of a line while keeping its receipts and package plans."),
     "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
     "shipment_correct_receipt": (ReceiptCorrection, correct, "Correct recorded quantities on an existing receipt in Hermes."),
     "shipment_receive_package_plan": (PackageReceipt, receive_package_plan, "Record expected or explicitly received quantities of a package as a linked receipt."),
@@ -479,6 +509,10 @@ def install(app, modules):
     @app.post("/api/shipment-purchase-line")
     async def add(args: LineAdd):
         return add_line(modules, args)
+
+    @app.post("/api/shipment-purchase-quantity")
+    async def set_quantity(args: OrderedQuantity):
+        return set_ordered_quantity(modules, args)
 
     @app.post("/api/shipment-package-plans")
     async def plan_package(args: PackagePlanEdit):

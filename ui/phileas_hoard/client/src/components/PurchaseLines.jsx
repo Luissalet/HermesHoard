@@ -78,7 +78,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
     {loadError && <button className="btn-link" type="button" onClick={reload}>{t.retry}</button>}
   </div>;
 
-  const lines = (order?.lines || []).map((line) => ({ line_id: line.line_id, quantity: Number(values[line.line_id]) || 0 }))
+  const lines = (order?.lines || []).filter((line) => line.pending > 0).map((line) => ({ line_id: line.line_id, quantity: Number(values[line.line_id]) || 0 }))
     .filter((line) => line.quantity > 0);
   const canFill = order?.lines.some((line) => line.pending > 0 && !values[line.line_id]);
   const draftForm = "receipt-draft-" + shipment;
@@ -152,7 +152,8 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
             <input type="number" step="any" min="0" form={draftForm} value={values[line.line_id] ?? ""} disabled={busy}
               onChange={(event) => setValues({ ...values, [line.line_id]: event.target.value })} />
           </label>}
-          <PurchaseLineActivity line={line} lang={lang} number={number} focused={focusActivity && line.line_id === lineId} />
+          <PurchaseLineActivity line={line} lang={lang} number={number} focused={focusActivity && line.line_id === lineId}
+            shipment={shipment} reload={reload} />
           <InventoryItemForm shipment={shipment} line={line} lang={lang} reload={reload} />
         </div>)}
         {order.lines.some((line) => line.pending > 0) && <Busy type="submit" form={draftForm} className="btn btn-sm"
