@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from .family_delivery import tool
-from .purchase_lines import receipt_url
+from .purchase_lines import package_record, receipt_quantities, receipt_url
 from .purchases import shipment_address
 from .shipment_transfers import receipt_transfers
 from .today import read_section
@@ -24,15 +24,20 @@ class HistoryQuery(BaseModel):
     receipt: str = ""
 
 
-TOOL = tool("hermes_receipt_history", "Find recorded deliveries and filter by family transfer status.",
+TOOL = tool("hermes_receipt_history", "Find recorded deliveries by order, item or tracking number and filter by transfer status.",
             HistoryQuery, read_only=True)
 
 
 def rows(svc, query, view):
     records = svc.store.db.query(
-        """SELECT s.id, s.label, s.order_ref, delivery.value AS receipt,
-                  json_extract(s.extra, '$.purchase_order.origin') AS order_origin
-           FROM shipments AS s, json_each(s.extra, '$.purchase_order.receipts') AS delivery
+        """SELECT s.id, s.label, s.order_ref, s.tracking_number AS shipment_number, delivery.value AS receipt,
+                  json_extract(s.extra, '$.purchase_order.origin') AS order_origin,
+                  package.id AS package_id, package.label AS package_label,
+                  package.item AS package_item, package.tracking_number AS package_number
+           FROM shipments AS s CROSS JOIN json_each(s.extra, '$.purchase_order.receipts') AS delivery
+           LEFT JOIN shipment_receipt_packages AS link
+             ON link.shipment_id = s.id AND link.receipt_id = json_extract(delivery.value, '$.id')
+           LEFT JOIN shipments AS package ON package.id = link.package_id
            ORDER BY json_extract(delivery.value, '$.received_at') DESC, s.id, delivery.key DESC"""
     )
     terms = query.casefold().split()
@@ -40,10 +45,15 @@ def rows(svc, query, view):
     result = []
     for record in records:
         receipt = json.loads(record["receipt"])
-        lines = [{"line_id": line["line_id"], "title": line.get("title") or line["line_id"],
-                  "quantity": line["quantity"], "unit": line["unit"]} for line in receipt["lines"]]
+        lines = receipt_quantities(receipt)
         label = record["label"] or record["order_ref"]
-        searchable = " ".join([label or "", record["order_ref"] or "", *(line["title"] for line in lines)])
+        package = None
+        if record["package_id"]:
+            package = package_record({"id": record["package_id"], "label": record["package_label"],
+                                      "item": record["package_item"], "tracking_number": record["package_number"]})
+        package_title = package["title"] if package else ""
+        searchable = " ".join([label or "", record["order_ref"] or "", *(line["title"] for line in lines),
+                               package_title, record["package_number"] or "", record["shipment_number"] or ""])
         text = searchable.casefold()
         if any(term not in text for term in terms):
             continue
@@ -59,7 +69,8 @@ def rows(svc, query, view):
         result.append({"shipment": record["id"], "title": label, "order_ref": record["order_ref"], "order_origin": origin,
                        "receipt": receipt["id"], "received_at": receipt["received_at"], "lines": lines,
                        "adjusted": bool(receipt.get("corrections")), "url": receipt_url(record["id"], receipt["id"]),
-                       "transfers": handoffs})
+                       "transfers": handoffs, "package": package,
+                       "tracking_number": (package or {}).get("tracking_number") or record["shipment_number"]})
     return result
 
 

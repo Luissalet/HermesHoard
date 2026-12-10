@@ -2,7 +2,7 @@ import { node, request, rootLanguage } from "./module-actions.js";
 
 const lang = rootLanguage();
 const copy = {
-  es: { title: "Historial de recepciones", back: "Volver a Hoy", label: "Buscar por pedido, envío o artículo",
+  es: { title: "Historial de recepciones", back: "Volver a Hoy", label: "Buscar por pedido, envío, artículo o seguimiento",
     filters: "Filtrar recepciones", all: "Todas", open: "Por resolver", confirmed: "Con confirmación",
     search: "Buscar", clear: "Borrar búsqueda", loading: "Cargando recepciones…", off: "El módulo de Envíos está desactivado.",
     empty: "Todavía no hay recepciones registradas.", noOpen: "No hay envíos a la familia por resolver.",
@@ -10,10 +10,10 @@ const copy = {
     error: "No se ha podido cargar el historial.", retry: "Reintentar", adjusted: "Cantidades ajustadas",
     pending: "En curso", failed: "Con error",
     unconfirmed: "Sin confirmar", check: "Consultar de nuevo", transferError: "No se ha podido consultar el envío.",
-    openOrder: "Abrir pedido de origen", destinations: { homehoard: "Inventario", cookhoard: "Despensa", ledger: "Conciliación" },
+    openOrder: "Abrir pedido de origen", openPackage: "Abrir paquete", tracking: "Seguimiento", destinations: { homehoard: "Inventario", cookhoard: "Despensa", ledger: "Conciliación" },
     openDestination: { homehoard: "Abrir en inventario", cookhoard: "Abrir en despensa", ledger: "Abrir conciliación" },
     shipment: "Envío", previous: "Anterior", next: "Siguiente", range: (first, last, total) => first + "–" + last + " de " + total },
-  en: { title: "Receipt history", back: "Back to Today", label: "Search by order, shipment or item",
+  en: { title: "Receipt history", back: "Back to Today", label: "Search by order, shipment, item or tracking number",
     filters: "Filter receipts", all: "All", open: "Needs attention", confirmed: "With confirmation",
     search: "Search", clear: "Clear search", loading: "Loading receipts…", off: "The Shipments module is off.",
     empty: "No receipts have been recorded yet.", noOpen: "No family transfers need attention.",
@@ -21,7 +21,7 @@ const copy = {
     error: "Could not load receipt history.", retry: "Retry", adjusted: "Quantities adjusted",
     pending: "In progress", failed: "Failed",
     unconfirmed: "Unconfirmed", check: "Check again", transferError: "Could not check the transfer.",
-    openOrder: "Open original order", destinations: { homehoard: "Inventory", cookhoard: "Pantry", ledger: "Reconciliation" },
+    openOrder: "Open original order", openPackage: "Open package", tracking: "Tracking", destinations: { homehoard: "Inventory", cookhoard: "Pantry", ledger: "Reconciliation" },
     openDestination: { homehoard: "Open in inventory", cookhoard: "Open in pantry", ledger: "Open reconciliation" },
     shipment: "Shipment", previous: "Previous", next: "Next", range: (first, last, total) => first + "–" + last + " of " + total },
 };
@@ -113,10 +113,17 @@ function entry(row, origin) {
   for (const line of row.lines) {
     link.append(node("span", line.title + " · " + quantity.format(line.quantity) + " " + line.unit));
   }
+  if (!row.package?.tracking_number && row.tracking_number) {
+    link.append(node("span", t.tracking + " · " + row.tracking_number));
+  }
   if (row.adjusted) link.append(node("span", t.adjusted));
   li.append(link);
-  if (row.order_origin?.uri || row.transfers.length) {
-    const group = node("div", "", { className: "receipt-history-transfers" });
+  if (row.package || row.order_origin?.uri || row.transfers.length) {
+    const group = node("div", "", { className: "receipt-history-links" });
+    if (row.package) {
+      const label = [...new Set([row.package.title, row.package.tracking_number])].filter(Boolean).join(" · ");
+      group.append(node("a", label ? t.openPackage + " · " + label : t.openPackage, { href: row.package.url }));
+    }
     if (row.order_origin?.uri) group.append(node("a", t.openOrder, { href: familyAddress(row.order_origin) }));
     group.append(...row.transfers.map((transfer) => transferItem(row, transfer)));
     li.append(group);
