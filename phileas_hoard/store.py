@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from decimal import Decimal
 from typing import Any, Callable, Iterable, Optional
 
 from .db import Database
@@ -154,6 +155,21 @@ class Store:
             conn.execute("UPDATE mails SET shipment_id = ? WHERE shipment_id = ?", (keep, drop))
             conn.execute("UPDATE notifications SET shipment_id = ? WHERE shipment_id = ?", (keep, drop))
             conn.execute("UPDATE shipment_receipt_packages SET package_id = ? WHERE package_id = ?", (keep, drop))
+            plans = conn.execute(
+                """SELECT incoming.shipment_id, incoming.line_id, incoming.quantity, current.quantity AS existing
+                   FROM shipment_package_plans AS incoming
+                   LEFT JOIN shipment_package_plans AS current
+                     ON current.shipment_id = incoming.shipment_id AND current.line_id = incoming.line_id
+                    AND current.package_id = ?
+                   WHERE incoming.package_id = ?""",
+                (keep, drop),
+            ).fetchall()
+            conn.executemany(
+                """INSERT INTO shipment_package_plans(shipment_id, package_id, line_id, quantity) VALUES (?, ?, ?, ?)
+                   ON CONFLICT(shipment_id, package_id, line_id) DO UPDATE SET quantity = excluded.quantity""",
+                [(plan["shipment_id"], keep, plan["line_id"],
+                  float(Decimal(str(plan["quantity"])) + Decimal(str(plan["existing"] or 0)))) for plan in plans],
+            )
             conn.execute("DELETE FROM shipments WHERE id = ?", (drop,))
         return self.shipment(keep)
 

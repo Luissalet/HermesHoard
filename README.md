@@ -33,7 +33,7 @@ Use **Ctrl+K** from either module to go to Search. Arrow keys move between resul
 
 **Recently opened** keeps the last six records opened from Search in the current browser. Open them again from Search or clear the list there.
 
-When a family app sends an order, **Order lines** in the shipment shows ordered, received and pending quantities. Record each delivery on the same shipment. Use **Link package** to associate a partial receipt with a separate carrier shipment. The package lists the receipts it delivered.
+When a family app sends an order, **Order lines** in the shipment shows ordered, received and pending quantities. Record each delivery on the same shipment. Use **Link package** to associate a partial receipt with a separate carrier shipment. The package lists the receipts it delivered. **Plan a package** assigns expected quantities to a tracked package before it arrives.
 
 Open a recorded delivery to send its quantities to a pantry or inventory location, or reconcile the amount paid against a Ledger movement. Open the confirmed destination from the receipt. Choose **Send receipts to inventory** to send several partial deliveries of the same order to the same location with one action.
 

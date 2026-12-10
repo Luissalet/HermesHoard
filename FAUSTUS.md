@@ -21,6 +21,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `track_purchase_lines` recibe un pedido de familia y devuelve la referencia del envío. `shipment_receive_lines` registra una entrega parcial y `shipment_purchase_lines` devuelve el total recibido y pendiente por línea. `family_delivery_get` recupera el recibo original por identificador de petición.
 
+`shipment_package_plan_set` guarda las cantidades previstas de cada línea del pedido para el paquete indicado. `shipment_purchase_lines` y `shipment_package_receipts` muestran la previsión y lo ya recibido.
+
 `shipment_receipt_package_set` vincula una recepción a su paquete de seguimiento. Una cadena vacía en `package` quita el vínculo. `shipment_package_receipts` lista las recepciones del paquete con su enlace exacto.
 
 `shipment_send_delivery_lines` envía las cantidades de una recepción a una ubicación de despensa o inventario. `shipment_reconcile_receipt` concilia los importes de esa recepción en unidades monetarias menores con un movimiento. Ambas herramientas conservan la referencia confirmada por el destino.

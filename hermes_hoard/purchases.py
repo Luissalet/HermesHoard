@@ -56,6 +56,12 @@ def shipment_address(ident):
             "url": f"/shipments/#/envio/{quote(ident, safe='')}?from=family"}
 
 
+def package_record(row):
+    return {**shipment_address(row["id"]), "shipment": row["id"],
+            "title": row["label"] or row["item"] or row["tracking_number"],
+            "tracking_number": row["tracking_number"]}
+
+
 def register(modules, args):
     origin = purchase(modules, args.source)
     svc = services(modules, "shipments")

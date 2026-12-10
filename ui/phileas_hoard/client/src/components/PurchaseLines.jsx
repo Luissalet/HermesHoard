@@ -8,6 +8,7 @@ import ReceiptInventoryBatch from "./ReceiptInventoryBatch.jsx";
 import ReceiptCorrection from "./ReceiptCorrection.jsx";
 import InventoryItemForm from "./InventoryItemForm.jsx";
 import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx";
+import PurchasePackagePlans from "./PurchasePackagePlans.jsx";
 import { fillMissingQuantities } from "./receipt-draft.js";
 
 const copy = {
@@ -150,6 +151,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
         </div>)}
         {order.lines.some((line) => line.pending > 0) && <Busy type="submit" form={draftForm} className="btn btn-sm"
           busy={busy} disabled={!lines.length}>{t.record}</Busy>}
+      <PurchasePackagePlans shipment={shipment} order={order} lang={lang} reload={reload} />
       {saved && <p className="help" role="status">{t.saved}</p>}
       {error && <p className="help" role="alert">{t.failed}</p>}
       {order.receipts.length > 0 && <div>
