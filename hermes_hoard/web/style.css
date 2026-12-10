@@ -52,7 +52,7 @@ footer p { font-size: 13px; margin-bottom: 6px; }
 .preparation-board-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .preparation-board-list a { flex: 1 1 12rem; min-width: 0; }
 .preparation-board-list button { min-height: 44px; }
-#preparation-board-filters a[aria-current] { font-weight: 700; }
+#preparation-board-filters a[aria-current], #receipt-history-filters a[aria-current] { font-weight: 700; }
 .receipt-history-search { max-width: 46rem; margin-bottom: 12px; }
 .receipt-history-search label { display: block; margin-bottom: 4px; }
 .receipt-history-search div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
