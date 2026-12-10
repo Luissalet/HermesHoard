@@ -21,7 +21,7 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `track_purchase_lines` recibe un pedido de familia y devuelve la referencia del envío. `payload.packages` admite paquetes con `tracking_number` y `lines` con `line_id` y `quantity`. Hermes reutiliza o crea la ficha del paquete y devuelve su referencia en `details.packages`. `shipment_receive_lines` registra una entrega parcial y `shipment_purchase_lines` devuelve el total recibido y pendiente por línea. `family_delivery_get` recupera el recibo original por identificador de petición.
 
-`shipment_package_plan_set` guarda las cantidades previstas de cada línea del pedido para el paquete indicado. `shipment_purchase_lines` y `shipment_package_receipts` muestran la previsión y lo ya recibido.
+`shipment_package_plan_set` guarda las cantidades previstas de cada línea del pedido para el paquete indicado. `shipment_purchase_lines` y `shipment_package_receipts` muestran la previsión y lo ya recibido. `shipment_receive_package_plan` registra lo que aún falta de un paquete y devuelve la referencia de la recepción enlazada.
 
 `shipment_receipt_package_set` vincula una recepción a su paquete de seguimiento. Una cadena vacía en `package` quita el vínculo. `shipment_package_receipts` lista las recepciones del paquete con su enlace exacto.
 

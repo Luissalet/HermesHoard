@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy, CopyButton, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
@@ -8,18 +8,19 @@ import ReceiptInventoryBatch from "./ReceiptInventoryBatch.jsx";
 import ReceiptCorrection from "./ReceiptCorrection.jsx";
 import InventoryItemForm from "./InventoryItemForm.jsx";
 import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx";
-import PurchasePackagePlans from "./PurchasePackagePlans.jsx";
 import { fillMissingQuantities } from "./receipt-draft.js";
+
+const PurchasePackagePlans = lazy(() => import("./PurchasePackagePlans.jsx"));
 
 const copy = {
   es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente",
     quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
-    fill: "Rellenar cantidades pendientes", returnPending: "Volver a recepciones pendientes",
+    fill: "Rellenar cantidades pendientes", loadingPlans: "Cargando paquetes previstos…", returnPending: "Volver a recepciones pendientes",
     returnHistory: "Volver al historial de recepciones", failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada.",
     link: "Copiar enlace de la recepción", missingLine: "No se ha encontrado esa línea en el pedido.", missingReceipt: "No se ha encontrado esa recepción en el envío." },
   en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending",
     quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
-    fill: "Fill outstanding quantities", returnPending: "Back to pending receipts",
+    fill: "Fill outstanding quantities", loadingPlans: "Loading expected packages…", returnPending: "Back to pending receipts",
     returnHistory: "Back to receipt history", failed: "Could not record the delivery. Try again.", saved: "Delivery recorded.",
     link: "Copy receipt link", missingLine: "That line could not be found in this order.", missingReceipt: "That receipt could not be found in this shipment." },
 };
@@ -151,7 +152,9 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
         </div>)}
         {order.lines.some((line) => line.pending > 0) && <Busy type="submit" form={draftForm} className="btn btn-sm"
           busy={busy} disabled={!lines.length}>{t.record}</Busy>}
-      <PurchasePackagePlans shipment={shipment} order={order} lang={lang} reload={reload} />
+      <Suspense fallback={<p className="help" role="status">{t.loadingPlans}</p>}>
+        <PurchasePackagePlans shipment={shipment} order={order} lang={lang} reload={reload} />
+      </Suspense>
       {saved && <p className="help" role="status">{t.saved}</p>}
       {error && <p className="help" role="alert">{t.failed}</p>}
       {order.receipts.length > 0 && <div>
