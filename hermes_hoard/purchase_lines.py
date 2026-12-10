@@ -27,6 +27,7 @@ class QuantityLine(Increment):
 
 
 class PurchaseLine(QuantityLine):
+    quantity: FiniteFloat = Field(ge=0)
     expected_minor: int | None = None
 
 
@@ -116,15 +117,21 @@ def track(modules, args):
         extra = (row["extra"] or {}) if row else {}
         previous = extra.get("purchase_order") or {}
         lines = {line["line_id"]: line for line in previous.get("lines", [])}
-        lines.update({line.line_id: line.model_dump(mode="json", exclude_none=True) for line in payload.lines})
+        origin = args.origin.model_dump(mode="json", exclude_none=True)
         order = {"key": order_key, "currency": payload.currency.upper(), "order_ref": payload.order_ref,
-                 "origin": args.origin.model_dump(mode="json", exclude_none=True), "flow_id": args.flow_id,
+                 "origin": origin, "flow_id": args.flow_id,
                  "scope": args.scope.model_dump(exclude_none=True), "project": args.project.model_dump(exclude_none=True),
-                 "lines": list(lines.values()), "receipts": previous.get("receipts", [])}
+                 "receipts": previous.get("receipts", [])}
         if previous.get("inventory_items"):
             order["inventory_items"] = previous["inventory_items"]
         if previous.get("quantity_changes"):
             order["quantity_changes"] = previous["quantity_changes"]
+        for incoming in payload.lines:
+            existing_line = lines.get(incoming.line_id)
+            if existing_line is not None and incoming.quantity != existing_line["quantity"]:
+                remember_quantity_change(order, incoming.line_id, existing_line["quantity"], incoming.quantity, incoming.unit, origin)
+            lines[incoming.line_id] = incoming.model_dump(mode="json", exclude_none=True)
+        order["lines"] = list(lines.values())
         new_extra = {**extra, "purchase_order": order}
         if row:
             row = store.update_shipment(row["id"], extra=new_extra)
