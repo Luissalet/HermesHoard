@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { FamilyLinks } from "../../../../shared/Family.jsx";
-import { Busy, CopyButton, Section } from "./ui.jsx";
+import { FamilyLinks, familyRefAddress } from "../../../../shared/Family.jsx";
+import { Busy, CopyButton, Section, useLoad } from "./ui.jsx";
 import { clock, locale } from "../format.js";
 import ReceiptHandoff from "./ReceiptHandoff.jsx";
 import PurchaseLineActivity from "./PurchaseLineActivity.jsx";
@@ -18,12 +18,14 @@ const copy = {
     quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
     fill: "Rellenar cantidades pendientes", loadingPlans: "Cargando paquetes previstos…", returnPending: "Volver a recepciones pendientes",
     returnHistory: "Volver al historial de recepciones", failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada.",
-    link: "Copiar enlace de la recepción", missingLine: "No se ha encontrado esa línea en el pedido.", missingReceipt: "No se ha encontrado esa recepción en el envío." },
+    source: "Artículo de origen", lineLink: "Copiar enlace de la línea", loading: "Cargando líneas del pedido…",
+    loadError: "No se han podido cargar las líneas del pedido.", retry: "Reintentar", link: "Copiar enlace de la recepción", missingLine: "No se ha encontrado esa línea en el pedido.", missingReceipt: "No se ha encontrado esa recepción en el envío." },
   en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending",
     quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
     fill: "Fill outstanding quantities", loadingPlans: "Loading expected packages…", returnPending: "Back to pending receipts",
     returnHistory: "Back to receipt history", failed: "Could not record the delivery. Try again.", saved: "Delivery recorded.",
-    link: "Copy receipt link", missingLine: "That line could not be found in this order.", missingReceipt: "That receipt could not be found in this shipment." },
+    source: "Original item", lineLink: "Copy line link", loading: "Loading order lines…",
+    loadError: "Could not load the order lines.", retry: "Retry", link: "Copy receipt link", missingLine: "That line could not be found in this order.", missingReceipt: "That receipt could not be found in this shipment." },
 };
 
 async function load(shipment) {
@@ -32,9 +34,9 @@ async function load(shipment) {
   return response.json();
 }
 
-export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId, pendingPage, historyOrigin }) {
+export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId, focusActivity, pendingPage, historyOrigin }) {
   const t = copy[lang] || copy.es;
-  const [data, setData] = useState(null);
+  const { data, error: loadError, reload } = useLoad(() => load(shipment), [shipment]);
   const [values, setValues] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -46,22 +48,15 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
   const number = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
 
   useEffect(() => {
-    let active = true;
     const refresh = (event) => {
-      if (!event || event.detail === shipment) {
-        load(shipment).then((value) => { if (active) setData(value); }).catch(() => {});
-      }
+      if (event.detail === shipment) void reload();
     };
-    refresh();
     window.addEventListener("shipment-transfer-complete", refresh);
-    return () => {
-      active = false;
-      window.removeEventListener("shipment-transfer-complete", refresh);
-    };
-  }, [shipment]);
+    return () => window.removeEventListener("shipment-transfer-complete", refresh);
+  }, [shipment, reload]);
   const order = data?.order;
   const orderKey = order?.key;
-  const loaded = data !== null;
+  const loaded = !!data;
   const receiptFound = !!receiptId && !!order?.receipts.some((receipt) => receipt.id === receiptId);
   const selectedLine = lineId ? order?.lines.find((line) => line.line_id === lineId) : null;
   const linePending = !!selectedLine?.pending;
@@ -70,15 +65,18 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
     if ((!focus && !receiptId && !lineId) || !loaded) return;
     const row = activeLine.current;
     const destination = activeReceipt.current || row || section.current;
-    const target = destination === row ? row?.querySelector("input[type=number]") || row : destination;
+    const field = focusActivity ? "[data-line-activity] > summary" : "input[type=number]";
+    const target = destination === row ? row?.querySelector(field) || row : destination;
     const frame = requestAnimationFrame(() => {
       target?.focus({ preventScroll: true });
       destination?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [focus, orderKey, receiptId, receiptFound, lineId, lineFound, linePending, loaded]);
-  if (!data) return null;
-  const reload = async () => setData(await load(shipment));
+  }, [focus, orderKey, receiptId, receiptFound, lineId, lineFound, linePending, focusActivity, loaded]);
+  if (!data) return focusActivity && <div role={loadError ? "alert" : "status"} className="help">
+    {loadError ? t.loadError : t.loading}{" "}
+    {loadError && <button className="btn-link" type="button" onClick={reload}>{t.retry}</button>}
+  </div>;
 
   const lines = (order?.lines || []).map((line) => ({ line_id: line.line_id, quantity: Number(values[line.line_id]) || 0 }))
     .filter((line) => line.quantity > 0);
@@ -141,7 +139,10 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
           ref={line.line_id === lineId ? activeLine : undefined} tabIndex={line.line_id === lineId ? -1 : undefined}
           data-hoard-arrived={line.line_id === lineId && !receiptFound ? "" : undefined}>
           <strong className="break-words">{line.title || line.line_id}</strong>{" "}
-          {!line.title && <FamilyLinks className="help break-all" lang={lang}>{line.item.uri}</FamilyLinks>}
+          <CopyButton text={familyRefAddress(line.reference)} label={t.lineLink} />
+          {line.item.uri !== line.reference.uri && <p className="help">{t.source} · <FamilyLinks className="break-all" lang={lang}>
+            {familyRefAddress(line.item)}
+          </FamilyLinks></p>}
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             {[[t.ordered, line.quantity], [t.received, line.received], [t.pending, line.pending]].map(([label, amount]) =>
               <div key={label}><dt className="help">{label}</dt><dd className="m-0">{number.format(amount)} {line.unit}</dd></div>)}
@@ -151,7 +152,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
             <input type="number" step="any" min="0" form={draftForm} value={values[line.line_id] ?? ""} disabled={busy}
               onChange={(event) => setValues({ ...values, [line.line_id]: event.target.value })} />
           </label>}
-          <PurchaseLineActivity line={line} lang={lang} number={number} />
+          <PurchaseLineActivity line={line} lang={lang} number={number} focused={focusActivity && line.line_id === lineId} />
           <InventoryItemForm shipment={shipment} line={line} lang={lang} reload={reload} />
         </div>)}
         {order.lines.some((line) => line.pending > 0) && <Busy type="submit" form={draftForm} className="btn btn-sm"

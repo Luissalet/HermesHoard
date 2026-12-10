@@ -165,6 +165,7 @@
       "phileas_hoard"
     ],
     "open": [
+      {"uri": "hoard://hermes/shipment/{id}", "locator": "line:{line}", "path": "/shipments/#/envio/{id}?from=family&panel=purchase-lines&line={line}&activity=1"},
       {"uri": "hoard://hermes/shipment/{id}", "path": "/shipments/#/envio/{id}?from=family"},
       {"uri": "hoard://hermes/trip/{id}", "path": "/shipments/#/viaje/{id}?from=family"},
       {"uri": "hoard://hermes/segment/{id}", "locator": "departure-plan", "path": "/shipments/#/tramo/{id}?from=family&panel=departure-plan"},

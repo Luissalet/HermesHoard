@@ -13,7 +13,7 @@ from phileas_hoard.model import RETURNED
 from . import family_delivery as family
 from . import package_plans
 from .expenses import lookup
-from .purchases import package_record, services, shipment_address
+from .purchases import package_record, purchase_line_url, services, shipment_address
 
 
 class Increment(BaseModel):
@@ -337,7 +337,7 @@ def correct(modules, args):
     return family.once(store.db, "shipment_correct_receipt", args, write)
 
 
-def add_line_activity(order):
+def add_line_activity(order, shipment):
     activity = {line["line_id"]: {"packages": [], "receipts": []} for line in order["lines"]}
     for plan in order["package_plans"]:
         for line in plan["lines"]:
@@ -353,7 +353,10 @@ def add_line_activity(order):
                     "quantity": line["quantity"], "unit": line["unit"], "package": receipt.get("package"),
                 })
     for line in order["lines"]:
-        line["activity"] = activity[line["line_id"]]
+        line_id = line["line_id"]
+        line["activity"] = activity[line_id]
+        line["reference"] = family.reference(shipment, "line:" + line_id)
+        line["url"] = purchase_line_url(shipment["id"], line_id)
 
 
 def get(modules, args):
@@ -363,7 +366,7 @@ def get(modules, args):
     if order:
         order["package_plans"] = package_plans.for_order(svc.store, row)
         order["package_allocation"] = package_plans.allocation(order["lines"], order["package_plans"])
-        add_line_activity(order)
+        add_line_activity(order, row)
     return {"order": order, "currency": row.get("currency") or "EUR"}
 
 

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { clock } from "../format.js";
 
 const copy = {
@@ -10,11 +10,15 @@ const copy = {
     noPackage: "No linked package", empty: "This line has no expected packages or deliveries yet." },
 };
 
-export default function PurchaseLineActivity({ line, lang, number }) {
+export default function PurchaseLineActivity({ line, lang, number, focused }) {
   const t = copy[lang] || copy.es;
   const { packages, receipts } = line.activity;
   const amount = (quantity, unit = line.unit) => number.format(quantity) + " " + unit;
-  return <details>
+  const panel = useRef(null);
+  useEffect(() => {
+    if (focused) panel.current.open = true;
+  }, [focused]);
+  return <details ref={panel} data-line-activity="">
     <summary className="min-h-11 content-center font-semibold">{t.title}</summary>
     <div className="space-y-2 pb-2 pl-3 border-l" style={{ borderColor: "var(--line)" }}>
       {!packages.length && !receipts.length && <p className="help">{t.empty}</p>}
