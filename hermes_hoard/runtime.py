@@ -184,7 +184,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparation_agenda,
         preparation_board, preparations,
         product_memory, purchase_handoffs, purchase_lines, purchases,
-        receipt_history, saved_searches, search, shipment_transfers, today, trip_budget, trip_sources,
+        receipt_history, saved_searches, search, segment_departure, shipment_transfers, today, trip_budget, trip_sources,
     )
     expense_lock = asyncio.Lock()
     pickup_lock = asyncio.Lock()
@@ -199,6 +199,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     preparations.install(app, modules)
     preparation_board.install(app, modules)
     preparation_agenda.install(app, modules, handoff_lock)
+    segment_departure.install(app, modules)
     product_memory.install(app, modules)
     today.install(app, modules)
     receipt_history.install(app, modules)
@@ -293,7 +294,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     async def tools():
         return {"service": product + "-hoard", "tools": controls
                 + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL, trip_budget.TOOL,
-                   preparation_agenda.TOOL, preparation_agenda.BATCH_TOOL, preparation_board.TOOL]
+                   preparation_agenda.TOOL, preparation_agenda.BATCH_TOOL, preparation_board.TOOL, segment_departure.EDIT_TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS + trip_sources.TOOLS
                 + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS
                 + [destination_search.TOOL, today.PENDING_TOOL, receipt_history.TOOL]
@@ -347,6 +348,11 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
                 return await purchase_handoffs.call(modules, handoff_lock, tool, args)
             except ValidationError as exc:
                 raise HTTPException(422, detail="invalid_purchase_handoff") from exc
+        if tool == segment_departure.EDIT_TOOL["name"]:
+            try:
+                return segment_departure.edit(modules, segment_departure.DepartureEdit.model_validate(args))
+            except ValidationError as exc:
+                raise HTTPException(422, detail="invalid_departure_plan") from exc
         if tool in pickup_agenda.SCHEMAS:
             try:
                 return await pickup_agenda.call(modules, handoff_lock, tool, args)

@@ -34,6 +34,7 @@ def catalog():
     from hermes_hoard.receipt_history import TOOL as receipt_history_tool
     from hermes_hoard.saved_searches import TOOLS as saved_search_tools
     from hermes_hoard.search import TOOL as search_tool
+    from hermes_hoard.segment_departure import EDIT_TOOL as departure_edit_tool
     from hermes_hoard.shipment_transfers import TOOLS as shipment_transfer_tools
     from hermes_hoard.today import TOOL as today_tool
     from hermes_hoard.today import PENDING_TOOL as pending_receipts_tool
@@ -55,6 +56,7 @@ def catalog():
         preparation_agenda_tool,
         preparation_agenda_batch_tool,
         preparation_board_tool,
+        departure_edit_tool,
         itinerary_tool,
         budget_tool,
         destination_tool,

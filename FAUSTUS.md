@@ -61,6 +61,8 @@ La ficha de la recepción toma el resultado del campo `details` confirmado por e
 
 `trip_preparation_to_agenda` publica el recordatorio de un preparativo con fecha. `agenda_apply_change` aplica los cambios que vuelven de Agenda, tanto a las recogidas de envíos como a los preparativos de viaje.
 
+`segment_departure_set` guarda un aviso personal de salida en un tramo. Acepta `start` como fecha y hora con zona horaria, y `state` con los valores `planned`, `done` o `cancelled`. `segment_get` lo devuelve en `extra.departure_plan`. Puedes cambiar el estado de un aviso existente indicando solo el tramo y el estado.
+
 Los avisos fechados de viaje en `hermes_today` incluyen el título y el enlace del preparativo pendiente que vence primero.
 
 `hermes_preparations_board` pagina los preparativos pendientes de los viajes activos. Puedes filtrar por vencidos, próximos o sin fecha y completar una tarea con `trip_preparation_set`. Si indicas `trip` y `task`, devuelve la página que contiene ese preparativo cuando sigue pendiente y coincide con el filtro.
