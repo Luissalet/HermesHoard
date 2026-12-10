@@ -153,6 +153,7 @@ class Store:
             conn.execute("DELETE FROM events WHERE shipment_id = ?", (drop,))
             conn.execute("UPDATE mails SET shipment_id = ? WHERE shipment_id = ?", (keep, drop))
             conn.execute("UPDATE notifications SET shipment_id = ? WHERE shipment_id = ?", (keep, drop))
+            conn.execute("UPDATE shipment_receipt_packages SET package_id = ? WHERE package_id = ?", (keep, drop))
             conn.execute("DELETE FROM shipments WHERE id = ?", (drop,))
         return self.shipment(keep)
 

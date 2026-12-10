@@ -42,6 +42,11 @@ class ShipmentQuery(BaseModel):
     shipment: str
 
 
+class ReceiptPackageEdit(ShipmentQuery):
+    receipt: str
+    package: str = ""
+
+
 class ReceiptEdit(ShipmentQuery):
     request_id: str
     lines: list[Increment] = Field(min_length=1)
@@ -125,11 +130,66 @@ def quantities(order):
     return lines
 
 
-def view(row):
+def package_record(row):
+    return {**shipment_address(row["id"]), "shipment": row["id"],
+            "title": row["label"] or row["item"] or row["tracking_number"],
+            "tracking_number": row["tracking_number"]}
+
+
+def receipt_packages(store, shipment):
+    rows = store.db.query(
+        """SELECT link.receipt_id, package.id, package.label, package.item, package.tracking_number
+           FROM shipment_receipt_packages AS link JOIN shipments AS package ON package.id = link.package_id
+           WHERE link.shipment_id = ?""", (shipment,),
+    )
+    return {row["receipt_id"]: package_record(row) for row in rows}
+
+
+def set_receipt_package(modules, args):
+    svc, _ = lookup(modules, args.shipment)
+    store = svc.store
+    with store.db.transaction() as conn:
+        _, current = lookup(modules, args.shipment)
+        order = (current["extra"] or {}).get("purchase_order") or {}
+        if not any(receipt["id"] == args.receipt for receipt in order.get("receipts", [])):
+            raise HTTPException(404, detail="missing_receipt")
+        if not args.package:
+            conn.execute("DELETE FROM shipment_receipt_packages WHERE shipment_id = ? AND receipt_id = ?",
+                         (args.shipment, args.receipt))
+            return {"receipt": args.receipt, "package": None}
+        _, package = lookup(modules, args.package)
+        conn.execute(
+            """INSERT INTO shipment_receipt_packages(shipment_id, receipt_id, package_id) VALUES (?, ?, ?)
+               ON CONFLICT(shipment_id, receipt_id) DO UPDATE SET package_id = excluded.package_id""",
+            (args.shipment, args.receipt, args.package),
+        )
+        return {"receipt": args.receipt, "package": package_record(package)}
+
+
+def package_receipts(modules, args):
+    svc, _ = lookup(modules, args.shipment)
+    rows = svc.store.db.query(
+        """SELECT orders.id, orders.label, orders.order_ref, entries.value AS receipt
+           FROM shipment_receipt_packages AS link JOIN shipments AS orders ON orders.id = link.shipment_id
+           JOIN json_each(orders.extra, '$.purchase_order.receipts') AS entries
+             ON json_extract(entries.value, '$.id') = link.receipt_id
+           WHERE link.package_id = ? ORDER BY json_extract(entries.value, '$.received_at') DESC, orders.id""", (args.shipment,),
+    )
+    items = []
+    for row in rows:
+        receipt = json.loads(row["receipt"])
+        items.append({"title": row["label"] or row["order_ref"], "shipment": row["id"], "receipt": receipt["id"],
+                      "received_at": receipt["received_at"], "url": receipt_url(row["id"], receipt["id"])})
+    return {"items": items}
+
+
+def view(row, packages):
     order = (row.get("extra") or {}).get("purchase_order")
     if not order:
         return None
-    receipts = [{**receipt, "url": receipt_url(row["id"], receipt["id"])} for receipt in order["receipts"]]
+    receipts = [{**receipt, "url": receipt_url(row["id"], receipt["id"]),
+                 **({"package": packages[receipt["id"]]} if receipt["id"] in packages else {})}
+                for receipt in order["receipts"]]
     return {**order, "lines": quantities(order), "receipts": receipts}
 
 
@@ -209,8 +269,9 @@ def correct(modules, args):
 
 
 def get(modules, args):
-    _, row = lookup(modules, args.shipment)
-    return {"order": view(row), "currency": row.get("currency") or "EUR"}
+    svc, row = lookup(modules, args.shipment)
+    packages = receipt_packages(svc.store, args.shipment)
+    return {"order": view(row, packages), "currency": row.get("currency") or "EUR"}
 
 
 def add_line(modules, args):
@@ -283,9 +344,11 @@ OPERATIONS = {
     "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
     "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
     "shipment_correct_receipt": (ReceiptCorrection, correct, "Correct recorded quantities on an existing receipt in Hermes."),
+    "shipment_receipt_package_set": (ReceiptPackageEdit, set_receipt_package, "Link or unlink a recorded receipt from its carrier shipment."),
+    "shipment_package_receipts": (ShipmentQuery, package_receipts, "List the receipts delivered by a carrier shipment."),
     "family_delivery_get": (family.DeliveryQuery, delivery_get, "Recover a confirmed family delivery by request ID."),
 }
-TOOLS = [family.tool(name, description, schema, run in (get, delivery_get))
+TOOLS = [family.tool(name, description, schema, run in (get, delivery_get, package_receipts))
          for name, (schema, run, description) in OPERATIONS.items()]
 PROJECT_TOOL = family.tool("shipment_purchase_project_set", "Link a shipment's purchase lines to an Atlas project.", ProjectEdit)
 ITEM_TOOL = family.tool("shipment_purchase_item_set", "Link a purchase line to its inventory or pantry item.", InventoryItemEdit)
@@ -317,6 +380,14 @@ def install(app, modules):
     @app.post("/api/shipment-purchase-line")
     async def add(args: LineAdd):
         return add_line(modules, args)
+
+    @app.get("/api/shipment-receipt-packages")
+    async def receipts_for_package(shipment: str):
+        return package_receipts(modules, ShipmentQuery(shipment=shipment))
+
+    @app.post("/api/shipment-receipt-packages")
+    async def link_package(args: ReceiptPackageEdit):
+        return set_receipt_package(modules, args)
 
     @app.post("/api/shipment-purchase-project")
     async def project(args: ProjectEdit):

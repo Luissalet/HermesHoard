@@ -9,6 +9,7 @@ import FamilyRelated, { Arrival, CopyAddress, DetailStatus, FamilyLinks, Related
 import ShipmentExpense from "../components/ShipmentExpense.jsx";
 import ShipmentTransfers from "../components/ShipmentTransfers.jsx";
 import PurchaseLines from "../components/PurchaseLines.jsx";
+import { PackageReceipts } from "../components/ReceiptPackage.jsx";
 import PickupAgenda from "../components/PickupAgenda.jsx";
 import { clock, dayLabel, shortClock, windowLabel } from "../format.js";
 import { BASIS_ICON, STATUS_META } from "../meta.js";
@@ -366,6 +367,7 @@ export default function Detalle({ param, query }) {
       <ErrorBox error={error} />
       <EtaPanel s={s} similar={data.similar || []} onChanged={reload} />
       <PickupPanel s={s} />
+      <PackageReceipts key={s.id} shipment={s.id} lang={lang} />
       <PurchaseLines key={s.id} shipment={s.id} lang={lang} focus={purchasePanel} receiptId={receiptId} lineId={lineId}
         pendingPage={query?.get("pending_page")} historyOrigin={historyOrigin} />
       <ShipmentTransfers key={"transfers-" + s.id} shipment={s.id} lang={lang} />
