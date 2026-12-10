@@ -43,6 +43,8 @@ Si una transferencia sigue en curso o se pierde su respuesta, abre el envío y p
 
 En los formularios del envío puedes buscar por nombre una ubicación, un movimiento o un proyecto de Atlas, o pegar su dirección de familia.
 
+Abre **Recorrido de la línea** bajo un artículo del pedido para ver las cantidades previstas por paquete y todas sus entregas registradas. Puedes abrir el paquete o su recepción desde el recorrido.
+
 **Hoy** abre directamente las líneas de pedido pendientes de recibir. El aviso se mantiene mientras queden cantidades por registrar, aunque el transportista ya haya marcado el paquete como entregado. Si el paquete tiene cantidades previstas por registrar, Hoy abre directamente esa sección y muestra el resto del pedido por separado.
 
 Usa **Añadir línea** desde un envío para anotar los artículos que has pedido. Asocia su proyecto de Atlas para enviar las recepciones a otras aplicaciones de la familia.
