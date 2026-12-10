@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { clock } from "../format.js";
+import { FamilyLinks, familyRefAddress } from "../../../../shared/Family.jsx";
 import { Busy } from "./ui.jsx";
 
 const copy = {
   es: { title: "Cambiar cantidad pedida", amount: "Cantidad pedida", save: "Guardar cantidad",
-    failed: "No se ha podido guardar la cantidad. Reinténtalo.", changes: "Cambios en lo pedido" },
+    failed: "No se ha podido guardar la cantidad. Reinténtalo.", changes: "Cambios en lo pedido", here: "Editado aquí", source: "Del pedido de origen" },
   en: { title: "Change ordered quantity", amount: "Ordered quantity", save: "Save quantity",
-    failed: "Could not save the quantity. Try again.", changes: "Changes to ordered quantity" },
+    failed: "Could not save the quantity. Try again.", changes: "Changes to ordered quantity", here: "Edited here", source: "From the original order" },
 };
 
 export default function PurchaseLineQuantity({ shipment, line, lang, number, reload }) {
@@ -56,6 +57,9 @@ export default function PurchaseLineQuantity({ shipment, line, lang, number, rel
         {[...line.activity.changes].reverse().map((change, index) => <li key={change.at + ":" + index} className="flex flex-wrap gap-x-2">
           <time className="help" dateTime={change.at}>{clock(Date.parse(change.at) / 1000, lang)}</time>
           <span>{number.format(change.before)} → {number.format(change.after)} {change.unit}</span>
+          {change.source
+            ? <span className="help min-w-0 break-all">{t.source} · <FamilyLinks lang={lang}>{familyRefAddress(change.source)}</FamilyLinks></span>
+            : <span className="help">{t.here}</span>}
         </li>)}
       </ul>
     </div>}
