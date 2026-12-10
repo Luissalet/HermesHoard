@@ -5,6 +5,9 @@ from decimal import Decimal
 
 from fastapi import HTTPException
 
+from phileas_hoard import numbers
+
+from .family_delivery import reference
 from .purchases import package_record, shipment_address
 
 
@@ -20,6 +23,26 @@ def replace(conn, shipment, package, lines):
         "INSERT INTO shipment_package_plans(shipment_id, package_id, line_id, quantity) VALUES (?, ?, ?, ?)",
         [(*keys, line_id, quantity) for line_id, quantity in quantities.items()],
     )
+
+
+def import_for_order(store, shipment, packages):
+    per_number = {}
+    for package in packages:
+        number = numbers.normalize(package.tracking_number)
+        if not number:
+            raise HTTPException(422, detail="missing_package_tracking")
+        _, lines = per_number.setdefault(number, (package, {}))
+        lines.update({line.line_id: line for line in package.lines})
+
+    results = []
+    for number, (metadata, lines) in per_number.items():
+        package = store.by_number(number)
+        if package is None:
+            package = store.create_shipment(label=metadata.label or number, tracking_number=number,
+                                            carrier=metadata.carrier, status="ordered", source="manual")
+        replace(store.db, shipment, package, lines.values())
+        results.append({**reference(package, None), "tracking_number": number})
+    return results
 
 
 def for_order(store, shipment, package_id=None):

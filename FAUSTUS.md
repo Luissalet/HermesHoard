@@ -19,7 +19,7 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_pickup_deadline_save` envía el plazo de recogida que consta en el envío al gestor de papeleo. Devuelve la dirección del plazo y su fecha. La siguiente llamada actualiza el mismo plazo y conserva la dirección del envío como origen.
 
-`track_purchase_lines` recibe un pedido de familia y devuelve la referencia del envío. `shipment_receive_lines` registra una entrega parcial y `shipment_purchase_lines` devuelve el total recibido y pendiente por línea. `family_delivery_get` recupera el recibo original por identificador de petición.
+`track_purchase_lines` recibe un pedido de familia y devuelve la referencia del envío. `payload.packages` admite paquetes con `tracking_number` y `lines` con `line_id` y `quantity`. Hermes reutiliza o crea la ficha del paquete y devuelve su referencia en `details.packages`. `shipment_receive_lines` registra una entrega parcial y `shipment_purchase_lines` devuelve el total recibido y pendiente por línea. `family_delivery_get` recupera el recibo original por identificador de petición.
 
 `shipment_package_plan_set` guarda las cantidades previstas de cada línea del pedido para el paquete indicado. `shipment_purchase_lines` y `shipment_package_receipts` muestran la previsión y lo ya recibido.
 
