@@ -342,7 +342,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
                 return await purchase_lines.set_inventory_item(modules, purchase_lines.InventoryItemEdit.model_validate(args))
             except ValidationError as exc:
                 raise HTTPException(422, detail="invalid_purchase_item") from exc
-        if tool in purchase_handoffs.OPERATIONS:
+        if tool in purchase_handoffs.OPERATIONS or tool == purchase_handoffs.BATCH_TOOL["name"]:
             try:
                 return await purchase_handoffs.call(modules, handoff_lock, tool, args)
             except ValidationError as exc:

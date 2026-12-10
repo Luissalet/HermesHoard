@@ -35,7 +35,7 @@ Use **Ctrl+K** from either module to go to Search. Arrow keys move between resul
 
 When a family app sends an order, **Order lines** in the shipment shows ordered, received and pending quantities. Record each delivery on the same shipment.
 
-Open a recorded delivery to send its quantities to a pantry or inventory location, or reconcile the amount paid against a Ledger movement. Open the confirmed destination from the receipt.
+Open a recorded delivery to send its quantities to a pantry or inventory location, or reconcile the amount paid against a Ledger movement. Open the confirmed destination from the receipt. Choose **Send receipts to inventory** to send several partial deliveries of the same order to the same location with one action.
 
 Add a shipment's collection date to Agenda from its pickup panel. Changes received from Agenda update the date and milestone state on the original shipment.
 

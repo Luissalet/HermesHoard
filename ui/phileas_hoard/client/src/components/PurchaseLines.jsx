@@ -3,6 +3,7 @@ import { FamilyLinks } from "../../../../shared/Family.jsx";
 import { Busy, CopyButton, Section } from "./ui.jsx";
 import { clock, locale } from "../format.js";
 import ReceiptHandoff from "./ReceiptHandoff.jsx";
+import ReceiptInventoryBatch from "./ReceiptInventoryBatch.jsx";
 import ReceiptCorrection from "./ReceiptCorrection.jsx";
 import InventoryItemForm from "./InventoryItemForm.jsx";
 import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx";
@@ -147,6 +148,8 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
       {error && <p className="help" role="alert">{t.failed}</p>}
       {order.receipts.length > 0 && <div>
         <h3>{t.receipts}</h3>
+        {order.receipts.filter((receipt) => receipt.lines.some((line) => line.quantity > 0)).length > 1 &&
+          <ReceiptInventoryBatch shipment={shipment} lang={lang} reload={reload} />}
         <ul className="space-y-2 m-0 list-none p-0">
           {order.receipts.map((receipt) => <li key={receipt.id} id={"receipt:" + receipt.id} className="help scroll-mt-24"
             ref={receipt.id === receiptId ? activeReceipt : undefined} tabIndex={-1}

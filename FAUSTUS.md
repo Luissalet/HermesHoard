@@ -23,6 +23,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_send_delivery_lines` envía las cantidades de una recepción a una ubicación de despensa o inventario. `shipment_reconcile_receipt` concilia los importes de esa recepción en unidades monetarias menores con un movimiento. Ambas herramientas conservan la referencia confirmada por el destino.
 
+`shipment_send_receipts_inventory` envía las recepciones de un pedido a la ubicación indicada. Devuelve cada resultado y el total de envíos confirmados, en curso, con error o ya dirigidos a otra ubicación.
+
 `shipment_pickup_to_agenda` envía la fecha de recogida a Agenda con un hito estable. `agenda_apply_change` aplica una edición recibida de Agenda al envío original y devuelve su localizador y revisión.
 
 `shipment_transfers` lista los envíos a la familia en curso o sin confirmar. `shipment_transfer_resume` continúa una petición guardada y recupera su referencia confirmada.

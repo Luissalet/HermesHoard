@@ -105,8 +105,12 @@ async def resolve(target, scope):
     return None
 
 
+def outgoing_request_id(operation, identity):
+    return "hermes-" + key([operation, identity])
+
+
 def outgoing(operation, origin, context, payload, identity=None):
-    request_id = "hermes-" + key([operation, identity if identity is not None else [origin, context, payload]])
+    request_id = outgoing_request_id(operation, identity if identity is not None else [origin, context, payload])
     return {"v": 1, "request_id": request_id, "origin": origin, "payload": payload, **context}
 
 
