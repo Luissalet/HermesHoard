@@ -39,6 +39,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `hermes_pending_receipts` pagina los pedidos con algo por recibir. Devuelve cada línea pendiente con su cantidad y unidad, más el enlace a las líneas del envío.
 
+`hermes_receipt_history` busca recepciones por envío, pedido o artículo. Devuelve la fecha, las cantidades vigentes y el enlace a cada entrega parcial, incluidas las de pedidos completados.
+
 La ficha de la recepción toma el resultado del campo `details` confirmado por el destino. Inventario ofrece `applied` y Ledger devuelve `matched_minor` y `remaining_minor` en la unidad menor de la moneda.
 
 **Rellenar cantidades pendientes** prepara los campos de una recepción en la ficha. Las cantidades llegan a `shipment_receive_lines` al registrar la entrega.

@@ -31,6 +31,7 @@ def catalog():
     from hermes_hoard.purchase_handoffs import TOOLS as purchase_handoff_tools
     from hermes_hoard.purchase_lines import TOOLS as purchase_line_tools
     from hermes_hoard.purchases import TOOL as purchase_tool
+    from hermes_hoard.receipt_history import TOOL as receipt_history_tool
     from hermes_hoard.saved_searches import TOOLS as saved_search_tools
     from hermes_hoard.search import TOOL as search_tool
     from hermes_hoard.shipment_transfers import TOOLS as shipment_transfer_tools
@@ -48,6 +49,7 @@ def catalog():
         expense_tool,
         today_tool,
         pending_receipts_tool,
+        receipt_history_tool,
         search_tool,
         pickup_deadline_tool,
         preparation_agenda_tool,

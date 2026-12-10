@@ -184,7 +184,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparation_agenda,
         preparation_board, preparations,
         product_memory, purchase_handoffs, purchase_lines, purchases,
-        saved_searches, search, shipment_transfers, today, trip_budget, trip_sources,
+        receipt_history, saved_searches, search, shipment_transfers, today, trip_budget, trip_sources,
     )
     expense_lock = asyncio.Lock()
     pickup_lock = asyncio.Lock()
@@ -201,6 +201,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     preparation_agenda.install(app, modules, handoff_lock)
     product_memory.install(app, modules)
     today.install(app, modules)
+    receipt_history.install(app, modules)
     family_intake.install(app, modules)
     search.install(app, modules)
     pickup_deadlines.install(app, modules, pickup_lock)
@@ -295,7 +296,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
                    preparation_agenda.TOOL, preparation_agenda.BATCH_TOOL, preparation_board.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS + trip_sources.TOOLS
                 + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS
-                + [destination_search.TOOL, today.PENDING_TOOL]
+                + [destination_search.TOOL, today.PENDING_TOOL, receipt_history.TOOL]
                 + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog],
                 "instructions": "Independent modules, all OFF on first use. Never enable a collector merely to discover its tools. Existing tool names and schemas are preserved."}
 
@@ -315,6 +316,12 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
                 return await preparation_board.board(modules, preparation_board.BoardQuery.model_validate(args))
             except ValidationError as exc:
                 raise HTTPException(422, detail="invalid_preparation_board") from exc
+        if tool == receipt_history.TOOL["name"]:
+            try:
+                query = receipt_history.HistoryQuery.model_validate(args)
+            except ValidationError as exc:
+                raise HTTPException(422, detail="invalid_receipt_history") from exc
+            return await receipt_history.history(modules, query)
         if tool == today.PENDING_TOOL["name"]:
             try:
                 return await today.receipt_page(modules, today.ReceiptPage.model_validate(args))
