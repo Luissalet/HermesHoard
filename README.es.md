@@ -35,7 +35,7 @@ Usa **Ctrl+K** desde cualquiera de los módulos para ir a Buscar. Las flechas re
 
 Cuando llega un pedido de la familia, **Líneas del pedido** muestra la cantidad pedida, recibida y pendiente. Registra cada entrega en la misma ficha de envío.
 
-Desde una entrega registrada puedes enviar las cantidades a la despensa o al inventario y conciliar lo pagado con un movimiento del libro de cuentas. La recepción conserva el enlace que devuelve el destino.
+Desde una entrega registrada puedes enviar las cantidades a la despensa o al inventario y conciliar lo pagado con un movimiento del libro de cuentas. La recepción conserva el enlace que devuelve el destino. Usa **Enviar recepciones a inventario** para enviar varias entregas parciales del pedido a la misma ubicación con una sola acción.
 
 Desde el panel de recogida puedes añadir la fecha a Agenda. Los cambios que devuelve Agenda actualizan la fecha y el estado del hito en el envío original.
 
