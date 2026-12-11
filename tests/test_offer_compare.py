@@ -108,6 +108,22 @@ def test_failed_target_is_not_a_recommendation(radar_svc):
     assert tool(svc, "offer_compare")["cheapest_match"] is None
 
 
+def test_stale_feed_neither_opens_stock_nor_overrides_a_current_price(radar_svc):
+    svc = radar_svc
+    old = svc.clock() - 36 * 3600
+    card = RadarOffer("stocktcg.net", "Hipercor", "hipercor", "Sobre", ALT, IN_STOCK, price=1,
+                      seen_ts=old, extra={"_page": "https://stocktcg.net/api/pulse.json"})
+    def replay():
+        assert svc.radar._upsert(svc.watcher, card, {"chains": ["hipercor"]}, baseline=False, now=svc.clock()) == 0
+        svc.radar._lapse(svc.watcher, svc.clock())
+        return tool(svc, "offer_compare")
+    data = replay()
+    assert data["available"] == 0 and data["offers"][0]["state"] == "UNKNOWN"
+    assert data["offers"][0]["checked"] == old and data["offers"][0]["stale"]
+    see(svc, URL, svc.clock(), baseline=True)
+    assert replay()["cheapest_match"]["price"] == 5.99
+
+
 def test_catalog_discovery_when_search_is_blocked(radar_svc, monkeypatch):
     from legacy_tests.tantalus_hoard.test_radar import FakeFetcher
     svc = radar_svc
