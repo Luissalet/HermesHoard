@@ -20,7 +20,7 @@ _ENDED_SQL = "(" + ",".join(f"'{t}'" for t in ENDED_STATES) + ")"
 # An aggregator alert has ended when the radar saw its shop link turn non-buyable after the alert (sold out, or no page has
 # vouched for it for hours: UNKNOWN) and sees it buyable nowhere.
 _RADAR_ENDED_SQL = (
-    "COALESCE(json_extract(events.data, '$.aggregator'), 0) = 1 AND events.url != ''"
+    "COALESCE(json_extract(events.data, '$.radar'), json_extract(events.data, '$.aggregator'), 0) = 1 AND events.url != ''"
     " AND EXISTS (SELECT 1 FROM radar_offers r WHERE r.watcher_id = events.watcher_id AND r.url = events.url"
     " AND r.state NOT IN ('IN_STOCK','PREORDER') AND r.last_change_ts >= events.detected_at)"
     " AND NOT EXISTS (SELECT 1 FROM radar_offers r WHERE r.watcher_id = events.watcher_id AND r.url = events.url"

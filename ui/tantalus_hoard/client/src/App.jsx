@@ -8,6 +8,7 @@ import Novedades from "./pages/Novedades.jsx";
 import Watchers from "./pages/Watchers.jsx";
 import Target from "./pages/Target.jsx";
 import Search from "./pages/Search.jsx";
+import Compare from "./pages/Compare.jsx";
 import Events from "./pages/Events.jsx";
 import Mail from "./pages/Mail.jsx";
 import Cart from "./pages/Cart.jsx";
@@ -18,6 +19,7 @@ export { useApp } from "./context.js";
 const PAGES = [
   { path: "", key: "nav_news", icon: "M6 9a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4", component: Novedades, badge: true },
   { path: "watchers", key: "nav_watchers", icon: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z", component: Watchers },
+  { path: "compare", key: "nav_compare", icon: "M4 20V9h4v11zM10 20V4h4v16zM16 20v-7h4v7z", component: Compare },
   { path: "search", key: "nav_search", icon: "M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5", component: Search },
   { path: "cart", key: "nav_cart", icon: "M3 4h2l2.4 11h10.2L20 7H6.2M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z", component: Cart },
   { path: "events", key: "nav_events", icon: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2", component: Events },

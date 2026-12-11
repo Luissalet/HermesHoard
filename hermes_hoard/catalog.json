@@ -2472,6 +2472,275 @@
     "module": "products"
   },
   {
+    "name": "offer_compare",
+    "description": "¿Dónde está más barato? ¿Merece la pena a este precio? Compare shop prices, availability and site profiles. Use query with product keywords, quoted_price for an offer, pvp and max_over_pct or max_over_amount for limits. Refine by product_id if editions differ. Use offer_discover for more shops and inspect_url to verify.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "query": {
+          "default": "",
+          "description": "Product keywords, edition or shop. All words must match.",
+          "maxLength": 300,
+          "title": "Query",
+          "type": "string"
+        },
+        "store": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Store",
+          "type": "string"
+        },
+        "watcher_id": {
+          "default": "",
+          "title": "Watcher Id",
+          "type": "string"
+        },
+        "product_id": {
+          "default": "",
+          "description": "Focus on one product_id from a previous result.",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "currency": {
+          "default": "EUR",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "state": {
+          "default": "",
+          "enum": [
+            "",
+            "IN_STOCK",
+            "PREORDER",
+            "OUT_OF_STOCK",
+            "UNKNOWN"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "site": {
+          "default": "",
+          "enum": [
+            "",
+            "retailer",
+            "marketplace",
+            "unknown",
+            "flagged"
+          ],
+          "title": "Site",
+          "type": "string"
+        },
+        "lang": {
+          "default": "",
+          "maxLength": 20,
+          "title": "Lang",
+          "type": "string"
+        },
+        "pvp": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit list price for this comparison only.",
+          "title": "Pvp"
+        },
+        "quoted_price": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Price the shopper saw.",
+          "title": "Quoted Price"
+        },
+        "max_price": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Price"
+        },
+        "max_over_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Signed percent above PVP, 0 means at or below.",
+          "title": "Max Over Pct"
+        },
+        "max_over_amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Over Amount"
+        },
+        "group_by": {
+          "default": "",
+          "enum": [
+            "",
+            "store",
+            "product_id",
+            "state",
+            "site",
+            "price",
+            "gap_pct"
+          ],
+          "title": "Group By",
+          "type": "string"
+        },
+        "sort": {
+          "default": "best",
+          "enum": [
+            "best",
+            "store",
+            "title",
+            "price",
+            "gap_pct",
+            "last_stock",
+            "checked",
+            "site",
+            "state"
+          ],
+          "title": "Sort",
+          "type": "string"
+        },
+        "descending": {
+          "default": false,
+          "title": "Descending",
+          "type": "boolean"
+        },
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "CompareArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "offer_reference_set",
+    "description": "Save or clear a product's comparison PVP by product_id and currency. Guardar PVP.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "product_id": {
+          "pattern": "^[0-9a-f]{24}$",
+          "title": "Product Id",
+          "type": "string"
+        },
+        "currency": {
+          "default": "EUR",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "pvp": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set a comparison PVP or null to clear.",
+          "title": "Pvp"
+        }
+      },
+      "required": [
+        "product_id",
+        "pvp"
+      ],
+      "title": "ReferenceArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "offer_discover",
+    "description": "Buscar nuevas tiendas y productos. Find new purchase links online, excluding tracked pages and known scams. Check leads via inspect_url. Use watcher_add only if the user requests ongoing discovery.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "query": {
+          "maxLength": 250,
+          "minLength": 2,
+          "title": "Query",
+          "type": "string"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "DiscoverArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "radar_offers",
     "description": "Shop offers seen on the stock aggregators, filterable by shop, state and product. Ofertas por tienda.\nSinónimos: quién tiene stock, precio por tienda, dónde hay, agotado en.",
     "annotations": {

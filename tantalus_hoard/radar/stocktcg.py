@@ -21,7 +21,7 @@ import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import Any, Optional
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import parse_qs, unquote_plus, urljoin, urlsplit
 
 from bs4 import BeautifulSoup, Tag
 
@@ -40,6 +40,26 @@ CHAIN_HOSTS = {"game": "game.es", "carrefour": "carrefour.es", "el-corte-ingles"
 
 _MONTHS = {"enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6, "julio": 7, "agosto": 8, "septiembre": 9,
            "setiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12}
+
+
+def shop_url(url: str) -> str:
+    """Hipercor and ECI link the same article from category and direct listings."""
+    if "?" not in url:
+        return url
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
+    if parts.hostname not in ("hipercor.es", "www.hipercor.es", "elcorteingles.es", "www.elcorteingles.es"):
+        return url
+    kept = []
+    for pair in parts.query.split("&"):
+        key, _, value = pair.partition("=")
+        if key.lower() == "parentcategoryid" or (
+                key.lower() == "color" and unquote_plus(value).strip().lower() == "sin especificar"):
+            continue
+        kept.append(pair)
+    return parts._replace(query="&".join(kept)).geturl()
 
 
 @dataclass
@@ -64,6 +84,9 @@ class RadarOffer:
     release: str = ""                 # release slug when the offer comes from a release page
     extra: dict[str, Any] = field(default_factory=dict)
     key_hint: str = ""                # the link as the aggregator gave it, when ``url`` is the page behind an affiliate redirect
+
+    def __post_init__(self) -> None:
+        self.url = shop_url(self.url)
 
     @property
     def key(self) -> str:
