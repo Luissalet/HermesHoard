@@ -9,6 +9,7 @@ const D = {
   nav_news: ["Novedades", "News"],
   nav_watchers: ["Vigilantes", "Watchers"],
   nav_search: ["Buscar", "Search"],
+  nav_compare: ["Comparar", "Compare"],
   nav_events: ["Historial", "History"],
   nav_mail: ["Correo", "Mail"],
   nav_cart: ["Cesta", "Basket"],

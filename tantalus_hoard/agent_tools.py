@@ -10,6 +10,7 @@ from typing import Any, Callable, Literal, Optional, Union
 from pydantic import BaseModel, Field
 
 from .errors import TantalusError
+from .compare import CompareArgs, DiscoverArgs, ReferenceArgs, compare, discover, set_reference
 from .extract import adapter_for, extract
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
 from .model import BUYABLE, EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
@@ -1242,6 +1243,16 @@ TOOLS: list[Tool] = [
          "Date, products, chains (in stock / pre-order / sold out with price) and the cheapest shops with stock or pre-order. "
          "Sinónimos: qué sale hoy, próximos lanzamientos, oleada, preventas, dónde comprar.",
          ReleasesArgs, _ann(True), run_releases_list),
+    Tool("offer_compare",
+         "¿Dónde está más barato? ¿Merece la pena a este precio? Compare shop prices, availability and site profiles. "
+         "Use query with product keywords, quoted_price for an offer, pvp and max_over_pct or max_over_amount for limits. "
+         "Refine by product_id if editions differ. Use offer_discover for more shops and inspect_url to verify.",
+         CompareArgs, _ann(True), compare),
+    Tool("offer_reference_set", "Save or clear a product's comparison PVP by product_id and currency. Guardar PVP.",
+         ReferenceArgs, _ann(False), set_reference),
+    Tool("offer_discover", "Buscar nuevas tiendas y productos. Find new purchase links online, excluding tracked pages and known scams. "
+         "Check leads via inspect_url. Use watcher_add only if the user requests ongoing discovery.",
+         DiscoverArgs, _ann(True, open_world=True), discover),
     Tool("radar_offers",
          "Shop offers seen on the stock aggregators, filterable by shop, state and product. Ofertas por tienda.\n"
          "Sinónimos: quién tiene stock, precio por tienda, dónde hay, agotado en.",

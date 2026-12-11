@@ -194,8 +194,10 @@ def parse_amazon(html: str, page_url: str, spec: dict[str, Any]) -> Listing:
         invite = bool(_INVITE.search(text))
         if invite or _PREORDER.search(text):
             state = PREORDER
-        elif _UNAVAILABLE.search(text) or price is None:
+        elif _UNAVAILABLE.search(text):
             state = OUT_OF_STOCK
+        elif price is None:
+            state = UNKNOWN
         else:
             state = IN_STOCK
         if spec.get("tcg_only", True) and not is_tcg(title):

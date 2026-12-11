@@ -69,7 +69,6 @@ def shelf_price(fmt: str) -> Optional[float]:
 # every POLITE_INTERVAL_S), so a short cycle stays light for the aggregator. ``radar.interval_min`` /
 # ``radar.release_interval_min`` override these.
 INTERVAL_MIN = 3           # normal cycle
-LAPSE_REVIVE_S = 24 * 3600  # a lapsed row listed again within this window resumes quietly
 ENDED_FRESH_S = 3600       # an alert whose offer ended within this window gets the "se acabó" follow-up
 RELEASE_DAY_INTERVAL_MIN = 2   # a matching release is today or tomorrow
 PRODUCT_REFRESH_MIN = 10   # a product page is fetched at most this often
@@ -136,6 +135,41 @@ class Radar:
         self.clock = clock
         self._lock = threading.Lock()
         self.last_summary: dict[str, Any] = {}
+        self._merge_category_links()
+
+    def _merge_category_links(self) -> None:
+        """Consolidate existing materialized rows before the first scan, without replaying alerts."""
+        with self.db.transaction():
+            rows = self.db.query("SELECT * FROM radar_offers WHERE url LIKE '%hipercor.es/%?%' "
+                                 "OR url LIKE '%elcorteingles.es/%?%'")
+            for old in rows:
+                url = st.shop_url(old["url"])
+                if url == old["url"] or old["okey"] != old["store_slug"] + "|" + old["url"]:
+                    continue
+                wid, key = old["watcher_id"], old["store_slug"] + "|" + url
+                other = self.db.one("SELECT * FROM radar_offers WHERE watcher_id = ? AND okey = ?", (wid, key))
+                keep = old
+                if other:
+                    # A missing link and its replacement can be recorded in the same scan.
+                    def rank(r):
+                        return (max(r["last_seen_ts"], r["last_change_ts"]), r["state"] in BUYABLE)
+
+                    keep, drop = sorted((old, other), key=rank, reverse=True)
+                    extra = json.loads(drop["extra"] or "{}")
+                    views = dict(extra.get("views") or {})
+                    extra.update(json.loads(keep["extra"] or "{}"))
+                    for page, view in (extra.get("views") or {}).items():
+                        if page not in views or view[1] >= views[page][1]:
+                            views[page] = view
+                    extra["views"] = views
+                    self.db.execute("UPDATE radar_offers SET first_seen_ts=?, last_buyable_ts=?, extra=? WHERE id=?",
+                                    (min(old["first_seen_ts"], other["first_seen_ts"]),
+                                     max(old["last_buyable_ts"] or 0, other["last_buyable_ts"] or 0) or None,
+                                     json.dumps(extra, ensure_ascii=False), keep["id"]))
+                    self.db.execute("DELETE FROM radar_offers WHERE id=?", (drop["id"],))
+                self.db.execute("UPDATE radar_offers SET url=?, okey=? WHERE id=?", (url, key, keep["id"]))
+                self.db.execute("UPDATE events SET url=? WHERE watcher_id=? AND url=? AND target_id='' "
+                                "AND json_extract(data, '$.expired_at') IS NULL", (url, wid, old["url"]))
 
     # ================================================================================== scheduling
     def watchers(self) -> list[dict[str, Any]]:
@@ -276,7 +310,9 @@ class Radar:
                         complete = True                # the last page of the listing was reached
                         break
                 offers += self._tag(urls[0], rows, cache)
-                if complete and rows:
+                # Ranked Amazon search results rotate. Only an explicit unavailable
+                # card proves a sale ended. Missing results lapse quietly.
+                if complete and rows and spec.get("parser") != "amazon":
                     complete_lists[f"url:{urls[0]}"] = {r.key for r in rows if r.state in BUYABLE}
 
         # ------------------------------------------------------------------ releases
@@ -541,6 +577,8 @@ class Radar:
         # or an old card that stays on the home page would keep the offer "in stock" for ever.
         seen_at = min(now, float(o.seen_ts)) if (page and _is_feed(page) and o.seen_ts) else now
         stale_feed = bool(page and _is_feed(page) and now - seen_at > FEED_VIEW_TTL_S)
+        if said == IN_STOCK and not stale_feed:
+            extra["last_in_stock_ts"] = seen_at
         if page and said != UNKNOWN:
             views[page] = [said, seen_at]
         extra["views"] = _fresh_views(views, now)
@@ -570,8 +608,7 @@ class Radar:
                 (o.source, o.store, 1 if chain else 0, o.title[:300], o.url, o.url, o.product_key, o.product_key, o.release, o.release,
                  o.set_name, o.set_name, o.fmt, o.fmt, o.lang, o.lang, o.image, o.image, o.kind, state, state, o.price, o.currency or "EUR",
                  now, 1 if changed else 0, now, 1 if state in BUYABLE else 0, now, json.dumps(extra, ensure_ascii=False), row["id"]))
-        if (prev_state == UNKNOWN and state in BUYABLE and row and row.get("last_buyable_ts")
-                and now - float(row["last_buyable_ts"]) < LAPSE_REVIVE_S):
+        if prev_state == UNKNOWN and state in BUYABLE and row and row.get("last_buyable_ts"):
             # it had only lapsed (no page read it for a while) and is still listed: not a new restock, the alert is live again
             self._revive(watcher, o.url)
             return 0
@@ -628,7 +665,8 @@ class Radar:
         if not url:
             return
         for row in self.db.query("SELECT id, data FROM events WHERE watcher_id = ? AND url = ?"
-                                 " AND json_extract(data, '$.expired_state') = 'UNKNOWN'", (watcher["id"], url)):
+                                 " AND json_extract(data, '$.expired_state') = 'UNKNOWN' ORDER BY detected_at DESC LIMIT 1",
+                                 (watcher["id"], url)):
             data = json.loads(row["data"] or "{}")
             data.pop("expired_at", None)
             data.pop("expired_state", None)
@@ -748,7 +786,7 @@ class Radar:
             "new_state": o.state, "price": o.price, "currency": o.currency or "EUR", "confidence": confidence, "dedupe_key": key,
             "url": o.url or (f"{st.NET}/p/{o.product_key}" if o.product_key else st.NET), "title": f"{o.store} · {o.title}"[:200],
             "summary": summary[:600], "detected_at": now,
-            "data": {"retailer": o.store, "store_slug": o.store_slug, "chain": chain, "source": o.source, "aggregator": not first_hand,
+            "data": {"retailer": o.store, "store_slug": o.store_slug, "chain": chain, "source": o.source, "aggregator": not first_hand, "radar": True,
                      "product_key": o.product_key, "lang": o.lang, "fmt": o.fmt, "reference_price": ref, "direct_check": direct,
                      "not_alerted_because": reasons, "image": o.image,
                      "aggregator_url": f"{st.NET}/p/{o.product_key}" if o.product_key else ""}})
