@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from .errors import TantalusError
 from .extract.sites import is_scam_host, profile_for_host
-from .radar.stocktcg import shop_url
+from .radar.stocktcg import NET, parse_product_page, shop_url
 from .store import host_of
 
 
@@ -84,13 +84,17 @@ def _observed(svc, wid, currency):
     where = " AND watcher_id=?" if wid else ""
     yield from svc.db.query("""
         SELECT store, title, url, lang, fmt, product_key, kind, state, price, source, set_name,
-               MAX(last_seen_ts, last_change_ts) checked, json_extract(extra,'$.last_in_stock_ts') last_stock,
+               CASE WHEN state IN ('IN_STOCK','PREORDER','UNKNOWN') THEN COALESCE(last_buyable_ts,last_seen_ts)
+                    ELSE MAX(last_seen_ts,last_change_ts) END checked,
+               json_extract(extra,'$.price_seen_ts') price_checked, json_extract(extra,'$.last_in_stock_ts') last_stock,
                last_buyable_ts last_available, NULL msrp,
                json_extract(extra,'$.first_hand') direct, watcher_id
         FROM radar_offers WHERE currency=?""" + where, args)
     yield from svc.db.query("""
         SELECT COALESCE(NULLIF(retailer,''),host) store, COALESCE(NULLIF(last_title,''),NULLIF(label,''),url) title,
-               url, '' lang, '' fmt, '' product_key, '' kind, last_state state, last_price price,
+               url, '' lang, '' fmt, '' product_key, '' kind,
+               CASE WHEN status IN ('error','needs_human') OR last_error!='' THEN 'UNKNOWN' ELSE last_state END state,
+               last_price price, (SELECT MAX(checked_at) FROM observations WHERE target_id=targets.id AND price IS NOT NULL) price_checked,
                'target' source, '' set_name, last_check_ts checked, msrp, 1 direct, watcher_id, NULL last_available,
                (SELECT MAX(checked_at) FROM observations WHERE target_id=targets.id AND availability='IN_STOCK') last_stock
         FROM targets WHERE COALESCE(NULLIF(last_currency,''),'EUR')=? AND watcher_id IN
@@ -149,6 +153,8 @@ def _rows(svc, a):
         if a.product_id and pid != a.product_id:
             continue
         price = r["price"] if (r["price"] or 0) > 0 else None
+        if r["price_checked"] and now - r["price_checked"] > 86400 and r["state"] in ("IN_STOCK", "PREORDER"):
+            price = None
         ref = a.pvp or refs.get(pid) or r["msrp"] or None
         gap, pct = _gap(price, ref)
         if any(cap is not None and (v is None or v > cap) for v, cap in (
@@ -215,14 +221,49 @@ def discover(svc, a):
     hosts = {host_of(url) for url in known if _link(url)}
     hits, errors = svc.websearch.search(query + " comprar precio", min(30, 2 * a.limit))
     results = []
-    for hit in hits:
-        url = _link(hit.url)
+    def add(link, title, source):
+        url = _link(link)
         if not url or url in known:
-            continue
+            return
         host = host_of(url)
         if _site(host) == "flagged":
-            continue
+            return
         known.add(url)
-        results.append(dict(title=hit.title[:200], url=url, host=host, new_site=host not in hosts, site=_site(host)))
+        results.append(dict(title=title[:200], url=url, host=host, new_site=host not in hosts, site=_site(host), source=source))
+
+    for hit in hits:
+        add(hit.url, hit.title, hit.engine or "web")
+    terms = _fold(query).split()
+    if terms and len(results) < a.limit:
+        for row in svc.store.candidates(limit=1000):
+            text = _fold(row["title"] + " " + row["snippet"])
+            if all(word in text for word in terms):
+                add(row["url"], row["title"], "discovery")
+    if terms and len(results) < a.limit:
+        # A specific product table also works when general search engines are unavailable.
+        # Bound the number of network requests and use only catalog slugs on the fixed host.
+        keys = []
+        for row in svc.db.query("SELECT DISTINCT product_key,title,set_name,fmt FROM radar_offers "
+                                "WHERE product_key!='' AND kind!='variant' ORDER BY last_seen_ts DESC"):
+            key = row["product_key"]
+            if key in keys or not re.fullmatch(r"[a-zA-Z0-9_-]{2,160}", key):
+                continue
+            text = _fold(" ".join(row))
+            if all(term in text for term in terms):
+                keys.append(key)
+            if len(keys) == 2:
+                break
+        for key in keys:
+            page = f"{NET}/p/{key}"
+            response = svc.fetcher.get(page, tier="http", min_interval_s=4)
+            if not response.ok or response.blocked:
+                errors["stocktcg.net"] = "unavailable"
+                continue
+            head, listings = parse_product_page(response.text, page)
+            for listing in listings:
+                if listing.kind != "variant":
+                    add(listing.url, listing.title, "stocktcg.net")
+            if not results and listings:
+                add(page, head["name"] or key, "stocktcg.net")
     return dict(leads=results[:a.limit], errors=errors,
                 note="Unverified external results. Use inspect_url to check price, seller and stock before comparing.")

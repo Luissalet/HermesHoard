@@ -79,6 +79,50 @@ def test_rotating_search_results_do_not_rearm_alerts(radar_svc):
     assert len(events(svc, "RESTOCK")) == 2
 
 
+def test_unknown_polls_do_not_confirm_stock_or_price(radar_svc):
+    svc = radar_svc
+    start = svc.clock()
+    def read(state, price):
+        offer = RadarOffer("amazon.es", "Amazon", "amazon", "Blue", "https://www.amazon.es/dp/B000000001",
+                           state=state, price=price, extra={"first_hand": True, "_page": PAGE})
+        svc.radar._upsert(svc.watcher, offer, {"chains": ["amazon"]}, baseline=False, now=svc.clock())
+        svc.radar._lapse(svc.watcher, svc.clock())
+        svc.radar._end_alerts(svc.watcher, svc.clock())
+        return tool(svc, "offer_compare")
+    assert read(IN_STOCK, 5.99)["available"] == 1
+    for i in range(9):
+        svc.clock_box["now"] += 4 * 3600
+        result = read("UNKNOWN", None)
+    assert result["available"] == 0 and result["cheapest_match"] is None
+    assert result["offers"][0]["state"] == "UNKNOWN" and result["offers"][0]["last_stock"] == start
+    assert read(IN_STOCK, None)["available"] == 0
+    assert read(IN_STOCK, 5.99)["available"] == 1
+    assert len(events(svc, "RESTOCK")) == 1
+
+
+def test_failed_target_is_not_a_recommendation(radar_svc):
+    svc = radar_svc
+    target(svc, "shop.es", 5)
+    row = svc.store.targets()[0]
+    svc.store.update_target(row["id"], status="error", last_error="timeout")
+    assert tool(svc, "offer_compare")["cheapest_match"] is None
+
+
+def test_catalog_discovery_when_search_is_blocked(radar_svc, monkeypatch):
+    from legacy_tests.tantalus_hoard.test_radar import FakeFetcher
+    svc = radar_svc
+    see(svc, URL, svc.clock(), baseline=True, product_key="azure--pack")
+    monkeypatch.setattr(svc.websearch, "search", lambda *_: ([], {"ddg": "blocked"}))
+    monkeypatch.setattr(svc, "fetcher", FakeFetcher({"https://stocktcg.net/p/azure--pack": """
+        <table class="pp-offers"><tbody><tr><td><a class="pp-store">Centro</a></td><td>Sobre azul</td>
+        <td><a class="btn-buy" href="https://new.example/azure">Comprar</a></td></tr></tbody></table>
+    """}))
+    data = tool(svc, "offer_discover", query="sobre azul")
+    assert data["leads"][0]["host"] == "new.example"
+    assert data["errors"]["ddg"] == "blocked"
+    assert tool(svc, "offer_compare")["total"] == 1
+
+
 def target(svc, slug, price, state=IN_STOCK, currency="EUR", age=0, title="Sobre edición azul", **fields):
     row = svc.store.create_target(svc.watcher["id"], "https://" + slug + "/product", label=title, **fields)
     svc.store.update_target(row["id"], last_price=price, last_state=state, last_currency=currency,
