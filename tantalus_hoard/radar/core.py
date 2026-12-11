@@ -577,6 +577,11 @@ class Radar:
         # or an old card that stays on the home page would keep the offer "in stock" for ever.
         seen_at = min(now, float(o.seen_ts)) if (page and _is_feed(page) and o.seen_ts) else now
         stale_feed = bool(page and _is_feed(page) and now - seen_at > FEED_VIEW_TTL_S)
+        confirmed = said in BUYABLE and not stale_feed
+        if row and row.get("price") and "price_seen_ts" not in extra:
+            extra["price_seen_ts"] = row["last_seen_ts"]
+        if o.price is not None and not stale_feed:
+            extra["price_seen_ts"] = seen_at
         if said == IN_STOCK and not stale_feed:
             extra["last_in_stock_ts"] = seen_at
         if page and said != UNKNOWN:
@@ -592,7 +597,7 @@ class Radar:
                 "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (watcher["id"], o.key, o.source, o.store, o.store_slug, 1 if chain else 0, o.title[:300], o.url, o.product_key, o.release,
                  o.set_name, o.fmt, o.lang, o.image, o.kind, state, o.price, o.currency or "EUR", now, now, now,
-                 now if state in BUYABLE else None, json.dumps(extra, ensure_ascii=False)))
+                 seen_at if confirmed else None, json.dumps(extra, ensure_ascii=False)))
             prev_state = None
         else:
             prev_state = row["state"]
@@ -607,7 +612,7 @@ class Radar:
                 "last_buyable_ts = CASE WHEN ? THEN ? ELSE last_buyable_ts END, extra = ? WHERE id = ?",
                 (o.source, o.store, 1 if chain else 0, o.title[:300], o.url, o.url, o.product_key, o.product_key, o.release, o.release,
                  o.set_name, o.set_name, o.fmt, o.fmt, o.lang, o.lang, o.image, o.image, o.kind, state, state, o.price, o.currency or "EUR",
-                 now, 1 if changed else 0, now, 1 if state in BUYABLE else 0, now, json.dumps(extra, ensure_ascii=False), row["id"]))
+                 now, 1 if changed else 0, now, 1 if confirmed else 0, seen_at, json.dumps(extra, ensure_ascii=False), row["id"]))
         if prev_state == UNKNOWN and state in BUYABLE and row and row.get("last_buyable_ts"):
             # it had only lapsed (no page read it for a while) and is still listed: not a new restock, the alert is live again
             self._revive(watcher, o.url)
@@ -652,7 +657,7 @@ class Radar:
         has not been read for hours) is no longer known to be buyable: it turns UNKNOWN, which ends its alerts quietly."""
         n = 0
         rows = self.db.query("SELECT id, extra FROM radar_offers WHERE watcher_id = ? AND state IN ('IN_STOCK','PREORDER')"
-                             " AND last_seen_ts < ?", (watcher["id"], now - FEED_VIEW_TTL_S))
+                             " AND COALESCE(last_buyable_ts,last_seen_ts) < ?", (watcher["id"], now - FEED_VIEW_TTL_S))
         for row in rows:
             extra = json.loads(row["extra"] or "{}")
             if _fresh_views(dict(extra.get("views") or {}), now):
