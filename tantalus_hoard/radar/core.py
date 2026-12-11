@@ -577,17 +577,22 @@ class Radar:
         # or an old card that stays on the home page would keep the offer "in stock" for ever.
         seen_at = min(now, float(o.seen_ts)) if (page and _is_feed(page) and o.seen_ts) else now
         stale_feed = bool(page and _is_feed(page) and now - seen_at > FEED_VIEW_TTL_S)
+        if row and _is_feed(page) and (stale_feed or seen_at < row["last_seen_ts"]):
+            # Keep provenance for the catalog without moving a newer observation
+            # backwards or refreshing stock and price by rereading an old card.
+            self.db.execute("UPDATE radar_offers SET source=? WHERE id=?", (o.source, row["id"]))
+            return 0
         confirmed = said in BUYABLE and not stale_feed
         if row and row.get("price") and "price_seen_ts" not in extra:
             extra["price_seen_ts"] = row["last_seen_ts"]
-        if o.price is not None and not stale_feed:
+        if o.price is not None:
             extra["price_seen_ts"] = seen_at
-        if said == IN_STOCK and not stale_feed:
+        if said == IN_STOCK:
             extra["last_in_stock_ts"] = seen_at
         if page and said != UNKNOWN:
             views[page] = [said, seen_at]
         extra["views"] = _fresh_views(views, now)
-        state = _best_view(extra["views"]) or (UNKNOWN if stale_feed and row is not None else said)
+        state = _best_view(extra["views"]) or (UNKNOWN if stale_feed else said)
         if o.seen_ts:
             extra["aggregator_seen_ts"] = o.seen_ts
         if row is None:
@@ -596,8 +601,8 @@ class Radar:
                 "lang, image, kind, state, price, currency, first_seen_ts, last_seen_ts, last_change_ts, last_buyable_ts, extra) "
                 "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (watcher["id"], o.key, o.source, o.store, o.store_slug, 1 if chain else 0, o.title[:300], o.url, o.product_key, o.release,
-                 o.set_name, o.fmt, o.lang, o.image, o.kind, state, o.price, o.currency or "EUR", now, now, now,
-                 seen_at if confirmed else None, json.dumps(extra, ensure_ascii=False)))
+                 o.set_name, o.fmt, o.lang, o.image, o.kind, state, o.price, o.currency or "EUR", now, seen_at, now,
+                 seen_at if said in BUYABLE else None, json.dumps(extra, ensure_ascii=False)))
             prev_state = None
         else:
             prev_state = row["state"]
