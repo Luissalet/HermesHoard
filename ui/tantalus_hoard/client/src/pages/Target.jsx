@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { changedFields } from "../copilot-context.js";
+import { PageDetails } from "./Pages.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { EventCard } from "../components/cards.jsx";
@@ -243,6 +244,7 @@ export default function Target({ param: id, sub, query }) {
         </div>
       )}
 
+      {!editing && <PageDetails target={tg} />}
       <Section id="sec-chart" title={t("price_history")} count={prices.length}>
         <div className="panel"><PriceChart points={prices} threshold={tg.price_threshold ?? undefined} minPrice={tg.min_price ?? undefined} /></div>
       </Section>

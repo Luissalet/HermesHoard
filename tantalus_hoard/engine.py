@@ -17,7 +17,7 @@ import time
 import unicodedata
 from typing import Any, Callable, Optional
 
-from . import rules
+from . import presence, rules
 from .discovery import discover, product_terms, watcher_config
 from .extract import EVERY_PRODUCT_METHODS, adapter_for, extract, retailer_for_host, source_level_for_host
 from .extract import window_check
@@ -239,6 +239,12 @@ class Engine:
         if fr.tier == OPEN_WINDOW and not fr.ok:
             return self._window_not_read(target, watcher, fr, now)
 
+        signal = presence.classify(target, fr, ex)
+        if signal in ("missing", "redirect", "soft_missing"):
+            # A removed product may redirect to a category with unrelated in-stock tiles.
+            fr.ok = False
+            fr.error = presence.REASONS[signal]
+
         # ---------------------------------------------------------------- could not read the page
         if not fr.ok or ex.page_kind == "blocked":
             soft = fr.block_reason in ("offline", "robots", "unsafe_url")
@@ -256,6 +262,8 @@ class Engine:
             # This computer's network failing (DNS, no connection) says nothing about the shop: retry at about the normal
             # cadence instead of the escalating backoff earned by the site's own refusals.
             backoff = 1 if (not blocked and network_error(reason)) else fail_count + 1
+            if signal in ("missing", "soft_missing"):
+                backoff = 0  # normal polling, so the first publication or return is not missed
             next_check = now + hold * 1.25 if brief else self._next_check(target, watcher, failed=backoff, needs_human=blocked)
             self.store.update_target(target["id"], status=status, last_check_ts=now, last_error=reason[:300], fail_count=fail_count + 1,
                                      next_check_ts=next_check)
@@ -268,6 +276,7 @@ class Engine:
                         "dedupe_key": key, "url": target["url"], "title": target.get("label") or target["url"],
                         "summary": f"{host_of(target['url'])} bloquea la lectura automática ({reason}). Ábrelo una vez con «Resolver» "
                                    f"o quita este objetivo.", "detected_at": now}))
+            presence.record(self, target, watcher, signal, fr, now, events)
             return {"target_id": target["id"], "ok": False, "blocked": blocked, "error": reason, "observation": obs,
                     "events": [e["id"] for e in events]}
 
@@ -393,6 +402,7 @@ class Engine:
             last_title="" if no_match else (offer.title or target.get("last_title") or "")[:200],
             last_image="" if no_match else (offer.image or target.get("last_image") or ""),
             last_error="", fail_count=0, min_price=min_price, extra=extra, next_check_ts=next_ts)
+        presence.record(self, target, watcher, signal, fr, now, created)
         if per_item and not revalidation and eye is not None:
             # After the target is saved: Faustus takes its own look in the background (the tab through its extension,
             # product pages, searches). Its verdict is merged at the next check, which it moves to "now" when it sees

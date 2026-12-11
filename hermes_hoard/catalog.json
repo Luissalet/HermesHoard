@@ -1068,7 +1068,7 @@
             }
           ],
           "default": null,
-          "description": "RESTOCK, LOCAL_RESTOCK, PREORDER_OPEN, PRICE_DROP, PRICE_THRESHOLD_CROSSED, NEW_SKU, RESTOCK_DATE_CONFIRMED, SOLD_OUT, NEW_LISTING, LISTING_PRICE_DROP, INFO_CHANGE, CANDIDATE_FOUND, NEEDS_HUMAN, MAIL_DEAL, RELEASE, SALE_OPEN, CART_READY",
+          "description": "RESTOCK, LOCAL_RESTOCK, PREORDER_OPEN, PRICE_DROP, PRICE_THRESHOLD_CROSSED, NEW_SKU, RESTOCK_DATE_CONFIRMED, SOLD_OUT, NEW_LISTING, LISTING_PRICE_DROP, INFO_CHANGE, CANDIDATE_FOUND, NEEDS_HUMAN, MAIL_DEAL, RELEASE, SALE_OPEN, CART_READY, PAGE_APPEARED, PAGE_REMOVED, PAGE_RETURNED",
           "title": "Types"
         },
         "statuses": {
@@ -2467,6 +2467,114 @@
         }
       },
       "title": "ReleasesArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "page_status",
+    "description": "Which product pages appeared, disappeared or came back? Fichas publicadas, retiradas y recuperadas. Use target_id for the last 30 transitions. Pending needs confirmation. Page presence is independent of stock.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "target_id": {
+          "default": "",
+          "title": "Target Id",
+          "type": "string"
+        },
+        "query": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Query",
+          "type": "string"
+        },
+        "state": {
+          "default": "",
+          "enum": [
+            "",
+            "visible",
+            "missing",
+            "pending",
+            "uncertain",
+            "waiting"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "changes_only": {
+          "default": false,
+          "title": "Changes Only",
+          "type": "boolean"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "title": "PageListArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "page_track",
+    "description": "Track a product URL or configure an existing target's publication alerts. Vigilar aparición, retirada y regreso de una ficha. A new URL creates a stock watcher with a quiet baseline. Does not resume paused targets.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "target_id": {
+          "default": "",
+          "description": "Existing target. Pass this or a product URL.",
+          "maxLength": 60,
+          "title": "Target Id",
+          "type": "string"
+        },
+        "url": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Url",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Label",
+          "type": "string"
+        },
+        "alerts": {
+          "description": "silent = history only, appearance = publication and return, changes = also removal.",
+          "enum": [
+            "silent",
+            "appearance",
+            "changes"
+          ],
+          "title": "Alerts",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alerts"
+      ],
+      "title": "PageTrackArgs",
       "type": "object"
     },
     "module": "products"

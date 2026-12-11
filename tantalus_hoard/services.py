@@ -76,6 +76,8 @@ class Services:
         write_url(config.url_path, f"http://127.0.0.1:{config.port}")
         self.db = Database(config.db_path)
         self.store = Store(self.db, clock_fn)
+        from .presence import seed_history
+        seed_history(self.db, self.clock())
         self._load_secrets()
         # model (optional)
         if link is not None:

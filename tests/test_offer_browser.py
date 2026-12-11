@@ -31,6 +31,12 @@ async def check_stdio(url, tmp_path):
             assert not result.isError, result.content
             assert result.structuredContent["quote"]["vs_best"] == 1.5
             assert result.structuredContent["cheapest_match"]["pvp"] == 5
+            result = await session.call_tool("page_status", {"query": "new.example"})
+            assert not result.isError and result.structuredContent["total"] == 1
+            new_page = result.structuredContent["pages"][0]
+            assert new_page["alerts"] == "changes"
+            updated = await session.call_tool("page_track", {"target_id": new_page["target_id"], "alerts": "silent"})
+            assert not updated.isError and not updated.structuredContent["created"]
 
 
 @pytest.mark.skipif(os.getenv("HERMES_BROWSER_TEST") != "1", reason="requires Playwright and a browser")
@@ -63,6 +69,7 @@ def test_compare_browser_and_mcp(tmp_path, monkeypatch):
             row = svc.store.create_target(w["id"], f"https://shop{i}.example/item", label="Sobre edición azul", retailer=store)
             svc.store.update_target(row["id"], last_price=price, last_state=state, last_check_ts=svc.clock(), last_currency="EUR")
         monkeypatch.setattr(svc.websearch, "search", lambda *_: ([SearchHit("https://new.example/product", "Tienda nueva")], {}))
+        monkeypatch.setattr("tantalus_hoard.presence.check_url", lambda url: None)
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=os.getenv("HERMES_TEST_CHANNEL") or None, headless=True)
             page = browser.new_page(viewport={"width": 1440, "height": 940})
@@ -90,6 +97,24 @@ def test_compare_browser_and_mcp(tmp_path, monkeypatch):
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 if os.getenv("HERMES_TEST_SHOTS"):
                     page.screenshot(path=str(Path(os.environ["HERMES_TEST_SHOTS"]) / f"compare-{width}.png"), full_page=True)
+            page.set_viewport_size({"width": 1366, "height": 900})
+            page.locator(".cmp-offer a[href^='#/target/']").first.click()
+            expect(page.locator('[name=page-alerts]')).to_have_value("silent")
+            page.get_by_text("Todas las fichas", exact=True).click()
+            page.locator('[name=page-url]').fill("https://new.example/product")
+            page.get_by_role("button", name="Vigilar ficha").click()
+            expect(page.get_by_text("Ficha de producto", exact=True)).to_be_visible()
+            page.locator('[name=page-alerts]').select_option("changes")
+            expect(page.locator('[name=page-alerts]')).to_have_value("changes")
+            page.get_by_text("Todas las fichas", exact=True).click()
+            page.locator('[name=page-query]').fill("new.example")
+            expect(page.get_by_text("1 ficha", exact=True)).to_be_visible()
+            expect(page.get_by_role("link", name="new.example", exact=True)).to_be_visible()
+            for width in (1366, 390):
+                page.set_viewport_size({"width": width, "height": 900})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                if os.getenv("HERMES_TEST_SHOTS"):
+                    page.screenshot(path=str(Path(os.environ["HERMES_TEST_SHOTS"]) / f"pages-{width}.png"), full_page=True)
             assert not errors
             browser.close()
         asyncio.run(check_stdio(url, tmp_path))

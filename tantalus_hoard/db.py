@@ -379,6 +379,14 @@ CREATE TABLE mail_notice_seen (
   seen_ts REAL NOT NULL
 );
     """,
+    """
+    CREATE TABLE page_presence (
+      target_id TEXT PRIMARY KEY REFERENCES targets(id) ON DELETE CASCADE,
+      url TEXT NOT NULL,
+      alerts TEXT NOT NULL DEFAULT 'silent',
+      details TEXT NOT NULL DEFAULT '{}'
+    );
+    """,
 ]
 
 

@@ -81,6 +81,10 @@ Use **Send dated pending tasks to Agenda** to publish them together from a trip.
 
 **Products: watching shops**
 
+Under **Products → Pages** (`/products/#/pages`), paste a product URL even before publication, or select **Track page** beside an offer in Compare. An existing target is reused without resuming paused checks. A new URL gets a stock and price watcher every 30 minutes with a quiet baseline. Page alerts are separate. Choose history only, publication and return, or also removals. Existing targets start with history only. If a purchase alert is confirmed or pending, the page change is recorded without a duplicate notification.
+
+Removal requires two independent missing responses between one minute and one day apart. A block, network error or redirect to the homepage leaves the page unconfirmed. An intact sold-out product page with HTTP 410 remains published. **Changes only** filters for targets with transitions. Select a name to see the last 30 state records and the 30-day in-stock price range for that URL and currency. On upgrade, recognized product pages can recover up to 500 observations from the last 30 days without sending old alerts.
+
 Open **Products → Compare** (`/products/#/compare`). Search by keywords, shop or language and group by product, shop, price, deviation from list, stock or site profile. Select a product to narrow the edition and save its list price per currency. Enter a price seen elsewhere to compare with the lowest in-stock price for a single product. Amount and percentage caps apply together. Zero means at or below list. Both caps exclude offers without a reference. Check shipping at the shop.
 
 Site profiles come from the shop catalog. Successful and failed reads measure page access. Check the actual seller before purchasing. Stock is unknown after 24 hours without confirmation. Historical radar availability can include preorders. The radar recognizes equivalent Hipercor and El Corte Inglés category links. An interruption in observations or a missing Amazon search result does not rearm the alert.
