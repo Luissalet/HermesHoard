@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from .errors import TantalusError
 from .compare import CompareArgs, DiscoverArgs, ReferenceArgs, compare, discover, set_reference
+from .presence import PageListArgs, PageTrackArgs, pages, track
 from .extract import adapter_for, extract
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
 from .model import BUYABLE, EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
@@ -1243,6 +1244,12 @@ TOOLS: list[Tool] = [
          "Date, products, chains (in stock / pre-order / sold out with price) and the cheapest shops with stock or pre-order. "
          "Sinónimos: qué sale hoy, próximos lanzamientos, oleada, preventas, dónde comprar.",
          ReleasesArgs, _ann(True), run_releases_list),
+    Tool("page_status", "Which product pages appeared, disappeared or came back? Fichas publicadas, retiradas y recuperadas. "
+         "Use target_id for the last 30 transitions. Pending needs confirmation. Page presence is independent of stock.",
+         PageListArgs, _ann(True), pages),
+    Tool("page_track", "Track a product URL or configure an existing target's publication alerts. Vigilar aparición, retirada "
+         "y regreso de una ficha. A new URL creates a stock watcher with a quiet baseline. Does not resume paused targets.",
+         PageTrackArgs, _ann(False, open_world=True), track),
     Tool("offer_compare",
          "¿Dónde está más barato? ¿Merece la pena a este precio? Compare shop prices, availability and site profiles. "
          "Use query with product keywords, quoted_price for an offer, pvp and max_over_pct or max_over_amount for limits. "

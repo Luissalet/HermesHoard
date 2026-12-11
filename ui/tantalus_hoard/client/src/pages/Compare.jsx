@@ -4,6 +4,7 @@ import { useApp } from "../context.js";
 import { ExtLink, Field, StatePill } from "../components/ui.jsx";
 import { clock, money, parseNum } from "../format.js";
 import "./Compare.css";
+import { PageBadge } from "./Pages.jsx";
 
 const size = 40;
 const initial = { query: "", store: "", state: "", site: "", group_by: "", sort: "best", descending: false,
@@ -189,7 +190,12 @@ export default function Compare() {
             <tr className="cmp-group"><th colSpan="6">{groupName(r)} · {r.group_size}</th></tr>}
           <tr className="cmp-offer">
             <td>{r.url ? <ExtLink href={r.url} className="font-semibold">{r.store} ↗</ExtLink> : r.store}
-              <small>{r.direct ? tr("Lectura directa", "Direct reading") : r.source}</small></td>
+              <small>{r.direct ? tr("Lectura directa", "Direct reading") : r.source}</small>
+              {r.page ? <a className="mt-1 inline-block" href={"#/target/" + r.page.target_id}>
+                <PageBadge page={r.page} /><small>{tr("Ver ficha", "View page")} →</small>
+              </a> : r.url && <a className="mt-1 inline-block text-xs" href={"#/pages?" + new URLSearchParams({url: r.url, title: r.title.slice(0, 200)})}>
+                {tr("Vigilar ficha", "Track page")} →
+              </a>}</td>
             <td><button className="btn-link text-left" onClick={() => update({ product_id: r.product_id })}>{r.title}</button>
               <small>{[r.fmt, r.lang].filter(Boolean).join(" · ")}</small></td>
             <td><strong>{display(r.price)}</strong></td>

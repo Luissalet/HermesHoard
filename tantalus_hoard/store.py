@@ -191,7 +191,10 @@ class Store:
             sets.append(f"{key} = ?")
             params.append(value)
         if sets:
-            self.db.execute(f"UPDATE targets SET {', '.join(sets)} WHERE id = ?", params + [target_id])
+            with self.db.transaction():
+                if "url" in fields:
+                    self.db.execute("DELETE FROM page_presence WHERE target_id=? AND url!=?", (target_id, fields["url"]))
+                self.db.execute(f"UPDATE targets SET {', '.join(sets)} WHERE id = ?", params + [target_id])
         return self.target(target_id)
 
     def delete_target(self, target_id: str) -> None:

@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from .errors import TantalusError
 from .extract.sites import is_scam_host, profile_for_host
+from .presence import page_rows, view
 from .radar.stocktcg import NET, parse_product_page, shop_url
 from .store import host_of
 
@@ -121,6 +122,9 @@ def _rows(svc, a):
         "SELECT key,value FROM settings WHERE key LIKE ?", (f"compare.{a.currency}.%",))}
     checks = {r["host"]: [r["ok_count"], r["fail_count"]] for r in svc.db.query("SELECT host,ok_count,fail_count FROM host_state")}
     terms, store = _fold(a.query).split(), _fold(a.store)
+    tracked = {}
+    for row in page_rows(svc.db):
+        tracked.setdefault(shop_url(row["url"]), view(row))
     by_url = {}
     for raw in _observed(svc, a.watcher_id, a.currency):
         r = dict(raw)
@@ -165,6 +169,9 @@ def _rows(svc, a):
         if a.site and site != a.site:
             continue
         state = r["state"]
+        page = tracked.get(r["url"])
+        if page and page["status"] in ("missing", "pending"):
+            state = "UNKNOWN"
         stale = not r["checked"] or now - r["checked"] > 86400
         if stale or state not in ("IN_STOCK", "PREORDER", "OUT_OF_STOCK"):
             state = "UNKNOWN"
@@ -175,7 +182,8 @@ def _rows(svc, a):
                    last_stock=r["last_stock"], last_available=r["last_available"], price=price, currency=a.currency, pvp=ref, gap=gap,
                    gap_pct=round(pct, 2) if pct is not None else None, lang=r["lang"], fmt=r["fmt"],
                    pvp_source="input" if a.pvp else "saved" if pid in refs else "target" if ref else "",
-                   source=r["source"], direct=bool(r["direct"]))
+                   source=r["source"], direct=bool(r["direct"]),
+                   page={k: page[k] for k in ("status", "target_id", "alerts", "paused")} if page else None)
 
 
 def compare(svc, a):

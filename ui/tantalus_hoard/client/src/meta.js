@@ -1,5 +1,6 @@
 // Vocabulary shared with the backend: event types, availability states, modes, verdicts. Labels live in i18n.js.
 export const EVENT_TYPES = [
+  "PAGE_APPEARED", "PAGE_REMOVED", "PAGE_RETURNED",
   "RESTOCK", "LOCAL_RESTOCK", "PREORDER_OPEN", "PRICE_DROP", "PRICE_THRESHOLD_CROSSED", "NEW_SKU", "RESTOCK_DATE_CONFIRMED",
   "SOLD_OUT", "NEW_LISTING", "LISTING_PRICE_DROP", "INFO_CHANGE", "CANDIDATE_FOUND", "NEEDS_HUMAN", "MAIL_DEAL", "RELEASE", "SALE_OPEN", "CART_READY",
 ];
