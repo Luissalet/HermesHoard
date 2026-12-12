@@ -395,6 +395,9 @@ class Market:
             for currency in {"EUR", *(r["currency"] for r in rules)}:
                 items = list(_catalog(svc, currency))
                 self._record_prices(currency, items, now)
+                if currency == "EUR":
+                    from . import spaces
+                    spaces.sync_catalog(svc, items)
                 for rule in rules:
                     if rule["currency"] != currency:
                         continue
@@ -415,6 +418,7 @@ class Market:
                     url=first["url"], data={"count": len(notify), "source": "market"}))
                 svc.engine.dispatch(event, {"name": title, "config": {}})
             self._web(now)
+            spaces.daily(svc)
             return {"changes": count, "notified_products": len(notify)}
         finally:
             self.lock.release()

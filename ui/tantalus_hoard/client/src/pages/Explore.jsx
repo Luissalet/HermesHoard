@@ -443,6 +443,7 @@ export default function Explore({query}) {
   return <div ref={top} className="market space-y-4">
     <div className="mk-header">
       <h1>{tr("Explorar", "Explore")}</h1>
+      <a href="#/spaces">{tr("Mis búsquedas", "My searches")} →</a>
       <a href={"#/compare?" + new URLSearchParams({ q:filters.query.trim(),currency:filters.currency })}>{tr("¿Merece la pena este precio?", "Is this a good price?")} →</a>
     </div>
     <nav className="mk-tabs" aria-label={tr("Catálogo", "Catalog")}>

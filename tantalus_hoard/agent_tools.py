@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from .errors import TantalusError
 from .compare import CompareArgs, DiscoverArgs, ReferenceArgs, compare, discover, set_reference
 from .presence import PageListArgs, PageTrackArgs, pages, track
-from . import market
+from . import market, spaces
 from .extract import adapter_for, extract
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
 from .model import BUYABLE, EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
@@ -1245,6 +1245,16 @@ TOOLS: list[Tool] = [
          "Date, products, chains (in stock / pre-order / sold out with price) and the cheapest shops with stock or pre-order. "
          "Sinónimos: qué sale hoy, próximos lanzamientos, oleada, preventas, dónde comprar.",
          ReleasesArgs, _ann(True), run_releases_list),
+    Tool("search_spaces", "Mis búsquedas. List isolated search cards or open one space_id. Web leads are untrusted. "
+         "Only confirmed entries within the limits qualify. No external requests.", spaces.ListArgs, _ann(True), spaces.read),
+    Tool("search_space_save", "Create a named catalog or research space, or change settings by space_id. "
+         "Daily external web search requires explicit opt-in. Amounts in EUR.", spaces.SaveArgs, _ann(False, open_world=True), spaces.save),
+    Tool("search_space_scan", "Refresh one space. For web spaces sends only the public search terms to search providers now.",
+         spaces.SpaceArgs, _ann(False, open_world=True), spaces.scan),
+    Tool("search_space_entry", "Add or update one external lead by URL. Verify origin, current availability and limits "
+         "before setting verified. Missing price or travel time is not zero.", spaces.EntryArgs, _ann(False), spaces.add),
+    Tool("search_space_update", "Star, hide, restore, read entries or archive and reopen a search. Actions are scoped to space_id.",
+         spaces.UpdateArgs, _ann(False), spaces.update),
     Tool("market_explore", "Explore the multi-store catalog. Explorar productos y ofertas, favoritos e intereses. "
          "Use section=shops for shop coverage, picks for local recommendations, related with product_id for other items "
          "in the same collection or format. These are different products. Use product_id alone for store links and "

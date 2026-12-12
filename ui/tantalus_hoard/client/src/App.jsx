@@ -18,7 +18,9 @@ import Settings from "./pages/Settings.jsx";
 export { useApp } from "./context.js";
 
 const Explore = React.lazy(() => import("./pages/Explore.jsx"));
+const Spaces = React.lazy(() => import("./pages/Spaces.jsx"));
 const PAGES = [
+  { path: "spaces", key: "nav_spaces", icon: "M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z", component: Spaces },
   { path: "explore", key: "nav_explore", icon: "M3 9l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0M5 12v9h14v-9M10 21v-6h4v6", component: Explore },
   { path: "", key: "nav_news", icon: "M6 9a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4", component: Novedades, badge: true },
   { path: "watchers", key: "nav_watchers", icon: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z", component: Watchers },

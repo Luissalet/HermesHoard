@@ -36,6 +36,11 @@ async def check_stdio(url, tmp_path):
             result = await session.call_tool("orders_board", {"query": "edicion azul"})
             assert not result.isError and result.structuredContent["total"] == 1
             assert result.structuredContent["route"]["stops"][0]["location"] == "Centro logístico"
+            cards = await session.call_tool("search_spaces", {})
+            assert not cards.isError and cards.structuredContent["total"] == 2
+            for card in cards.structuredContent["cards"]:
+                view = await session.call_tool("search_spaces", {"space_id": card["space_id"]})
+                assert not view.isError and view.structuredContent["counts"]["starred"] == int(card["kind"] == "web")
 
 
 @pytest.mark.skipif(os.getenv("HERMES_BROWSER_TEST") != "1", reason="requires Playwright and a browser")
@@ -139,6 +144,31 @@ def test_market_browser_and_mcp(tmp_path, monkeypatch):
             page.locator("[data-section=saved]").click()
             page.locator(".mk-actions a").click()
             expect(page.locator(".cmp-offer")).to_have_count(2)
+            page.locator('a[href="#/spaces"]').click()
+            for name, kind, query in [("Sobres", "catalog", "sobre"), ("Anuncios", "web", "bicicleta")]:
+                page.get_by_text("+ Nueva búsqueda", exact=True).click()
+                page.locator("dialog [name=name]").fill(name)
+                page.locator("dialog select").select_option(kind)
+                page.locator("dialog [name=query]").fill(query)
+                page.locator("dialog button[type=submit]").click()
+                expect(page.locator(".ss h1")).to_have_text(name)
+                if kind == "catalog":
+                    expect(page.locator(".ss-result")).to_have_count(2)
+                else:
+                    expect(page.locator(".ss-result")).to_have_count(0)
+                    page.get_by_text("+ Añadir pista", exact=True).click()
+                    page.locator("dialog [name=title]").fill("Bicicleta de paseo")
+                    page.locator("dialog [name=url]").fill("https://bike.example/item")
+                    page.locator("dialog button[type=submit]").click()
+                    page.locator(".ss-star").click()
+                    expect(page.locator(".ss-star")).to_have_attribute("aria-pressed", "true")
+                page.locator(".ss > a").first.click()
+            expect(page.locator(".ss-tile")).to_have_count(2)
+            for width in (1440,390):
+                page.set_viewport_size({"width":width,"height":920})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                if os.getenv("HERMES_TEST_SHOTS"):
+                    page.screenshot(path=str(Path(os.environ["HERMES_TEST_SHOTS"]) / f"spaces-{width}.png"))
             assert not errors
             browser.close()
         asyncio.run(check_stdio(url, tmp_path))
