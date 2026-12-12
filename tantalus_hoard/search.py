@@ -61,6 +61,14 @@ class WebSearch(_commons.WebSearch):
         # returning unrelated results or bot checks. Explicit engine lists win.
         preferred = []
         if engines is None and not news:
+            if getattr(self.fetcher, "use_hub", False) and not getattr(getattr(self.fetcher, "config", None), "offline", True):
+                from .hoard_link import fam_web
+                try:
+                    result = fam_web.search(query, limit=min(limit, 50), freshness_days=freshness_days, timeout=21)
+                    if result.get("via") == "magellan" and result.get("hits"):
+                        return [_hit(h) for h in result["hits"][:limit]], result.get("errors", {})
+                except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                    pass
             preferred = [e for e in self.available_engines() if e in ("searxng", "brave")]
         hits, errors = super().search(query, limit, freshness_days=freshness_days,
                                       engines=preferred or engines, news=news)
