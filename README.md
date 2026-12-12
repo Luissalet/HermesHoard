@@ -83,7 +83,7 @@ Use **Send dated pending tasks to Agenda** to publish them together from a trip.
 
 Use **My searches** (`/products/#/spaces`) for separate topic cards, each with its own results, favorites, updates and dismissed items. Catalog cards check the local EUR index every 15 minutes while scheduling is active, with a quiet baseline and local updates for new matches and personal lows. Web cards store links, sources, budget and one-way travel limits. Review leads before marking them verified. Unknown costs and travel times stay pending when limited. Enter travel times manually or open the route in an external map.
 
-**Search web** sends required keywords and extra public terms to search providers. Daily searches are opt-in. Archiving pauses a card without losing its contents. Explore keeps its existing catalog and watchlist.
+**Search web** sends required keywords and extra public terms to search providers. In **Settings → Search engines**, enter a SearXNG URL with JSON output or a Brave key. Hermes queries configured providers first and tries DuckDuckGo and Bing if none are configured or they return no usable results. Daily searches are opt-in. Archiving pauses a card without losing its contents. Explore keeps its existing catalog and watchlist.
 
 In **Explore → Orders** (`/products/#/explore?section=orders`), filter active shipments, deliveries expected today, parcels needing attention or past orders. Search by shop, item, order reference, tracking number, carrier or location. Select a parcel for its delivery estimate, last recorded location, pickup reminders and up to eight recent events. **Open tracking** opens the full Shipments record. Locations come from recorded events. Estimates can change.
 

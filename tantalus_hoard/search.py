@@ -57,7 +57,17 @@ class WebSearch(_commons.WebSearch):
 
     def search(self, query: str, limit: int = 10, *, freshness_days: Optional[int] = None,  # type: ignore[override]
                engines: Optional[Iterable[str]] = None, news: bool = False) -> tuple[list[SearchHit], dict[str, str]]:
-        hits, errors = super().search(query, limit, freshness_days=freshness_days, engines=engines, news=news)
+        # A working configured provider should not be diluted by HTML pages
+        # returning unrelated results or bot checks. Explicit engine lists win.
+        preferred = []
+        if engines is None and not news:
+            preferred = [e for e in self.available_engines() if e in ("searxng", "brave")]
+        hits, errors = super().search(query, limit, freshness_days=freshness_days,
+                                      engines=preferred or engines, news=news)
+        if preferred and not hits and "query" not in errors:
+            hits, fallback_errors = super().search(query, limit, freshness_days=freshness_days,
+                                                   engines=["ddg", "bing"])
+            errors.update(fallback_errors)
         return [_hit(h) for h in hits], errors
 
 
