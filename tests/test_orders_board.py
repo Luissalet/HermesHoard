@@ -44,3 +44,15 @@ def test_today_does_not_repeat_yesterdays_dispatch(svc, clock):
     clock.advance(180)
     data = tool(svc, "orders_board", section="today")
     assert data["today"] == "2026-06-05" and not data["total"] and data["counts"]["active"] == 1
+
+
+def test_generated_label_remains_searchable_but_omits_reference(svc):
+    number = "X0077506289A"
+    sid = svc.add_manual(number)["shipment"]["id"]
+    result = tool(svc, "orders_board", query=number)
+    assert result["total"] == 1 and number not in str(result) and result["items"][0]["title"]
+    svc.store.update_shipment(sid, label="Tienda · Pedido #AB 456123", order_ref="AB-456123",
+                              item="X0077 506289A", merchant="Almacén")
+    result = tool(svc, "orders_board", query="AB-456123")
+    assert result["items"][0]["title"] == "Almacén"
+    assert "456123" not in str(result) and "506289A" not in str(result)
