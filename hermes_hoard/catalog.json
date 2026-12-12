@@ -2473,7 +2473,7 @@
   },
   {
     "name": "market_explore",
-    "description": "Explore the multi-store catalog. Explorar productos y ofertas, favoritos e intereses. Use section=shops for shop coverage and shared best prices, product_id for store links and offer_compare for full comparisons. No checkout.",
+    "description": "Explore the multi-store catalog. Explorar productos y ofertas, favoritos e intereses. Use section=shops for shop coverage, picks for local recommendations, related with product_id for other items in the same collection or format. These are different products. Use product_id alone for store links and offer_compare for full comparisons. No checkout.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -2490,7 +2490,9 @@
             "new",
             "saved",
             "interests",
-            "shops"
+            "shops",
+            "related",
+            "picks"
           ],
           "title": "Section",
           "type": "string"
@@ -3907,6 +3909,61 @@
       "description": "A tool without arguments.",
       "properties": {},
       "title": "Empty",
+      "type": "object"
+    },
+    "module": "shipments"
+  },
+  {
+    "name": "orders_board",
+    "description": "Pedidos por prioridad, entregas previstas hoy, recogidas, incidencias e historial. Search local parcels by merchant, item, order, tracking number or location. Includes the selected parcel's latest eight recorded events, newest first. Locations are recorded scans, never live coordinates. Use shipment_get for full details.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "section": {
+          "default": "active",
+          "enum": [
+            "active",
+            "attention",
+            "today",
+            "past",
+            "all"
+          ],
+          "title": "Section",
+          "type": "string"
+        },
+        "query": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Query",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 40,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "shipment_id": {
+          "default": "",
+          "description": "Select a route on this page. Defaults to the first parcel.",
+          "maxLength": 80,
+          "title": "Shipment Id",
+          "type": "string"
+        }
+      },
+      "title": "BoardArgs",
       "type": "object"
     },
     "module": "shipments"

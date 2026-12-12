@@ -19,9 +19,10 @@ function useWords() {
 }
 
 function Photo({ item }) {
-  const [broken, fail] = useState(false);
+  const [index, useNext] = useState(0);
+  const image = [item.image, ...(item.alternates || [])][index];
   return <div className="mk-photo">
-    {item.image && !broken ? <img src={item.image} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => fail(true)} />
+    {image ? <img key={image} src={image} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => useNext(index + 1)} />
       : <div className="mk-placeholder"><Icon d={BOX} size={40} /><span>{item.fmt || item.store}</span></div>}
   </div>;
 }
@@ -110,6 +111,7 @@ function Detail({ item, open }) {
         <ExtLink href={o.url}>{tr("Ver tienda", "Open shop")} ↗</ExtLink>
       </div>)}
       <a className="btn" href={compare(p)}>{tr("Comparar todas las ofertas", "Compare all offers")} →</a>
+      <Suggestions item={p} open={open} />
     </>}
   </div>;
 }
@@ -207,37 +209,117 @@ function OrderForm({ item, offer }) {
   </form>;
 }
 
-function Orders({ open }) {
-  const { tr } = useWords();
-  const [filter, set] = useState("active");
+function ParcelBoard({ open }) {
+  const { tr, stamp } = useWords();
+  const detail = useRef(null);
+  const focusRoute = useRef(false);
   const [text, search] = useState("");
-  const [query, apply] = useState("");
+  const [state, set] = useState({ section:"active", query:"", offset:0, shipment_id:"" });
+  const update = patch => set(old => ({ ...old, offset:0, shipment_id:"", ...patch }));
+  const size = 8;
   const { data, error, loading } = useLoad(async () => {
     const modules = await api.modules();
     if (!modules.modules?.some(m => m.id === "shipments" && m.enabled)) return { off: true };
-    return api.shipment("shipments_list", { filter, text: query, limit: 200 });
-  }, [filter, query]);
-  return <section className="space-y-3">
-    <form className="mk-search" onSubmit={e => { e.preventDefault(); apply(text.trim()); }}>
-      <input className="field" type="search" aria-label={tr("Buscar pedidos", "Search orders")} maxLength={80}
-        value={text} placeholder={tr("Tienda, artículo o número de pedido", "Shop, item or order number")} onChange={e => search(e.target.value)} />
+    return api.shipment("orders_board", { ...state, limit:size });
+  }, [state]);
+  const tabs = { active:tr("En curso","Active"), today:tr("Hoy","Today"), attention:tr("Revisar","Attention"),
+    past:tr("Historial","Past"), all:tr("Todos","All") };
+  const selected = data?.items?.find(i => i.id === data.route?.shipment_id);
+  useEffect(() => {
+    if (loading || !focusRoute.current) return;
+    focusRoute.current = false;
+    if (selected && window.matchMedia("(max-width:820px)").matches) {
+      detail.current?.scrollIntoView({block:"start"});
+    }
+  }, [loading, selected]);
+  const day = value => {
+    if (!value) return "";
+    const d = new Date(value.slice(0,10) + "T12:00:00");
+    return isNaN(d) ? value : d.toLocaleDateString(tr("es-ES","en-GB"), {day:"numeric", month:"short", year:"numeric"});
+  };
+  function estimate(r) {
+    if (r.action?.deadline) return tr("Recogida hasta ", "Pick up by ") + day(r.action.deadline);
+    if (r.past) return (r.assumed ? tr("Entrega estimada · ", "Assumed delivered · ") : "") + stamp(r.delivered || r.updated);
+    if (r.status === "out_for_delivery") return tr("En reparto", "Out for delivery");
+    if (r.eta) {
+      const {start, end, likely} = r.eta;
+      const interval = start && end && start !== end && typeof Intl.DateTimeFormat.prototype.formatRange === "function" &&
+        start < end && !isNaN(Date.parse(start)) && !isNaN(Date.parse(end))
+        ? new Intl.DateTimeFormat(tr("es-ES","en-GB"), {day:"numeric", month:"short", year:"numeric", timeZone:"UTC"})
+          .formatRange(new Date(start), new Date(end)) : day(likely || start || end);
+      return tr("Previsión · ", "Expected · ") + interval;
+    }
+    return tr("Sin previsión", "No estimate");
+  }
+  const action = { customs_payment:tr("Revisar aduanas","Review customs"), customs_documents:tr("Documentación pendiente","Documents needed"),
+    address:tr("Revisar dirección","Check address"), pickup:tr("Pendiente de recogida","Ready for pickup"),
+    failed_attempt:tr("Reprogramar entrega","Rearrange delivery"), exception:tr("Revisar incidencia","Check exception") };
+  const issue = r => action[r.action?.kind] || (r.late ? tr("Retraso","Late") : r.stalled ? tr("Sin respuesta","Checks failing") : "");
+  return <section className="space-y-4">
+    <form className="mk-search" onSubmit={e => { e.preventDefault(); update({ query:text.trim() }); }}>
+      <input className="field" type="search" aria-label={tr("Buscar pedidos", "Search orders")} maxLength={100}
+        value={text} placeholder={tr("Artículo, tienda, referencia, transportista o lugar", "Item, shop, reference, carrier or location")}
+        onChange={e => { search(e.target.value); if (!e.target.value) update({query:""}); }} />
       <button className="btn">{tr("Buscar", "Search")}</button>
-      <select className="field" aria-label={tr("Estado", "Status")} value={filter} onChange={e => set(e.target.value)}>
-        <option value="active">{tr("En curso", "Active")}</option><option value="delivered">{tr("Entregados", "Delivered")}</option><option value="all">{tr("Todos", "All")}</option>
-      </select>
       <button type="button" className="btn btn-primary" onClick={() => open({type: "order"})}>{tr("Añadir seguimiento", "Add tracking")}</button>
     </form>
     <ErrorBox error={error} />
-    {loading && <p>{tr("Cargando…", "Loading…")}</p>}
-    {data?.off ? <a href="/">{tr("Envíos está desactivado. Ver funciones", "Shipments is off. View functions")} →</a> : data?.shipments?.map(r =>
-      <a key={r.id} className="mk-row" href={shipment(r.id)}>
-        <Icon d={BOX} size={22} />
-        <div className="grow"><strong>{r.label || r.item || r.merchant || r.carrier_name}</strong>
-          <small>{[r.merchant, r.carrier_name, r.eta_likely && tr("Llegada estimada ", "Estimated ") + r.eta_likely].filter(Boolean).join(" · ")}</small>
-        </div><span>{r.status_label}</span> →
-      </a>)}
-    {data?.shipments?.length === 0 && <p>{tr("Sin pedidos en esta vista.", "No orders in this view.")}</p>}
-    {!data?.off && <a href="/shipments/">{tr("Abrir Envíos y viajes", "Open Shipments and trips")} →</a>}
+    {data?.off ? <a href="/">{tr("Envíos está desactivado. Ver funciones", "Shipments is off. View functions")} →</a> : <>
+      <div className="mk-counts">{Object.entries(tabs).map(([k,v]) => <button key={k} aria-pressed={state.section === k}
+        data-orders={k} onClick={() => update({section:k})}>{v} <b>{data?.counts?.[k] ?? "…"}</b></button>)}</div>
+      {loading && !data && <p role="status">{tr("Cargando…","Loading…")}</p>}
+      {data && !error && !data.items.length && <p>{tr("Sin pedidos en esta vista.", "No orders in this view.")}</p>}
+      {selected && !error && <div className="mk-orders" aria-busy={loading}>
+        <div className="mk-parcels">
+          {data.items.map(r => <button className="mk-row" key={r.id} aria-pressed={selected.id === r.id}
+            onClick={() => { focusRoute.current = true; set({...state, shipment_id:r.id}); }}>
+            <Icon d={BOX} size={22} />
+            <div className="grow">
+              <small>{[r.merchant, r.carrier].filter(Boolean).join(" · ")}</small>
+              <strong>{r.title}</strong>
+              <small>{r.status_label}{r.assumed && tr(" (sin confirmar)", " (unconfirmed)")}</small>
+              {issue(r) && <span className="mk-issue">{issue(r)}</span>}
+            </div>
+            <span>{estimate(r)}</span>
+          </button>)}
+          {data.total > size && <div className="mk-header">
+            <button className="btn" disabled={!state.offset} onClick={() => update({offset:state.offset-size})}>← {tr("Anterior","Previous")}</button>
+            <span>{state.offset+1}–{state.offset+data.items.length} / {data.total}</span>
+            <button className="btn" disabled={state.offset+size >= data.total} onClick={() => update({offset:state.offset+size})}>{tr("Siguiente","Next")} →</button>
+          </div>}
+        </div>
+        <aside className="mk-route space-y-3" ref={detail}>
+          <small>{tr("Recorrido del envío", "Parcel journey")} · {selected.carrier}</small>
+          <h2>{selected.title}</h2>
+          <p>{selected.status_label} · {estimate(selected)}</p>
+          {selected.location && <p>{tr("Última ubicación registrada", "Last recorded location")} · <strong>{selected.location}</strong></p>}
+          {selected.action && <p className="mk-issue">{issue(selected)} {selected.action.days_left < 0 && tr("· Plazo vencido","· Deadline passed")}</p>}
+          <a className="btn btn-primary" href={shipment(selected.id)}>{tr("Abrir seguimiento", "Open tracking")} →</a>
+          {data.route.stops.length ? <ol>{data.route.stops.map((s,i) => <li key={i}>
+            <strong>{s.location || s.status_label || tr("Actualización","Update")}</strong>
+            <small>{s.location && s.status_label ? s.status_label + " · " : ""}{stamp(s.ts)}</small>
+          </li>)}</ol> : <p className="help">{tr("Todavía no hay movimientos registrados.", "No tracking events yet.")}</p>}
+          {data.route.more && <a href={shipment(selected.id)}>{tr("Ver todo el recorrido", "See full history")} →</a>}
+        </aside>
+      </div>}
+      <a href="/shipments/">{tr("Abrir Envíos y viajes", "Open Shipments and trips")} →</a>
+    </>}
+  </section>;
+}
+
+function Suggestions({ item, open, currency }) {
+  const { tr, cash } = useWords();
+  const {data, loading, error} = useLoad(() => api.call("market_explore", item ?
+    { section:"related", product_id:item.product_id, currency:item.currency, limit:4 } :
+    { section:"picks", currency, limit:5 }), [item?.product_id, currency]);
+  if (loading || error || !data?.items.length) return null;
+  const why = { collection:tr("Misma colección","Same collection"), format:tr("Mismo formato","Same format"),
+    search:tr("De tus búsquedas","From your searches"), deal:tr("En ofertas","In deals") };
+  return <section className="space-y-3">
+    <h2>{item ? tr("Otros productos", "Other products") : tr("Seguir explorando", "Keep exploring")}</h2>
+    <div className="mk-picks">{data.items.map(r => <button key={r.product_id} onClick={() => open({type:"product",item:r})}>
+      <Photo item={r} /><div><small>{why[r.reason]}</small><strong>{r.title}</strong><span>{cash(r.price,r.currency)}</span></div>
+    </button>)}</div>
   </section>;
 }
 
@@ -314,14 +396,19 @@ function Stores({ stores, choose }) {
 
 const defaults = { query: "", store: "", exact: false, lang: "", currency: "EUR", cap: "", sort: "popular" };
 
-export default function Explore() {
+const sections = ["all", "shops", "deals", "new", "interests", "saved", "inbox", "orders"];
+
+export default function Explore({query}) {
   const { tr } = useWords();
   const { notify } = useApp();
-  const [section, select] = useState("all");
+  const requested = query?.get("section");
+  const section = sections.includes(requested) ? requested : "all";
+  const select = key => { window.location.hash = "#/explore" + (key === "all" ? "" : "?section=" + key); };
   const [offset, setOffset] = useState(0);
   const [filters, set] = useState(defaults);
   const [active, apply] = useState(defaults);
   const [modal, open] = useState(null);
+  useEffect(() => { open(null); setOffset(0); }, [section]);
   const [version, refresh] = useState(0);
   const [busy, run] = useBusy();
   const top = useRef(null);
@@ -408,13 +495,18 @@ export default function Explore() {
     </>}
     <ErrorBox error={error} />
     {section === "inbox" && data?.moves && <Feed data={data} open={open} done={done} search={search} />}
-    {section === "orders" && <Orders key={version} open={open} />}
+    {section === "orders" && <>
+      <ParcelBoard key={version} open={open} />
+      <Suggestions open={open} currency={filters.currency} />
+    </>}
+    {section === "saved" && !filters.query && !filters.lang && !filters.store && !filters.cap &&
+      <Suggestions key={version} open={open} currency={filters.currency} />}
     {(offset > 0 || data?.total > LIMIT) && <div className="flex gap-4 items-center justify-center">
       <button className="btn" disabled={!offset || loading} onClick={() => page(-LIMIT)}>← {tr("Anterior", "Previous")}</button>
       <span>{1 + offset / LIMIT} / {Math.ceil((data?.total || 1) / LIMIT)}</span>
       <button className="btn" disabled={offset + LIMIT >= data?.total || loading} onClick={() => page(LIMIT)}>{tr("Siguiente", "Next")} →</button>
     </div>}
-    {modal && <Sheet key={modal.type} close={() => modal.type === "order" ? done() : open(null)}>
+    {modal && <Sheet key={modal.type + (modal.item?.product_id || "")} close={() => modal.type === "order" ? done() : open(null)}>
       {modal.type === "product" && <Detail {...modal} open={open} />}
       {modal.type === "follow" && <FollowForm {...modal} done={done} />}
       {modal.type === "order" && <OrderForm {...modal} />}

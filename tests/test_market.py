@@ -7,9 +7,10 @@ from tantalus_hoard.model import IN_STOCK, OUT_OF_STOCK, PREORDER, SearchHit
 from tantalus_hoard.radar.stocktcg import RadarOffer
 
 
-def offer(svc, slug, price, name="Caja Ámbar", key="amber", lang="ES", state=IN_STOCK, currency="EUR", kind="listing"):
+def offer(svc, slug, price, name="Caja Ámbar", key="amber", lang="ES", state=IN_STOCK, currency="EUR", kind="listing",
+          image="https://images.example/item.png"):
     o = RadarOffer("catalog", slug.upper(), slug, name, url=f"https://{slug}.example/{key}/{lang}", price=price,
-                   image="https://images.example/item.png", product_key=key, fmt="Caja", lang=lang, state=state,
+                   image=image, product_key=key, fmt="Caja", lang=lang, state=state,
                    currency=currency, kind=kind)
     svc.radar._upsert(svc.watcher, o, {"chains": []}, baseline=True, now=svc.clock())
 
@@ -162,3 +163,22 @@ def test_opt_out_during_scan_stops_both_external_actions(radar_svc, monkeypatch)
     monkeypatch.setattr(svc.market, "_scan", revoke)
     assert svc.market.run() == {"changes": 1, "notified_products": 0}
     assert not calls and not svc.notifier.sent
+
+
+def test_suggestions_keep_products_separate_and_respect_search_budget(radar_svc):
+    svc = radar_svc
+    offer(svc, "a", 16)
+    offer(svc, "b", 20, image="https://photos.example/other.png")
+    offer(svc, "c", 30, key="red", name="Caja roja")
+    offer(svc, "d", 5, key="red", name="Caja roja", lang="EN")
+    item = tool(svc, "market_explore", section="picks")["items"][0]
+    assert item["alternates"] == ["https://photos.example/other.png"]
+    pid = item["product_id"]
+    tool(svc, "market_follow", product_id=pid)
+    related = tool(svc, "market_explore", section="related", product_id=pid)
+    assert related["total"] == 1 and related["items"][0]["price"] == 30
+    assert related["items"][0]["reason"] == "format"
+    assert tool(svc, "market_explore", section="picks")["total"] == 1
+    tool(svc, "market_follow", query="roja", lang="ES", max_price=20)
+    assert tool(svc, "market_explore", section="picks")["total"] == 0
+    assert tool(svc, "market_explore", product_id=pid)["items"][0]["shops"] == 2

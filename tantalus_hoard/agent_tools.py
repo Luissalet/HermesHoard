@@ -1246,7 +1246,9 @@ TOOLS: list[Tool] = [
          "Sinónimos: qué sale hoy, próximos lanzamientos, oleada, preventas, dónde comprar.",
          ReleasesArgs, _ann(True), run_releases_list),
     Tool("market_explore", "Explore the multi-store catalog. Explorar productos y ofertas, favoritos e intereses. "
-         "Use section=shops for shop coverage and shared best prices, product_id for store links and offer_compare for full comparisons. No checkout.",
+         "Use section=shops for shop coverage, picks for local recommendations, related with product_id for other items "
+         "in the same collection or format. These are different products. Use product_id alone for store links and "
+         "offer_compare for full comparisons. No checkout.",
          market.ExploreArgs, _ann(True), market.explore),
     Tool("market_follow", "Guardar producto o interés. Save a product_id or query. 'saved' bookmarks, 'inbox' watches "
          "locally for new matches and lower prices, 'notify' also sends a digest on configured channels. "
