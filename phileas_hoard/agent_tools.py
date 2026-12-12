@@ -7,7 +7,7 @@ from datetime import date
 
 from pydantic import BaseModel, Field
 
-from . import numbers
+from . import numbers, orders
 from .errors import PhileasError
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
 from .mail.parse import analyze
@@ -349,6 +349,10 @@ TOOLS: list[Tool] = [
          "cuándo llega, envíos pendientes, tracking.", Empty, _ann(True), run_overview),
     Tool("phileas_status", "Health: mail source, carrier sources, channels, scheduler, settings. Estado de Phileas.\n"
          "Sinónimos: configuración, claves, canales de aviso, último escaneo de correo.", Empty, _ann(True), run_status),
+    Tool("orders_board", "Pedidos por prioridad, entregas previstas hoy, recogidas, incidencias e historial. "
+         "Search local parcels by merchant, item, order, tracking number or location. Includes the selected parcel's "
+         "latest eight recorded events, newest first. Locations are recorded scans, never live coordinates. "
+         "Use shipment_get for full details.", orders.BoardArgs, _ann(True), orders.board),
     Tool("shipments_list", "List shipments (active, delivered, all, archived, history) with filters. Lista de envíos.\n"
          "Sinónimos: buscar envío, pedidos de Amazon, paquetes de UPS, historial.", ListArgs, _ann(True), run_list),
     Tool("shipments_ics", "Export a calendar of estimated deliveries and recorded pickup deadlines. Calendario de entregas.\n"

@@ -33,6 +33,9 @@ async def check_stdio(url, tmp_path):
             assert result.structuredContent["items"][0]["saved"]["max_price"] == 5
             result = await session.call_tool("market_feed", {})
             assert not result.isError and len(result.structuredContent["follows"]) == 2
+            result = await session.call_tool("orders_board", {"query": "edicion azul"})
+            assert not result.isError and result.structuredContent["total"] == 1
+            assert result.structuredContent["route"]["stops"][0]["location"] == "Centro logístico"
 
 
 @pytest.mark.skipif(os.getenv("HERMES_BROWSER_TEST") != "1", reason="requires Playwright and a browser")
@@ -64,7 +67,8 @@ def test_market_browser_and_mcp(tmp_path, monkeypatch):
         for i, title in enumerate(("Sobre edición azul", "Caja carmesí", "Sobre de colección", "Cofre de invierno")):
             for store, price in (("Centro", 5.5), ("Norte", 6)):
                 offer = RadarOffer("catalog", store, store.lower(), title, url=f"https://{store.lower()}.example/item/{i}",
-                                   product_key=f"item-{i}", price=price + i, currency="EUR", lang="ES", state=IN_STOCK)
+                                   product_key=f"item-{i}", fmt="Colección", price=price + i, currency="EUR", lang="ES",
+                                   image=f"https://photos.example/{store}.png", state=IN_STOCK)
                 svc.radar._upsert(w, offer, {"chains": []}, baseline=True, now=svc.clock())
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=os.getenv("HERMES_TEST_CHANNEL") or None, headless=True)
@@ -72,9 +76,12 @@ def test_market_browser_and_mcp(tmp_path, monkeypatch):
             page.set_default_timeout(20000)
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
+            page.route("https://photos.example/*", lambda route: route.abort() if "Centro" in route.request.url
+                       else route.fulfill(content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="13" fill="#287878"/></svg>'))
             page.goto(url + "/products/")
             page.locator('a[href="#/explore"]').click()
             expect(page.locator(".mk-card")).to_have_count(4)
+            expect(page.locator(".mk-card img").first).to_have_attribute("src", "https://photos.example/Norte.png")
             for width in (1440, 390):
                 page.set_viewport_size({"width": width, "height": 940})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -102,13 +109,33 @@ def test_market_browser_and_mcp(tmp_path, monkeypatch):
             page.locator("[data-section=interests]").click()
             page.locator(".mk-primary").click()
             expect(page.locator("dialog .mk-row")).to_have_count(2)
+            expect(page.locator("dialog .mk-picks button")).to_have_count(3)
             page.get_by_text("Ya lo compré").first.click()
             page.locator("[name=tracking]").fill("1Z999AA10123456784")
             page.locator("dialog button.btn-primary").click()
             expect(page.locator("dialog [role=status]")).to_contain_text("Pedido registrado")
+            parcels = app.state.modules["shipments"].app.state.services
+            sid = parcels.store.shipments()[0]["id"]
+            parcels.store.update_shipment(sid, status="in_transit", last_location="Centro logístico")
+            parcels.store.add_event(sid, ts=parcels.clock(), status="in_transit", location="Centro logístico", description="En ruta")
             page.keyboard.press("Escape")
             page.locator("[data-section=orders]").click()
             expect(page.locator(".market .mk-row")).to_contain_text("Sobre edición azul")
+            expect(page.locator(".mk-route li").first).to_contain_text("Centro logístico")
+            page.reload()
+            expect(page.locator(".mk-route li").first).to_contain_text("Centro logístico")
+            expect(page.locator(".mk-picks button").first).to_be_visible()
+            for width in (390, 1440):
+                page.set_viewport_size({"width": width, "height": 940})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                if os.getenv("HERMES_TEST_SHOTS"):
+                    page.screenshot(path=str(Path(os.environ["HERMES_TEST_SHOTS"]) / f"orders-{width}.png"))
+            page.locator("[data-orders=past]").click()
+            expect(page.locator(".mk-route")).to_have_count(0)
+            page.locator("[data-orders=active]").click()
+            page.locator(".mk-picks button").first.click()
+            expect(page.locator("dialog .mk-row")).to_have_count(2)
+            page.keyboard.press("Escape")
             page.locator("[data-section=saved]").click()
             page.locator(".mk-actions a").click()
             expect(page.locator(".cmp-offer")).to_have_count(2)

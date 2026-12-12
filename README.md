@@ -81,6 +81,10 @@ Use **Send dated pending tasks to Agenda** to publish them together from a trip.
 
 **Products: watching shops**
 
+In **Explore → Orders** (`/products/#/explore?section=orders`), filter active shipments, deliveries expected today, parcels needing attention or past orders. Search by shop, item, order reference, tracking number, carrier or location. Select a parcel for its delivery estimate, last recorded location, pickup reminders and up to eight recent events. **Open tracking** opens the full Shipments record. Locations come from recorded events. Estimates can change.
+
+**Keep exploring** suggests available products based on favorites and saved searches. Without preferences, it uses catalog deals. Each product page also suggests other items in the same language by collection or format. Each suggestion has a separate price comparison.
+
 Open **Products → Explore** (`/products/#/explore`) to search products, collections and formats by shop, language, currency and budget. **Shops** counts available items and best prices including ties where another shop carries the same product. **This week** lists items first observed within seven days. **Deals** distinguishes a drop in the last 48 hours, a price below list and the gap to another shop. Prices exclude delivery. Open an item for up to six shops, the full comparison or page tracking. **Already purchased** records a shipment for an external purchase. **Orders** opens Shipments tracking. Hermes does not process orders or payments.
 
 The heart saves silently. **Alert me** and **Follow search** offer an optional price ceiling, inbox updates and opt-in delivery to configured channels. **For you** applies saved searches. With the scheduler running, Hermes checks the catalog every 15 minutes. The first reading sets a silent baseline. Only new qualifying matches or lower personal lows trigger alerts. Matches from a single scan are grouped. Use **Inbox** to review changes, edit or remove follows. Optional web discovery sends search terms to external sources up to once a day per search, processing one due search per scan. Check suggestions before relying on them as offers.
