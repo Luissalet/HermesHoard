@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from .errors import TantalusError
 from .compare import CompareArgs, DiscoverArgs, ReferenceArgs, compare, discover, set_reference
 from .presence import PageListArgs, PageTrackArgs, pages, track
+from . import market
 from .extract import adapter_for, extract
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
 from .model import BUYABLE, EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
@@ -1244,6 +1245,19 @@ TOOLS: list[Tool] = [
          "Date, products, chains (in stock / pre-order / sold out with price) and the cheapest shops with stock or pre-order. "
          "Sinónimos: qué sale hoy, próximos lanzamientos, oleada, preventas, dónde comprar.",
          ReleasesArgs, _ann(True), run_releases_list),
+    Tool("market_explore", "Explore the multi-store catalog. Explorar productos y ofertas, favoritos e intereses. "
+         "Use section=shops for shop coverage and shared best prices, product_id for store links and offer_compare for full comparisons. No checkout.",
+         market.ExploreArgs, _ann(True), market.explore),
+    Tool("market_follow", "Guardar producto o interés. Save a product_id or query. 'saved' bookmarks, 'inbox' watches "
+         "locally for new matches and lower prices, 'notify' also sends a digest on configured channels. "
+         "Only enable web for explicit daily external discovery. Initial snapshot is silent.",
+         market.FollowArgs, _ann(False, open_world=True), market.follow),
+    Tool("market_feed", "Saved interests, personal lows, matching products and unverified store suggestions. "
+         "Buzón de oportunidades y búsquedas guardadas.", market.FeedArgs, _ann(True), market.feed),
+    Tool("market_seen", "Mark market inbox read through a move ID. Marcar oportunidades leídas.",
+         market.SeenArgs, _ann(False), market.seen),
+    Tool("market_unfollow", "Remove a saved product or search and its local market inbox history. Quitar de guardados.",
+         market.RemoveArgs, _ann(False, destructive=True), market.unfollow),
     Tool("page_status", "Which product pages appeared, disappeared or came back? Fichas publicadas, retiradas y recuperadas. "
          "Use target_id for the last 30 transitions. Pending needs confirmation. Page presence is independent of stock.",
          PageListArgs, _ann(True), pages),

@@ -387,6 +387,34 @@ CREATE TABLE mail_notice_seen (
       details TEXT NOT NULL DEFAULT '{}'
     );
     """,
+    """
+    CREATE TABLE market_follows (
+      id TEXT PRIMARY KEY,
+      settings TEXT NOT NULL,
+      created REAL NOT NULL,
+      updated REAL NOT NULL,
+      seen TEXT NOT NULL,
+      web_checked REAL,
+      web_results TEXT NOT NULL DEFAULT '{}'
+    );
+    CREATE TABLE market_moves (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      follow_id TEXT NOT NULL REFERENCES market_follows(id) ON DELETE CASCADE,
+      observed REAL NOT NULL,
+      detail TEXT NOT NULL,
+      seen INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX market_moves_follow ON market_moves(follow_id,id);
+    CREATE TABLE market_floors (
+      currency TEXT NOT NULL,
+      product_id TEXT NOT NULL,
+      price REAL NOT NULL,
+      checked REAL NOT NULL,
+      previous REAL,
+      changed REAL,
+      PRIMARY KEY(currency,product_id)
+    );
+    """,
 ]
 
 

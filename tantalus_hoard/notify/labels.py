@@ -10,6 +10,7 @@ from ..model import (CART_READY, CANDIDATE_FOUND, EVENT_TYPES, INFO_CHANGE, LIST
 
 LABELS: dict[str, dict[str, str]] = {
     "es": {
+        "MARKET_DIGEST": "Ofertas de tus intereses",
         RESTOCK: "Restock", LOCAL_RESTOCK: "Restock en tienda", PREORDER_OPEN: "Preventa abierta", PRICE_DROP: "Bajada de precio",
         PRICE_THRESHOLD_CROSSED: "Precio en tu umbral", NEW_SKU: "Producto nuevo", RESTOCK_DATE_CONFIRMED: "Fecha de restock confirmada",
         SOLD_OUT: "Agotado", NEW_LISTING: "Anuncio nuevo", LISTING_PRICE_DROP: "Anuncio rebajado", INFO_CHANGE: "Novedad",
@@ -18,6 +19,7 @@ LABELS: dict[str, dict[str, str]] = {
         "PAGE_APPEARED": "Ficha publicada", "PAGE_REMOVED": "Ficha retirada", "PAGE_RETURNED": "Ficha recuperada",
     },
     "en": {
+        "MARKET_DIGEST": "Deals for your interests",
         RESTOCK: "Restock", LOCAL_RESTOCK: "In-store restock", PREORDER_OPEN: "Pre-order open", PRICE_DROP: "Price drop",
         PRICE_THRESHOLD_CROSSED: "Price at your threshold", NEW_SKU: "New product", RESTOCK_DATE_CONFIRMED: "Restock date confirmed",
         SOLD_OUT: "Sold out", NEW_LISTING: "New listing", LISTING_PRICE_DROP: "Listing price cut", INFO_CHANGE: "News",
@@ -36,7 +38,7 @@ WORDS = {"es": {"confidence": "Confianza", "open": "Abrir", "watcher": "Vigía",
 TYPE_TAGS = {RESTOCK: "shopping_cart", LOCAL_RESTOCK: "round_pushpin", PREORDER_OPEN: "package", PRICE_DROP: "chart_with_downwards_trend",
              PRICE_THRESHOLD_CROSSED: "dart", NEW_SKU: "new", RESTOCK_DATE_CONFIRMED: "calendar", SOLD_OUT: "x", NEW_LISTING: "mag",
              LISTING_PRICE_DROP: "chart_with_downwards_trend", INFO_CHANGE: "newspaper", CANDIDATE_FOUND: "mag_right", NEEDS_HUMAN: "warning",
-             "PAGE_APPEARED": "new", "PAGE_REMOVED": "x", "PAGE_RETURNED": "repeat",
+             "PAGE_APPEARED": "new", "PAGE_REMOVED": "x", "PAGE_RETURNED": "repeat", "MARKET_DIGEST": "mag",
              MAIL_DEAL: "email", RELEASE: "date", SALE_OPEN: "tada", CART_READY: "rotating_light"}
 
 

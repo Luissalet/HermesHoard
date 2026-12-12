@@ -84,7 +84,7 @@ def _observed(svc, wid, currency):
     args = [currency] + ([wid] if wid else [])
     where = " AND watcher_id=?" if wid else ""
     yield from svc.db.query("""
-        SELECT store, title, url, lang, fmt, product_key, kind, state, price, source, set_name,
+        SELECT store, title, url, lang, fmt, product_key, kind, state, price, source, set_name, image, first_seen_ts,
                CASE WHEN state IN ('IN_STOCK','PREORDER','UNKNOWN') THEN COALESCE(last_buyable_ts,last_seen_ts)
                     ELSE MAX(last_seen_ts,last_change_ts) END checked,
                json_extract(extra,'$.price_seen_ts') price_checked, json_extract(extra,'$.last_in_stock_ts') last_stock,
@@ -96,7 +96,7 @@ def _observed(svc, wid, currency):
                url, '' lang, '' fmt, '' product_key, '' kind,
                CASE WHEN status IN ('error','needs_human') OR last_error!='' THEN 'UNKNOWN' ELSE last_state END state,
                last_price price, (SELECT MAX(checked_at) FROM observations WHERE target_id=targets.id AND price IS NOT NULL) price_checked,
-               'target' source, '' set_name, last_check_ts checked, msrp, 1 direct, watcher_id, NULL last_available,
+               'target' source, '' set_name, last_image image, created_ts first_seen_ts, last_check_ts checked, msrp, 1 direct, watcher_id, NULL last_available,
                (SELECT MAX(checked_at) FROM observations WHERE target_id=targets.id AND availability='IN_STOCK') last_stock
         FROM targets WHERE COALESCE(NULLIF(last_currency,''),'EUR')=? AND watcher_id IN
         (SELECT id FROM watchers WHERE mode='availability')""" + where, args)
@@ -116,7 +116,7 @@ def _gap(price, ref):
     return float(round(diff, 2)), float(100 * diff / Decimal(str(ref)))
 
 
-def _rows(svc, a):
+def _rows(svc, a, *, catalog=False):
     now = svc.clock()
     refs = {r["key"].split(".")[-1]: float(r["value"]) for r in svc.db.query(
         "SELECT key,value FROM settings WHERE key LIKE ?", (f"compare.{a.currency}.%",))}
@@ -141,7 +141,8 @@ def _rows(svc, a):
                 r, prev = prev, r
             r["last_stock"] = max(r["last_stock"] or 0, prev["last_stock"] or 0) or None
             r["last_available"] = max(r["last_available"] or 0, prev["last_available"] or 0) or None
-            for field in ("msrp", "lang", "fmt", "product_key"):
+            r["first_seen_ts"] = min(r["first_seen_ts"], prev["first_seen_ts"])
+            for field in ("msrp", "lang", "fmt", "product_key", "image", "set_name"):
                 r[field] = r[field] or prev[field]
         by_url[key] = r
     for r in by_url.values():
@@ -183,7 +184,9 @@ def _rows(svc, a):
                    gap_pct=round(pct, 2) if pct is not None else None, lang=r["lang"], fmt=r["fmt"],
                    pvp_source="input" if a.pvp else "saved" if pid in refs else "target" if ref else "",
                    source=r["source"], direct=bool(r["direct"]),
-                   page={k: page[k] for k in ("status", "target_id", "alerts", "paused")} if page else None)
+                   page={k: page[k] for k in ("status", "target_id", "alerts", "paused")} if page else None,
+                   **({"image": r["image"], "first_seen": r["first_seen_ts"], "collection": r["set_name"]}
+                      if catalog else {}))
 
 
 def compare(svc, a):
