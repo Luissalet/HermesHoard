@@ -349,7 +349,7 @@ TOOLS: list[Tool] = [
          "cuándo llega, envíos pendientes, tracking.", Empty, _ann(True), run_overview),
     Tool("phileas_status", "Health: mail source, carrier sources, channels, scheduler, settings. Estado de Phileas.\n"
          "Sinónimos: configuración, claves, canales de aviso, último escaneo de correo.", Empty, _ann(True), run_status),
-    Tool("orders_board", "Pedidos por prioridad, entregas previstas hoy, recogidas, incidencias e historial. "
+    Tool("orders_board", "Pedidos por prioridad, entregas previstas hoy, recogidas, incidencias e historial. Order history.\n"
          "Search local parcels by merchant, item, order, tracking number or location. Includes the selected parcel's "
          "latest eight recorded events, newest first. Locations are recorded scans, never live coordinates. "
          "Use shipment_get for full details.", orders.BoardArgs, _ann(True), orders.board),

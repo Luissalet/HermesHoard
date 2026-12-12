@@ -1245,45 +1245,45 @@ TOOLS: list[Tool] = [
          "Date, products, chains (in stock / pre-order / sold out with price) and the cheapest shops with stock or pre-order. "
          "Sinónimos: qué sale hoy, próximos lanzamientos, oleada, preventas, dónde comprar.",
          ReleasesArgs, _ann(True), run_releases_list),
-    Tool("search_spaces", "Mis búsquedas. List isolated search cards or open one space_id. Web leads are untrusted. "
+    Tool("search_spaces", "Mis búsquedas. List isolated search cards or open one space_id. Web leads are untrusted.\n"
          "Only confirmed entries within the limits qualify. No external requests.", spaces.ListArgs, _ann(True), spaces.read),
-    Tool("search_space_save", "Create a named catalog or research space, or change settings by space_id. "
+    Tool("search_space_save", "Crear o editar búsqueda. Create a catalog or web space, or change settings by space_id.\n"
          "Daily external web search requires explicit opt-in. Amounts in EUR.", spaces.SaveArgs, _ann(False, open_world=True), spaces.save),
     Tool("search_space_scan", "Refresh one space. For web spaces sends only the public search terms to search providers now.",
          spaces.SpaceArgs, _ann(False, open_world=True), spaces.scan),
-    Tool("search_space_entry", "Add or update one external lead by URL. Verify origin, current availability and limits "
+    Tool("search_space_entry", "Añadir o editar pista. Add or update one external lead by URL.\nVerify origin, current availability and limits "
          "before setting verified. Missing price or travel time is not zero.", spaces.EntryArgs, _ann(False), spaces.add),
     Tool("search_space_update", "Star, hide, restore, read entries or archive and reopen a search. Actions are scoped to space_id.",
          spaces.UpdateArgs, _ann(False), spaces.update),
-    Tool("market_explore", "Explore the multi-store catalog. Explorar productos y ofertas, favoritos e intereses. "
+    Tool("market_explore", "Explore the multi-store catalog. Explorar productos y ofertas, favoritos e intereses.\n"
          "Use section=shops for shop coverage, picks for local recommendations, related with product_id for other items "
          "in the same collection or format. These are different products. Use product_id alone for store links and "
          "offer_compare for full comparisons. No checkout.",
          market.ExploreArgs, _ann(True), market.explore),
-    Tool("market_follow", "Guardar producto o interés. Save a product_id or query. 'saved' bookmarks, 'inbox' watches "
+    Tool("market_follow", "Guardar producto o interés. Save a product_id or query.\n'saved' bookmarks, 'inbox' watches "
          "locally for new matches and lower prices, 'notify' also sends a digest on configured channels. "
          "Only enable web for explicit daily external discovery. Initial snapshot is silent.",
          market.FollowArgs, _ann(False, open_world=True), market.follow),
-    Tool("market_feed", "Saved interests, personal lows, matching products and unverified store suggestions. "
-         "Buzón de oportunidades y búsquedas guardadas.", market.FeedArgs, _ann(True), market.feed),
+    Tool("market_feed", "Saved interests, personal lows and matching products. Buzón de búsquedas guardadas.\n"
+         "Incluye sugerencias de tiendas sin verificar.", market.FeedArgs, _ann(True), market.feed),
     Tool("market_seen", "Mark market inbox read through a move ID. Marcar oportunidades leídas.",
          market.SeenArgs, _ann(False), market.seen),
     Tool("market_unfollow", "Remove a saved product or search and its local market inbox history. Quitar de guardados.",
          market.RemoveArgs, _ann(False, destructive=True), market.unfollow),
-    Tool("page_status", "Which product pages appeared, disappeared or came back? Fichas publicadas, retiradas y recuperadas. "
+    Tool("page_status", "Which product pages appeared, disappeared or came back? Fichas publicadas, retiradas y recuperadas.\n"
          "Use target_id for the last 30 transitions. Pending needs confirmation. Page presence is independent of stock.",
          PageListArgs, _ann(True), pages),
-    Tool("page_track", "Track a product URL or configure an existing target's publication alerts. Vigilar aparición, retirada "
+    Tool("page_track", "Vigilar fichas. Track a product URL or configure an existing target's publication alerts.\nVigilar aparición, retirada "
          "y regreso de una ficha. A new URL creates a stock watcher with a quiet baseline. Does not resume paused targets.",
          PageTrackArgs, _ann(False, open_world=True), track),
     Tool("offer_compare",
-         "¿Dónde está más barato? ¿Merece la pena a este precio? Compare shop prices, availability and site profiles. "
+         "¿Dónde está más barato? ¿Merece la pena a este precio? Compare shop prices, availability and site profiles.\n"
          "Use query with product keywords, quoted_price for an offer, pvp and max_over_pct or max_over_amount for limits. "
          "Refine by product_id if editions differ. Use offer_discover for more shops and inspect_url to verify.",
          CompareArgs, _ann(True), compare),
     Tool("offer_reference_set", "Save or clear a product's comparison PVP by product_id and currency. Guardar PVP.",
          ReferenceArgs, _ann(False), set_reference),
-    Tool("offer_discover", "Buscar nuevas tiendas y productos. Find new purchase links online, excluding tracked pages and known scams. "
+    Tool("offer_discover", "Buscar nuevas tiendas y productos. Find new purchase links online, excluding tracked pages and known scams.\n"
          "Check leads via inspect_url. Use watcher_add only if the user requests ongoing discovery.",
          DiscoverArgs, _ann(True, open_world=True), discover),
     Tool("radar_offers",
