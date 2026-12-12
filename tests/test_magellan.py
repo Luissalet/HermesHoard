@@ -6,6 +6,7 @@ from tantalus_hoard.search import WebSearch
 def test_family_respects_offline_and_explicit_engines(monkeypatch):
     calls = []
     def answer(q, **kwargs):
+        assert kwargs["engines"] == ["magellan"]
         calls.append(q)
         return {"via":"magellan","hits":[dict(title="A",url="https://example.org/",engine="web")]}
     monkeypatch.setattr(fam_web, "search", answer)
