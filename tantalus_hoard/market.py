@@ -219,12 +219,16 @@ def follow(svc, a):
     rule.update(title=found[0]["title"] if a.product_id else query, initial=found[0]["price"] if a.product_id else None)
     now = svc.clock()
     with svc.db.transaction():
-        old = svc.db.one("SELECT settings FROM market_follows WHERE id=?", (ident,))
+        old = svc.db.one("SELECT settings,seen FROM market_follows WHERE id=?", (ident,))
         if old:
             before = json.loads(old["settings"])
             rule["initial"] = before.get("initial")
             if all(before.get(k) == rule[k] for k in a.model_dump()):
                 return dict(id=ident, **rule)
+            # An edit can widen the baseline but never erase a previously observed low.
+            for pid, sample in json.loads(old["seen"]).items():
+                if pid not in initial or sample["price"] < initial[pid]["price"]:
+                    initial[pid] = sample
         # Changing a price ceiling should not immediately send the same web search again.
         svc.db.execute("""INSERT INTO market_follows(id,settings,created,updated,seen) VALUES(?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET settings=excluded.settings,updated=excluded.updated,seen=excluded.seen,
@@ -316,21 +320,24 @@ class Market:
                     (SELECT id FROM market_moves WHERE follow_id=? ORDER BY id DESC LIMIT 100)""", (rule["id"], rule["id"]))
             return changes
 
-    def _web(self, rules, now):
+    def _web(self, now):
         svc = self.svc
         if svc.config.offline:
             return
-        eligible = [r for r in rules if r["web"] and (r["web_checked"] is None or now - r["web_checked"] >= DAY)]
-        if not eligible:
+        # A scan may take long enough for a user to disable web discovery or delete a rule.
+        row = svc.db.one("""SELECT id,settings,created FROM market_follows
+            WHERE json_extract(settings,'$.web')=1 AND json_extract(settings,'$.mode')!='saved'
+            AND (web_checked IS NULL OR web_checked<=?) ORDER BY web_checked,created LIMIT 1""", (now - DAY,))
+        if not row:
             return
-        rule = min(eligible, key=lambda r: r["web_checked"] or 0)
+        rule = json.loads(row["settings"])
         try:
             result = discover(svc, DiscoverArgs(query=rule["query"], limit=8))
             data = {"leads": result["leads"], "issues": list(result["errors"])}
         except Exception:
             data = {"leads": [], "issues": ["unavailable"]}
-        svc.db.execute("UPDATE market_follows SET web_results=?,web_checked=? WHERE id=? AND json_extract(settings,'$.web')=1",
-                       (json.dumps(data), now, rule["id"]))
+        svc.db.execute("""UPDATE market_follows SET web_results=?,web_checked=? WHERE id=? AND created=?
+            AND json_extract(settings,'$.web')=1""", (json.dumps(data), now, row["id"], row["created"]))
 
     def run(self, _ref="all"):
         if not self.lock.acquire(blocking=False):
@@ -339,7 +346,7 @@ class Market:
         try:
             now = svc.clock()
             rules = [r for r in _rules(svc.db) if r["mode"] != "saved"]
-            notify = {}
+            pending = []
             count = 0
             for currency in {"EUR", *(r["currency"] for r in rules)}:
                 items = list(_catalog(svc, currency))
@@ -350,8 +357,12 @@ class Market:
                     changes = self._scan(rule, items, now)
                     count += len(changes)
                     if rule["mode"] == "notify":
-                        notify.update({(i["currency"], i["product_id"]): i for i in changes})
+                        pending.extend((rule, i) for i in changes)
             svc.db.set_setting("market.last", str(now))
+            notify = {}
+            if pending:
+                active = {r["id"]: r for r in _rules(svc.db) if r["mode"] == "notify"}
+                notify = {(i["currency"], i["product_id"]): i for rule, i in pending if active.get(rule["id"]) == rule}
             if notify:
                 first = next(iter(notify.values()))
                 title = "Ofertas de tus intereses" if svc.engine._lang() == "es" else "Deals for your interests"
@@ -359,7 +370,7 @@ class Market:
                     summary=f"{len(notify)} · {first['title']} · {first['price']:.2f} {first['currency']} · {first['store']}",
                     url=first["url"], data={"count": len(notify), "source": "market"}))
                 svc.engine.dispatch(event, {"name": title, "config": {}})
-            self._web(rules, now)
+            self._web(now)
             return {"changes": count, "notified_products": len(notify)}
         finally:
             self.lock.release()

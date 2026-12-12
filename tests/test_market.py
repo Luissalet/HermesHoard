@@ -130,3 +130,35 @@ def test_shop_directory_prices_require_an_actual_competitor(radar_svc):
     assert all(r["store"] == "WEST" and r["shops"] == 1 for r in data["items"])
     assert tool(svc, "market_explore", query="ambar")["items"][0]["price"] == 18
     assert "_text" not in data["items"][0]
+
+
+def test_edited_ceiling_never_raises_personal_low(radar_svc):
+    svc = radar_svc
+    offer(svc, "a", 20)
+    tool(svc, "market_follow", query="caja", mode="notify")
+    for price, count in [(14, 1), (17, 0), (14, 0), (13, 1)]:
+        svc.clock_box["now"] += 960
+        offer(svc, "a", price)
+        if price == 17:
+            tool(svc, "market_follow", query="caja", mode="notify", max_price=21)
+        assert svc.market.run()["notified_products"] == count
+    assert [r["price"] for r in tool(svc, "market_feed")["moves"]] == [13, 14]
+
+
+def test_opt_out_during_scan_stops_both_external_actions(radar_svc, monkeypatch):
+    svc = radar_svc
+    offer(svc, "a", 20)
+    tool(svc, "market_follow", query="caja", mode="notify", web=True)
+    offer(svc, "a", 14)
+    calls = []
+    monkeypatch.setattr(svc.websearch, "search", lambda *args: calls.append(args))
+    scan = svc.market._scan
+
+    def revoke(*args):
+        changes = scan(*args)
+        tool(svc, "market_follow", query="caja", mode="inbox", web=False)
+        return changes
+
+    monkeypatch.setattr(svc.market, "_scan", revoke)
+    assert svc.market.run() == {"changes": 1, "notified_products": 0}
+    assert not calls and not svc.notifier.sent
