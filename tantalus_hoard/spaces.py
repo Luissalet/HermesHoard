@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
+from ipaddress import ip_address
 from typing import Literal, Optional
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -208,9 +210,21 @@ def save(svc, args):
 
 def _url(raw):
     url = _link(raw.strip())
-    if not url or _site(host_of(url)) == "flagged":
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").rstrip(".").encode("idna").decode("ascii")
+        if not host or parts.port == 0 or parts.username is not None or any(ord(c) < 32 for c in raw):
+            raise ValueError
+        if ":" in host or host.split(".")[-1].isdigit():
+            ip_address(host)
+        elif not all(re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label)
+                     for label in host.split(".")):
+            raise ValueError
+    except (ValueError, UnicodeError) as exc:
+        raise TantalusError("invalid", "Enlace no admitido.") from exc
+    if _site(host_of(url)) == "flagged":
         raise TantalusError("invalid", "Enlace no admitido.")
-    return urlsplit(url)._replace(fragment="").geturl()
+    return parts._replace(fragment="").geturl()
 
 
 def _add(svc, args, automatic=False):
