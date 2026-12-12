@@ -10,6 +10,8 @@ const D = {
   nav_watchers: ["Vigilantes", "Watchers"],
   nav_search: ["Buscar", "Search"],
   nav_compare: ["Comparar", "Compare"],
+  nav_explore: ["Explorar", "Explore"],
+  ev_MARKET_DIGEST: ["Ofertas de tus intereses", "Deals for your interests"],
   nav_pages: ["Fichas", "Pages"],
   nav_events: ["Historial", "History"],
   nav_mail: ["Correo", "Mail"],

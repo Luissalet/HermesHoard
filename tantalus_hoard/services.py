@@ -118,11 +118,14 @@ class Services:
         self.x = XTips(self.store, self.engine, self.fetcher, self.db.get_setting, self.db.set_setting, clock=clock_fn)
         from .cart import CartRunner
         self.cart = CartRunner(self.store, self.engine.dispatch, self.db.get_setting, self.db.set_setting, clock=clock_fn)
+        from .market import Market
+        self.market = Market(self)
         self.scheduler = Scheduler(self.engine, self.store, clock=clock_fn, enabled=config.scheduler,
                                    paused=lambda: self.db.get_setting("scheduler.paused", "0") == "1",
                                    extra={"mail_deals": (self.mail.due, self.mail.run_job), "radar": (self.radar.due, self.radar.run_job),
                                           "mail_notices": (self.notices.due, self.notices.run_job),
                                           "cart_watch": (self.cart.due, self.cart.run_job),
+                                          "market": (self.market.due, self.market.run),
                                           "x_tips": (self.x.due, self.x_run_job)})
         should_install = install_presets if install_presets is not None else (config.scheduler and not config.offline)
         if should_install and self.db.get_setting("presets.installed") is None and not self.store.watchers():

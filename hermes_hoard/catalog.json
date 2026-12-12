@@ -1068,7 +1068,7 @@
             }
           ],
           "default": null,
-          "description": "RESTOCK, LOCAL_RESTOCK, PREORDER_OPEN, PRICE_DROP, PRICE_THRESHOLD_CROSSED, NEW_SKU, RESTOCK_DATE_CONFIRMED, SOLD_OUT, NEW_LISTING, LISTING_PRICE_DROP, INFO_CHANGE, CANDIDATE_FOUND, NEEDS_HUMAN, MAIL_DEAL, RELEASE, SALE_OPEN, CART_READY, PAGE_APPEARED, PAGE_REMOVED, PAGE_RETURNED",
+          "description": "RESTOCK, LOCAL_RESTOCK, PREORDER_OPEN, PRICE_DROP, PRICE_THRESHOLD_CROSSED, NEW_SKU, RESTOCK_DATE_CONFIRMED, SOLD_OUT, NEW_LISTING, LISTING_PRICE_DROP, INFO_CHANGE, CANDIDATE_FOUND, NEEDS_HUMAN, MAIL_DEAL, RELEASE, SALE_OPEN, CART_READY, PAGE_APPEARED, PAGE_REMOVED, PAGE_RETURNED, MARKET_DIGEST",
           "title": "Types"
         },
         "statuses": {
@@ -2467,6 +2467,268 @@
         }
       },
       "title": "ReleasesArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "market_explore",
+    "description": "Explore the multi-store catalog. Explorar productos y ofertas, favoritos e intereses. Use section=shops for shop coverage and shared best prices, product_id for store links and offer_compare for full comparisons. No checkout.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "section": {
+          "default": "all",
+          "enum": [
+            "all",
+            "deals",
+            "new",
+            "saved",
+            "interests",
+            "shops"
+          ],
+          "title": "Section",
+          "type": "string"
+        },
+        "query": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Query",
+          "type": "string"
+        },
+        "currency": {
+          "default": "EUR",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "lang": {
+          "default": "",
+          "maxLength": 20,
+          "title": "Lang",
+          "type": "string"
+        },
+        "store": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Store",
+          "type": "string"
+        },
+        "exact_store": {
+          "default": false,
+          "title": "Exact Store",
+          "type": "boolean"
+        },
+        "product_id": {
+          "default": "",
+          "maxLength": 24,
+          "title": "Product Id",
+          "type": "string"
+        },
+        "max_price": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Price"
+        },
+        "sort": {
+          "default": "popular",
+          "enum": [
+            "popular",
+            "price",
+            "recent",
+            "savings"
+          ],
+          "title": "Sort",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 48,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "ExploreArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "market_follow",
+    "description": "Guardar producto o interés. Save a product_id or query. 'saved' bookmarks, 'inbox' watches locally for new matches and lower prices, 'notify' also sends a digest on configured channels. Only enable web for explicit daily external discovery. Initial snapshot is silent.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "product_id": {
+          "default": "",
+          "description": "Exact product from market_explore, or use query.",
+          "maxLength": 24,
+          "title": "Product Id",
+          "type": "string"
+        },
+        "query": {
+          "default": "",
+          "description": "All words required in product title, format or collection.",
+          "maxLength": 200,
+          "title": "Query",
+          "type": "string"
+        },
+        "lang": {
+          "default": "",
+          "maxLength": 20,
+          "title": "Lang",
+          "type": "string"
+        },
+        "currency": {
+          "default": "EUR",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "max_price": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Price"
+        },
+        "mode": {
+          "default": "saved",
+          "enum": [
+            "saved",
+            "inbox",
+            "notify"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "web": {
+          "default": false,
+          "description": "Opt in to daily external discovery of the saved search words.",
+          "title": "Web",
+          "type": "boolean"
+        }
+      },
+      "title": "FollowArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "market_feed",
+    "description": "Saved interests, personal lows, matching products and unverified store suggestions. Buzón de oportunidades y búsquedas guardadas.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "follow_id": {
+          "default": "",
+          "maxLength": 30,
+          "title": "Follow Id",
+          "type": "string"
+        }
+      },
+      "title": "FeedArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "market_seen",
+    "description": "Mark market inbox read through a move ID. Marcar oportunidades leídas.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "through_id": {
+          "description": "Mark only the inbox through this move ID, leaving newer changes unread.",
+          "minimum": 1,
+          "title": "Through Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "through_id"
+      ],
+      "title": "SeenArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "market_unfollow",
+    "description": "Remove a saved product or search and its local market inbox history. Quitar de guardados.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "follow_id": {
+          "maxLength": 30,
+          "minLength": 1,
+          "title": "Follow Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "follow_id"
+      ],
+      "title": "RemoveArgs",
       "type": "object"
     },
     "module": "products"

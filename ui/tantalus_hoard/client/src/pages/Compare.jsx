@@ -70,7 +70,8 @@ function Leads({ query, tr, sites, lang }) {
 export default function Compare() {
   const { lang, t, route } = useApp();
   const tr = (es, en) => lang === "es" ? es : en;
-  const [f, set] = useState(() => ({ ...initial, query: route.query.get("q") || "" }));
+  const [f, set] = useState(() => ({ ...initial, query: route.query.get("q") || "",
+    product_id: route.query.get("product_id") || "", currency: route.query.get("currency") || "EUR" }));
   const [data, show] = useState(null);
   const [error, fail] = useState("");
   const [message, tell] = useState("");
@@ -133,6 +134,7 @@ export default function Compare() {
   return <div className="compare space-y-3">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h1>{tr("Comparar ofertas", "Compare offers")}</h1>
+      <a className="btn" href="#/explore">{tr("Explorar", "Explore")}</a>
       <div className="flex gap-3">
         <button className="btn-link" onClick={() => update(initial)}>{tr("Limpiar filtros", "Clear filters")}</button>
         <button className="btn" onClick={() => refresh(n => n + 1)}>{tr("Actualizar", "Refresh")}</button>

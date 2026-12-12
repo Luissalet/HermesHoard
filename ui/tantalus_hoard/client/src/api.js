@@ -37,6 +37,9 @@ async function request(method, path, { params, body } = {}) {
 const call = (name, args) => request("POST", "/products/api/ui/call", { body: { name, arguments: args || {} } });
 
 export const api = {
+  shipment: (name, args) => request("POST", "/shipments/api/ui/call", { body: { name, arguments: args } }),
+  purchased: args => request("POST", "/api/purchases/shipment", { body: args }),
+  modules: () => request("GET", "/api/modules"),
   health: () => request("GET", "/products/api/health"),
   status: () => request("GET", "/products/api/status"),
   dashboard: () => request("GET", "/products/api/dashboard"),

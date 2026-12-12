@@ -48,7 +48,7 @@ CART_READY = "CART_READY"            # cart runner: the browser put the product 
 
 EVENT_TYPES = (RESTOCK, LOCAL_RESTOCK, PREORDER_OPEN, PRICE_DROP, PRICE_THRESHOLD_CROSSED, NEW_SKU,
                RESTOCK_DATE_CONFIRMED, SOLD_OUT, NEW_LISTING, LISTING_PRICE_DROP, INFO_CHANGE, CANDIDATE_FOUND, NEEDS_HUMAN, MAIL_DEAL, RELEASE, SALE_OPEN,
-               CART_READY, "PAGE_APPEARED", "PAGE_REMOVED", "PAGE_RETURNED")
+               CART_READY, "PAGE_APPEARED", "PAGE_REMOVED", "PAGE_RETURNED", "MARKET_DIGEST")
 
 # Event statuses: pending (waiting revalidation) -> confirmed (alert-worthy) | logged (recorded, below threshold)
 # | dismissed (by the user or by a failed revalidation).
