@@ -115,13 +115,15 @@ function Preview({ card, restore }) {
 function Result({ row, space, act, edit, busy }) {
   const { t, cash, when } = words(useApp().lang);
   const shop = space.kind === "catalog";
+  let host;
+  try { host = new URL(row.url).hostname; } catch { host = ""; }
   const route = space.origin && row.location ? "https://www.google.com/maps/dir/?" + new URLSearchParams({
     api:"1", origin:space.origin, destination:row.location, travelmode:"driving"
   }) : "";
   return <article className="ss-result">
     {shop && <div className="ss-photo"><Picture row={row}/></div>}
     <div className="ss-body">
-      <div className="ss-bar"><small>{shop ? row.store : new URL(row.url).hostname}</small>
+      <div className="ss-bar"><small>{shop ? row.store : host || t("Enlace no válido","Invalid link")}</small>
         <button className="ss-star" aria-label={t("Favorito","Star")} aria-pressed={row.starred} disabled={busy}
           onClick={() => act(row.starred ? "unstar":"star", row.key)}><Icon d={heart} size={18}/></button>
       </div>
@@ -145,7 +147,7 @@ function Result({ row, space, act, edit, busy }) {
       <div className="ss-actions">
         {shop ? <a href={"#/compare?product_id=" + row.product_id + "&currency=EUR"}>{t("Comparar","Compare")} →</a> :
           <button className="btn-link" onClick={edit}>{t("Revisar ficha","Review details")}</button>}
-        <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
+        {host && <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>}
         {route && <ExtLink href={route}>{t("Ruta","Route")} ↗</ExtLink>}
         <button className="btn-link" disabled={busy} onClick={() => act(row.hidden ? "restore" : "hide",row.key)}>
           {row.hidden ? t("Recuperar","Restore") : t("Descartar","Dismiss")}</button>

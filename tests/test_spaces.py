@@ -52,8 +52,10 @@ def test_limits_are_independent_and_unknown_does_not_pass(radar_svc):
     assert tool(svc, "search_spaces", space_id=other)["total"] == 0
     with pytest.raises(TantalusError):
         tool(svc, "search_space_update", space_id=other, key=key, action="hide")
-    with pytest.raises(TantalusError):
-        tool(svc, "search_space_entry", space_id=other, title="X", url="javascript:alert(1)")
+    for bad in ["javascript:alert(1)", "https://bad host.example/lead", "https://b.example:bad/lead",
+                "https://b.example:90000/lead", "https://bad%20host.example"]:
+        with pytest.raises(TantalusError):
+            tool(svc, "search_space_entry", space_id=other, title="X", url=bad)
     assert not tool(svc, "market_explore")["items"]
 
 
@@ -63,7 +65,8 @@ def test_web_opt_in_dedup_and_archive(radar_svc, monkeypatch):
 
     def search(q, limit):
         calls.append(q)
-        return [SearchHit("https://a.example/1", "Caja azul"), SearchHit("https://a.example/2", "Caja verde"),
+        return [SearchHit("https://bad host.example/lead", "Caja azul"), SearchHit("https://b.example:bad/lead", "Caja azul"),
+                SearchHit("https://a.example/1", "Caja azul"), SearchHit("https://a.example/2", "Caja verde"),
                 SearchHit("https://a.example/1#again", "Caja azul"), SearchHit("https://a.example/3", "Otro")], {}
 
     monkeypatch.setattr(svc.websearch, "search", search)
