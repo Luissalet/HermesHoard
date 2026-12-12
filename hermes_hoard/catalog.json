@@ -2472,6 +2472,362 @@
     "module": "products"
   },
   {
+    "name": "search_spaces",
+    "description": "Mis búsquedas. List isolated search cards or open one space_id. Web leads are untrusted. Only confirmed entries within the limits qualify. No external requests.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "space_id": {
+          "default": "",
+          "maxLength": 32,
+          "title": "Space Id",
+          "type": "string"
+        },
+        "archived": {
+          "default": false,
+          "title": "Archived",
+          "type": "boolean"
+        },
+        "section": {
+          "default": "all",
+          "enum": [
+            "all",
+            "qualified",
+            "pending",
+            "deals",
+            "starred",
+            "inbox",
+            "hidden"
+          ],
+          "title": "Section",
+          "type": "string"
+        },
+        "text": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Text",
+          "type": "string"
+        },
+        "sort": {
+          "default": "priority",
+          "enum": [
+            "priority",
+            "recent",
+            "price",
+            "travel"
+          ],
+          "title": "Sort",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 48,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "ListArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "search_space_save",
+    "description": "Create a named catalog or research space, or change settings by space_id. Daily external web search requires explicit opt-in. Amounts in EUR.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "space_id": {
+          "default": "",
+          "maxLength": 32,
+          "title": "Space Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "catalog",
+            "web"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Query",
+          "type": "string"
+        },
+        "context": {
+          "default": "",
+          "description": "Optional extra public search terms for web discovery.",
+          "maxLength": 160,
+          "title": "Context",
+          "type": "string"
+        },
+        "exclude": {
+          "default": "",
+          "description": "Comma separated phrases excluded from automatic discovery.",
+          "maxLength": 200,
+          "title": "Exclude",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "maxLength": 600,
+          "title": "Notes",
+          "type": "string"
+        },
+        "max_price": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Price"
+        },
+        "origin": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Origin",
+          "type": "string"
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "maximum": 1440,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minutes"
+        },
+        "daily": {
+          "default": false,
+          "title": "Daily",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "query"
+      ],
+      "title": "SaveArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "search_space_scan",
+    "description": "Refresh one space. For web spaces sends only the public search terms to search providers now.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "space_id": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Space Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "space_id"
+      ],
+      "title": "SpaceArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "search_space_entry",
+    "description": "Add or update one external lead by URL. Verify origin, current availability and limits before setting verified. Missing price or travel time is not zero.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "space_id": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Space Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 1500,
+          "title": "Url",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "maxLength": 600,
+          "title": "Notes",
+          "type": "string"
+        },
+        "location": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Location",
+          "type": "string"
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "maximum": 1440,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minutes"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price"
+        },
+        "preference": {
+          "default": "normal",
+          "enum": [
+            "preferred",
+            "normal",
+            "last"
+          ],
+          "title": "Preference",
+          "type": "string"
+        },
+        "verified": {
+          "default": false,
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "space_id",
+        "title",
+        "url"
+      ],
+      "title": "EntryArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
+    "name": "search_space_update",
+    "description": "Star, hide, restore, read entries or archive and reopen a search. Actions are scoped to space_id.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "space_id": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Space Id",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "star",
+            "unstar",
+            "hide",
+            "restore",
+            "read",
+            "archive",
+            "reopen"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "key": {
+          "default": "",
+          "maxLength": 64,
+          "title": "Key",
+          "type": "string"
+        },
+        "through": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Through"
+        }
+      },
+      "required": [
+        "space_id",
+        "action"
+      ],
+      "title": "UpdateArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "market_explore",
     "description": "Explore the multi-store catalog. Explorar productos y ofertas, favoritos e intereses. Use section=shops for shop coverage, picks for local recommendations, related with product_id for other items in the same collection or format. These are different products. Use product_id alone for store links and offer_compare for full comparisons. No checkout.",
     "annotations": {

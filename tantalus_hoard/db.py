@@ -415,6 +415,20 @@ CREATE TABLE mail_notice_seen (
       PRIMARY KEY(currency,product_id)
     );
     """,
+    """
+    CREATE TABLE search_spaces (
+        id TEXT PRIMARY KEY, settings TEXT NOT NULL, created REAL NOT NULL,
+        checked REAL, issue TEXT NOT NULL DEFAULT '', archived INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE space_entries (
+        space TEXT NOT NULL REFERENCES search_spaces(id) ON DELETE CASCADE,
+        key TEXT NOT NULL, detail TEXT NOT NULL, seen_at REAL NOT NULL, low REAL,
+        starred INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0,
+        unread INTEGER NOT NULL DEFAULT 0, present INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY(space,key)
+    );
+    CREATE INDEX space_inbox ON space_entries(space,hidden,unread);
+    """,
 ]
 
 

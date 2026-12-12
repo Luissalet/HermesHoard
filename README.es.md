@@ -81,6 +81,10 @@ Usa **Enviar pendientes con fecha a Agenda** para publicarlos juntos desde el vi
 
 **Productos: vigilancia de tiendas**
 
+En **Mis búsquedas** (`/products/#/spaces`), crea una tarjeta por tema. Cada una tiene sus propios resultados, favoritos, novedades y descartes. Las tarjetas de catálogo usan precios en euros y el índice de Hermes. Con el planificador activo se revisan cada 15 minutos. La primera lectura es silenciosa y el buzón registra nuevas coincidencias y mínimos personales. Las tarjetas web permiten guardar enlaces, anotar procedencia, fijar un presupuesto y limitar el tiempo de ida. Revisa las pistas antes de marcarlas como comprobadas. Un importe o trayecto desconocido queda pendiente si hay un límite. Los trayectos se anotan manualmente y el enlace de ruta abre un mapa externo.
+
+**Buscar en la web** envía las palabras obligatorias y los términos públicos a los buscadores. La consulta diaria es opcional. **Archivar** pausa una tarjeta sin perder sus resultados. El catálogo y el buzón generales de Explorar conservan sus propios seguimientos.
+
 En **Explorar → Pedidos** (`/products/#/explore?section=orders`) filtra por envíos en curso, previstos para hoy, pendientes de revisión o históricos. Busca por tienda, artículo, referencia, número de seguimiento, transportista o ubicación. Selecciona un paquete para consultar su previsión, la última ubicación conocida, las recogidas pendientes y hasta ocho movimientos recientes. **Abrir seguimiento** lleva al detalle completo de Envíos. Las ubicaciones corresponden a eventos registrados. Las fechas previstas pueden cambiar.
 
 **Seguir explorando** propone artículos disponibles a partir de favoritos y búsquedas guardadas. Si todavía no hay preferencias, muestra ofertas del catálogo. La ficha de cada producto incluye sugerencias en su mismo idioma por colección o formato. Estas sugerencias tienen su propio precio y su propia comparación entre tiendas.

@@ -11,6 +11,7 @@ const D = {
   nav_search: ["Buscar", "Search"],
   nav_compare: ["Comparar", "Compare"],
   nav_explore: ["Explorar", "Explore"],
+  nav_spaces: ["Mis búsquedas", "My searches"],
   ev_MARKET_DIGEST: ["Ofertas de tus intereses", "Deals for your interests"],
   nav_pages: ["Fichas", "Pages"],
   nav_events: ["Historial", "History"],
