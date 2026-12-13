@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En **Comparar con envío a España** puedes fijar un máximo en euros, incluidos portes y comisiones. Si la pregunta contiene otro límite explícito en euros se aplica el más estricto. «Menos de» excluye la cantidad indicada. Las ofertas verificadas que lo superan siguen visibles, fuera de la selección. Los paréntesis conservan opciones como la capacidad del producto. Para indicar otros nombres usa aliases en la API.
+
 En la comparación con envío, algunas fichas indican precio, vendedor, existencias y entrega al código postal. El subtotal anunciado se muestra cuando la tienda indica el coste de entrega ordinaria. Permanece pendiente y fuera de la clasificación de cestas verificadas.
 
 Al comparar precios con entrega puedes escribir el modelo, la capacidad y el color del producto o buscar por ISBN. Antepón ISBN al código de diez cifras. El resultado separa los mínimos anunciados en comparadores, los precios de ficha y los totales de cesta. Si no se acredita la opción solicitada o el estado nuevo, la cesta queda fuera de la clasificación.

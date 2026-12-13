@@ -5,9 +5,10 @@ from urllib.parse import urlsplit
 
 from .compare import _fold
 from .errors import TantalusError
+from .purchase import product_part
 
 
-CONDITION = re.compile(r"\b(?:nuevo[s]?|nueva[s]?|a estrenar|brand new)\b")
+CONDITION = re.compile(r"\b(?:nuevo[s]?|nueva[s]?|a estrenar|brand new|new)\b")
 SECONDHAND = re.compile(
     r"\b(?:usad[oa]s?|segunda mano|reacondicionad[oa]s?|refurbished|used|preowned|pre owned|open box|seminuev[oa]s?|"
     r"(?:como|casi|no|practicamente) (?:a estrenar|nuev[oa]s?)|(?:like|as|almost|not) (?:brand )?new)\b"
@@ -23,7 +24,7 @@ COLOURS = {
     "red": r"roj[oa]s?|red",
     "pink": r"rosa|pink",
 }
-MODEL = re.compile(r"\b(?:[a-z]{1,6}\s*)?\d{2,}[a-z0-9]*\b|\b\d+[a-z]\b")
+MODEL = re.compile(r"\b[a-z]{1,6}\d+[a-z0-9]*\b|\b(?:[a-z]{1,6}\s*)?\d{2,}[a-z0-9]*\b|\b\d+[a-z]\b")
 BASIC = re.compile(r"\b(?:edicion basica|juego (?:basico|base)|base game)\b")
 EXPANSION = re.compile(
     r"\b(?:expansion|ampliacion|extension|big box|plus|deluxe|viaje|junior|5 6 jugadores|juego de cartas|console edition|videojuego)\b"
@@ -54,8 +55,37 @@ def isbn(text):
     return code[:12] + check
 
 
+BOOK_NUMBER = re.compile(r"\b(?:isbn(?:[ -]?1[03])?\s*[: ]\s*(?:\d[ -]?){9,12}[\dx]|97[89]\d{10})\b", re.I)
+
+
+def book_identity(raw):
+    code = isbn(raw)
+    if code:
+        return code, ""
+    matches = list(BOOK_NUMBER.finditer(raw))
+    if not matches:
+        return "", ""
+    if len(matches) > 1:
+        raise TantalusError("invalid", "Use a single ISBN per comparison")
+    code = isbn(matches[0][0])
+    title = _fold(BOOK_NUMBER.sub(" ", raw))
+    title = re.sub(r"^(?:(?:the|book|libro|de|del|con|el|la) )+", "", title)
+    title = re.sub(r"\b(?:con|with)$", "", title).strip()
+    return code, title
+
+
+def normalize_weight(text):
+    def grams(m):
+        return str(int(m[1]) * 1000 + int(m[2].ljust(3, "0"))) + "g"
+
+    return re.sub(r"\b(\d{1,5})[.,](\d{1,3})\s*kg\b", grams, text, flags=re.I)
+
+
 def canonical(text):
-    s = _fold(text)
+    s = _fold(normalize_weight(text))
+    s = re.sub(r"\b(\d+) (kg|ml|gr|g)\b", r"\1\2", s)
+    s = re.sub(r"\b(\d+)kg\b", lambda m: str(int(m[1]) * 1000) + "g", s)
+    s = re.sub(r"\b(\d+)gr\b", r"\1g", s)
     s = re.sub(r"\b(\d+) (tb|gb|mb|mah|hz|ghz|mhz|mm|w)\b", r"\1\2", s)
     s = re.sub(r"\b([a-z]{1,4}) (\d{2,}[a-z]+\d\w*)\b", r"\1\2", s)
     s = re.sub(r"\b(uhs) (i{1,3}|[123])\b", r"\1\2", s)
@@ -85,42 +115,90 @@ def core(part):
     if MODEL.search(_fold(part)):
         for pattern in COLOURS.values():
             s = re.sub(r"\b(?:" + pattern + r")\b", " ", s)
-    for pattern in (CONDITION, SINK_NO, SINK_YES, BASIC):
+        s = re.sub(r"\b(?:headphones|zapatillas|sneakers)\b", " ", s)
+    for pattern in (CONDITION, SINK_NO, SINK_YES, BASIC, SIZE, NO_ADS, NO_GAME):
         s = pattern.sub(" ", s)
-    s = re.sub(r"\bjuego de mesa\b", " ", s)
+    s = re.sub(r"\b(?:juego de mesa|consola)\b", " ", s)
+    s = re.sub(r"\ben grano\b", "grano", s)
     return " ".join(s.split()) or canonical(part)
 
 
 def contains(text, name):
+    book = re.search(r"\b97[89]\d{10}$", name)
+    if book:
+        title = _fold(name[: book.start()])
+        return bool(re.search(r"(?<!\d)" + r"[\s-]*".join(book[0]) + r"(?!\d)", text)) and set(
+            title.split()
+        ) <= set(_fold(text).split())
     key = core(name)
-    if re.fullmatch(r"97[89]\d{10}", key):
-        return bool(re.search(r"(?<!\d)" + r"[\s-]*".join(key) + r"(?!\d)", text))
     words = set(canonical(text).split())
     if "sdxc" in key.split() and any(x.startswith("microsd") for x in words):
         return False
     return set(key.split()) <= words
 
 
+SIZE = re.compile(r"\b(?:talla|size|eu)\s+([2-5]\d)(?:\s+([015]|[12] 3))?\b")
+NO_ADS = re.compile(r"\b(?:sin (?:publicidad|anuncios)|no ads|ad free|without ads)\b")
+NO_GAME = re.compile(r"\b(?:sin (?:juego|juegos)|solo consola|console only|without game)\b")
+
+
 def requirements(query, text, *, strict):
     """A missing option can be investigated. Only explicit confirmation can rank."""
-    request = re.split(r"\b(?:con envio|delivered to|shipping to|para enviar)\b", _fold(query))[0]
-    evidence = _fold(text)
+
+    request = _fold(normalize_weight(product_part(query)))
+    evidence = _fold(normalize_weight(text))
+    if re.search(r"\bdark roast\b", evidence) and "dark roast" not in request:
+        return "wrong_variant"
+    if NO_ADS.search(request):
+        if re.search(r"\b(?:con (?:publicidad|anuncios)|with ads|ad supported)\b", evidence):
+            return "wrong_variant"
+        if strict and not NO_ADS.search(evidence):
+            return "variant_unconfirmed"
+    if NO_GAME.search(request):
+        if re.search(r"\b(?:incluye juego|juego incluido|con juego|bundle|pack)\b", evidence):
+            return "wrong_variant"
+        if strict and not NO_GAME.search(evidence):
+            return "variant_unconfirmed"
+    if SIZE.search(request):
+        if strict and re.search(r"\b(?:talla|eu|size)\s+\d{2}\s+(?:a |to |y |and )?[2-5]\d\b", evidence):
+            return "variant_unconfirmed"
+        want = {m.groups() for m in SIZE.finditer(request)}
+        sizes = {m.groups() for m in SIZE.finditer(evidence)}
+        if sizes and want.isdisjoint(sizes):
+            return "wrong_variant"
+        if strict and (len(sizes) != 1 or sizes != want):
+            return "variant_unconfirmed"
+
+    def plus(s):
+        return bool(re.search(r"\w\+(?=\s|$|[,.)])", s) or re.search(r"\bplus\b", _fold(s)))
+
+    if plus(text) != plus(product_part(query)) and MODEL.search(request):
+        if plus(text):
+            return "wrong_variant"
+        if strict:
+            return "variant_unconfirmed"
     if MODEL.search(request):
 
         def editions(s):
             return set(
                 re.findall(
-                    r"\b(?:pro|max|ultra|plus|lite|mini|slim|deluxe|premium|fe|se edition|edicion limitada|limited edition|edicion especial|special edition)\b",
+                    r"\b(?:pro|max|ultra|plus|lite|mini|slim|deluxe|premium|fe|se edition|dark roast|edicion limitada|limited edition|edicion especial|special edition)\b",
                     s,
                 )
             )
 
         want, actual = editions(request), editions(evidence)
-        if actual - want or (re.search(r"\d\+", text) and not re.search(r"\d\+", query)):
+        if (actual - want) - {"plus"}:
             return "wrong_variant"
-        if strict and (want - actual or (re.search(r"\d\+", query) and not re.search(r"\d\+", text))):
+        if strict and (want - actual) - {"plus"}:
             return "variant_unconfirmed"
     if strict:
+
+        def mass(s):
+            return set(re.findall(r"\b\d+(?:g|ml)\b", canonical(s)))
+
+        if mass(request) and mass(request) != mass(evidence):
+            return "variant_unconfirmed"
 
         def storage(s):
             return set(re.findall(r"\b\d+(?:tb|gb|mb)\b", canonical(s)))

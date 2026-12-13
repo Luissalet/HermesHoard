@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+When comparing delivery to Spain you can set a maximum in euros including shipping and fees. A stricter explicit EUR limit in the query takes precedence. Under excludes the given amount. Over-budget carts remain visible but cannot win. Parenthesised product options stay with the name. Use aliases in the API to provide alternative names.
+
 When comparing delivery options, some listings show seller, stock and delivery to the postcode. The advertised subtotal appears when the shop states a standard delivery charge. It remains pending and is excluded from the verified cart ranking.
 
 When comparing delivered prices, enter a product name including its model, capacity or colour, or use an ISBN. Prefix ISBN-10 with ISBN. The result keeps advertised comparison prices, product page prices and confirmed cart totals separate. If the requested option or new condition cannot be confirmed, the cart stays out of the ranking.
