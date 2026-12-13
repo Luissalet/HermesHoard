@@ -8,6 +8,7 @@ const reasons = {
   postcode_not_confirmed: ["La tienda no confirmó el código postal", "Postcode not confirmed"],
   check_seller_shipping: ["Falta verificar vendedor o portes", "Check seller or shipping"],
   multiple_prices: ["Varias ofertas, comprueba los requisitos", "Multiple offers, check terms"],
+  wrong_accessory: ["Accesorio o repuesto", "Accessory or spare part"],
   wrong_condition: ["Estado distinto del solicitado", "Different condition"],
   condition_unconfirmed: ["Estado sin confirmar", "Condition unconfirmed"],
   wrong_variant: ["Variante distinta de la solicitada", "Different variant"],
@@ -38,6 +39,7 @@ const reasons = {
 };
 export function Delivery({ query, tr, language }) {
   const [results,setResults] = useState(null);
+  const [original,remember] = useState(null);
   const [busy,setBusy] = useState(false);
   const [err,setErr] = useState("");
   const money = n => new Intl.NumberFormat(tr("es-ES","en-IE"), {style:"currency",currency:"EUR"}).format(n);
@@ -50,11 +52,16 @@ export function Delivery({ query, tr, language }) {
       const [observed_on,language,price,url]=line.trim().split(/\s+/);
       return {observed_on,language:language?.toLowerCase(),price_eur:Number(price?.replace(",",".")),url};
     }) : [];
-    const args = {query, urls, market:form.has("market"), market_references, resale:form.has("resale"), gtins:form.get("gtins").trim().split(/[,;\s]+/).filter(Boolean), postcode:form.get("postcode"), province:form.get("province"), city:form.get("city"),
+    const args = {query, urls, limit:Number(form.get("limit")), market:form.has("market"), market_references, resale:form.has("resale"), gtins:form.get("gtins").trim().split(/[,;\s]+/).filter(Boolean), postcode:form.get("postcode"), province:form.get("province"), city:form.get("city"),
       languages:language.toLowerCase().split(/[, /]+/).filter(Boolean), search:!form.has("only"), variant:form.get("variant")};
     if(form.get("max_total_eur")) args.max_total_eur=Number(form.get("max_total_eur"));
     if (!args.search && !urls.length) {setErr(tr("Añade un enlace.", "Add a link."));return;}
-    setErr("");setResults(null);setBusy(true);
+    remember(args);
+    setResults(null);
+    await loadBatch(args);
+  }
+  async function loadBatch(args) {
+    setErr("");setBusy(true);
     try {setResults(await api.call("offer_research", args));}
     catch(e) {setErr(errorText(e));}
     finally {setBusy(false);}
@@ -69,6 +76,11 @@ export function Delivery({ query, tr, language }) {
         <Field label={tr("Municipio", "Town")}><input name="city" className="field"/></Field>
       </div>
       <Field label={tr("Máximo con envío y gastos (€)", "Maximum including shipping and fees (€)")}><input type="number" step="0.01" min="0.01" max="1000000" inputMode="decimal" name="max_total_eur" className="field"/></Field>
+      <Field label={tr("Ofertas a comprobar por tanda", "Offers to check per batch")}>
+        <select className="field" name="limit" defaultValue="10">
+          {[3,5,10,20].map(n=><option key={n} value={n}>{n}</option>)}
+        </select>
+      </Field>
       <label className="flex items-center gap-2"><input name="resale" type="checkbox" defaultChecked/>{tr("Incluir reventa y comprobar protección y estado", "Include resale, buyer fees and condition")}</label>
       <label className="flex items-center gap-2"><input name="market" type="checkbox" defaultChecked/>{tr("Consultar Shopping, recogida, referencias por idioma y eBay si incluyes reventa","Check Shopping, pickup, language prices and eBay when resale is enabled")}</label>
       <details>
@@ -87,6 +99,13 @@ export function Delivery({ query, tr, language }) {
       {results.budget && <p>{tr("Presupuesto con envío", "Delivered budget")} {results.budget.minimum!=null && " ≥ "+money(results.budget.minimum)} {results.budget.amount!=null && (results.budget.inclusive?" ≤ ":" < ")+money(results.budget.amount)}</p>}
       {results.issues.includes("isbn_title_match_unconfirmed") && <p>{tr("No se pudo confirmar que el título coincida con el ISBN.", "Could not confirm a match between title and ISBN.")}</p>}
       <p className="help">{results.destination.postcode} · {results.names.join(" / ")}{results.candidate_count>0 && <> · {results.checked} / {results.candidate_count} {tr("ofertas revisadas para envío","delivery offers checked")}</>}</p>
+      {results.continuation && original && <div>
+        <button type="button" className="btn" disabled={busy}
+          onClick={()=>loadBatch({...original,continuation:results.continuation})}>
+          {tr("Comprobar más ofertas","Check more offers")} · {results.remaining_count} {tr("pendientes","remaining")}
+        </button>
+        <p className="help">{tr("Continúa con los datos originales durante diez minutos. Para aplicar cambios inicia otra búsqueda.", "Continue with the original inputs for ten minutes. Start a new search to apply changes.")}</p>
+      </div>}
       {results.market?.length>0 && <section className="space-y-2">
         <h4 className="font-semibold">{tr("Recogida y referencias sin envío","Pickup and references before shipping")}</h4>
         {results.market.map((m,i)=><div key={i} className="text-sm break-words">

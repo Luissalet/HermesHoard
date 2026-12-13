@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_CEILING
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
-from . import markets, product_query, resale, purchase
+from . import offer_batches, markets, product_query, resale, purchase
 from .compare import CompareArgs, _fold, _link, _site, compare
 from .extract import extract
 from .errors import TantalusError
@@ -32,7 +33,9 @@ class ResearchArgs(BaseModel):
         description="Optional external EU by-language observations up to two days old, never used as cart quotes")
     resale: bool = Field(True, description="Include public resale listings, with separate fees and condition")
     gtins: list[str] = Field(default_factory=list, max_length=4, description="Optional exact UPC/EAN codes for extra searches")
-    limit: int = Field(10, ge=1, le=20, description="Maximum shops to verify")
+    limit: int = Field(10, ge=1, le=20, description="Maximum offers to verify per batch")
+    continuation: str | None = Field(None, pattern=r"^[a-zA-Z0-9_-]{32}$",
+        description="Single-use key for the next batch. Repeat all original arguments except limit within ten minutes.")
     variant: str = Field("", max_length=100, description="Exact Shopify ID for a single supplied product")
 
 
@@ -267,10 +270,7 @@ def cost_ceiling(total, subtotal):
     return float((cents.to_integral_value(rounding=ROUND_CEILING) - 1) / 100)
 
 
-def research(svc, a):
-    raw, budget = purchase.spending(a.query, a.max_total_eur)
-    a = a.model_copy(update={"query":raw})
-    names, etb, langs, _ = intent(a)
+def _discover(svc, a, names, etb, langs):
     supplied = list(dict.fromkeys(gtin(x) for x in a.gtins))
     codes = set(supplied)
     if "" in codes:
@@ -280,7 +280,6 @@ def research(svc, a):
     book, book_title = product_query.book_identity(purchase.product_part(a.query))
     report = []
     issues = []
-    destination = dict(postcode=a.postcode, province=a.province, city=a.city)
     if a.variant and (a.search or len(a.urls) != 1):
         raise TantalusError("invalid", "Provide exactly one URL and disable search when supplying a variant")
 
@@ -414,6 +413,29 @@ def research(svc, a):
         leaders.extend([row for row in candidates if row["priority"] == priority][:count])
     leaders.extend([x for x in resale_rows if x not in leaders][:2])
     candidates = leaders + [row for row in candidates if row not in leaders]
+    return dict(candidates=candidates, market=market, searched=searched, report=report, issues=issues, rows=[])
+
+
+def research(svc, a):
+    key = offer_batches.signature(a)
+    raw, budget = purchase.spending(a.query, a.max_total_eur)
+    a = a.model_copy(update={"query":raw})
+    names, etb, langs, _ = intent(a)
+    destination = dict(postcode=a.postcode, province=a.province, city=a.city)
+    criteria = (names, etb, langs, plan_queries(names, etb))
+    book, _ = product_query.book_identity(purchase.product_part(a.query))
+    batches = getattr(svc, "offer_batches", None)
+    if a.continuation:
+        if batches is None:
+            raise TantalusError("invalid", "Offer search unavailable. Repeat the original search.")
+        deadline, snapshot = batches.take(a.continuation, key)
+    else:
+        snapshot = _discover(svc, a, names, etb, langs)
+        deadline = time.monotonic() + 600
+    candidates = snapshot["candidates"]
+    market, searched = snapshot["market"], snapshot["searched"]
+    report, issues, rows = snapshot["report"], snapshot["issues"], snapshot["rows"]
+    batch = candidates[len(rows):len(rows) + a.limit]
     # Quotes must be fresh. A comparison site or a cached price is never a substitute.
     def inspect_candidate(row):
         row = dict(row)
@@ -482,7 +504,13 @@ def research(svc, a):
         return result
 
     with ThreadPoolExecutor(max_workers=3) as pool:
-        rows = list(pool.map(verify, candidates[:a.limit]))
+        rows.extend(pool.map(verify, batch))
+    continuation = None
+    if len(rows) < len(candidates) and batches is not None:
+        # Store a copy before deriving leader-relative fees and ordering for display.
+        continuation = batches.save(deadline, key, snapshot)
+        if not continuation:
+            issues.append("continuation_unavailable")
     rows.sort(key=lambda x: ({"quoted": 0, "pending": 1, "excluded": 2}[x["state"]], x.get("total", x.get("minimum_total", float("inf")))))
     verified = [row for row in rows if row["state"] == "quoted"]
     if budget:
@@ -506,5 +534,6 @@ def research(svc, a):
                 below_budget_count=sum(row.get("budget_status")=="below" for row in verified),
                 market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
-                remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
+                continuation=continuation, batch_checked=len(batch), remaining_count=len(candidates)-len(rows),
+                remaining=[x["url"] for x in candidates[len(rows):len(rows)+8]],
                 note="Only verified delivered totals within budget can win. Advertised seller prices and shipping are listing claims only. advertised.subtotal does not include unconfirmed checkout fees. Market observations never rank. Indexed comparison floors may cover other variants and are not verified offers. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")

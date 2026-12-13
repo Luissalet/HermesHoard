@@ -144,11 +144,37 @@ NO_ADS = re.compile(r"\b(?:sin (?:publicidad|anuncios)|no ads|ad free|without ad
 NO_GAME = re.compile(r"\b(?:sin (?:juego|juegos)|solo consola|console only|without game)\b")
 
 
+ACCESSORY = re.compile(
+    r"\b(?:joy cons?(?: 2)?|joycons?(?: 2)?|mandos?|gamepads?|controllers?|carcasas?|fundas?|estuches?|"
+    r"protector(?:es)? de pantalla|screen protectors?|carrying cases?|protective cases?|"
+    r"recambios?|repuestos?|replacement(?:s| parts?)?|almohadillas?|earpads?|ear pads?|"
+    r"cristal templado|tempered glass|protector(?:es)?|accesorios?|accessories|accessory|"
+    r"cables?|cargador(?:es)?|chargers?|charging docks?|adaptador(?:es)?|adapters?)\b"
+)
+INCLUDED = re.compile(r"\b(?:incluye|con|sin|without|incluidos?|includes?|with|including|plus|regalo)(?: (?:un|una|dos|a|the|extra|de|[12]))* $")
+
+
+def unrelated_accessory(request, evidence):
+    """Distinguish a device from a standalone add-on mentioning its model."""
+    if ACCESSORY.search(request) or re.search(r"\b(?:case|cover|dock|kit|mando|control|pad)\b", request):
+        return False
+    if not (MODEL.search(request) or re.search(r"\b(?:consola|console|switch|kindle|auriculares|headphones|ipad|iphone)\b", request)):
+        return False
+    # Avoid interpreting manufacturer package contents as the whole product.
+    for match in ACCESSORY.finditer(evidence):
+        if not INCLUDED.search(evidence[:match.start()]) and not re.match(
+                r" (?:incluid[oa]s?|included|de regalo)\b", evidence[match.end():]):
+            return True
+    return False
+
+
 def requirements(query, text, *, strict):
     """A missing option can be investigated. Only explicit confirmation can rank."""
 
     request = _fold(normalize_weight(product_part(query)))
     evidence = _fold(normalize_weight(text))
+    if unrelated_accessory(request, evidence):
+        return "wrong_accessory"
     if re.search(r"\bdark roast\b", evidence) and "dark roast" not in request:
         return "wrong_variant"
     if NO_ADS.search(request):
