@@ -157,3 +157,75 @@ def test_omitted_allow_list_round_trip():
     forwarded = rules.model_dump(mode="json")
     assert forwarded == {"exclude_domains": ["bad.example"]}
     assert space_channels.SourceRules(**forwarded).filters() == forwarded
+
+
+def research_reply(request):
+    urls = ["https://paper.example/a", "https://paper.example/b"]
+    result = captions(dict(request, urls=urls))["result"]
+    result["selection"] = dict(stop_reason="budget", attempts=[dict(state="blocked")])
+    result["hits"] = [dict(url=u) for u in urls]
+    for i, page in enumerate(result["pages"], 1):
+        page["final_url"] = page["url"]
+        result["selection"]["attempts"].append(dict(url=page["url"], state="readable", selected_rank=i))
+    result["pages"][0]["passages"][0]["match"] = "partial"
+    result["pages"][1]["passages"][0]["match"] = "phrase"
+    result["context"] = dict(omitted=1)
+    return dict(ok=True, result=result)
+
+
+def test_web_research(radar_svc, monkeypatch):
+    def fetch(app, name, request, timeout):
+        assert name == "magellan_research" and request["cover_queries"]
+        assert request["queries"] == ["luz", "sol"] and "urls" not in request
+        assert request["channels"] == ["web"] and request["languages"] == ["es"]
+        assert request["include_domains"] == ["paper.example"]
+        assert request["limit"] == 2 and request["read_budget"] == 3
+        return research_reply(request)
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    report = tool(radar_svc, "web_research", queries=["luz", "sol"], language="es",
+                  limit=2, read_budget=3, include_domains=["paper.example"])
+    assert report["attempted"] == 3 and report["read_count"] == 2
+    assert report["citation_ranks"] == [[2], []] and report["missing_indices"] == [2]
+    assert report["omitted"] == 1 and report["rows"][1]["discovery"]["channels"] == ["web"]
+
+
+@pytest.mark.parametrize("change", ["rank", "page", "trace", "questions", "state", "count"])
+def test_invalid_research_selection(radar_svc, monkeypatch, change):
+    def fetch(app, name, request, timeout):
+        reply = research_reply(request)
+        result = reply["result"]
+        attempts = result["selection"]["attempts"]
+        if change == "rank":
+            attempts[1]["selected_rank"] = 2
+        if change == "page":
+            result["pages"][0]["url"] = "https://other.example/x"
+        if change == "trace":
+            del result["selection"]
+        if change == "questions":
+            result["queries"] = ["other"]
+        if change == "state":
+            attempts[-1]["state"] = "blocked"
+        if change == "count":
+            attempts.extend([{}] * 10)
+        return reply
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    with pytest.raises(TantalusError):
+        tool(radar_svc, "web_research", queries=["luz"])
+
+
+def test_research_doi_and_exclusions(radar_svc, monkeypatch):
+    url = "https://doi.org/10.1234/AB"
+    def fetch(app, name, request, timeout):
+        reply = captions(request)
+        reply["result"]["pages"][0].update(resolved_doi="10.1234/ab", final_url="https://paper.example/x")
+        return reply
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    opts = dict(queries=["luz"], urls=[url])
+    report = tool(radar_svc, "web_evidence", **opts, resolve_doi=True)
+    assert report["rows"][0]["resolved_doi"] == "10.1234/ab"
+    with pytest.raises(TantalusError):
+        tool(radar_svc, "web_evidence", **opts)
+    with pytest.raises(TantalusError):
+        tool(radar_svc, "web_evidence", urls=[url+"z"], queries=["luz"], resolve_doi=True)
+    report = tool(radar_svc, "web_evidence", **opts, resolve_doi=True, exclude_domains=["paper.example"])
+    assert report["read_count"] == 0 and "resolved_doi" not in report["rows"][0]

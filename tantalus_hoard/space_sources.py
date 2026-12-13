@@ -3,7 +3,7 @@
 from datetime import date
 from ipaddress import ip_address
 import re
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from pydantic import ConfigDict, Field
 
@@ -17,6 +17,7 @@ class Selectors(SourceRules):
     model_config = ConfigDict(extra="forbid")
     queries: list[str] = Field(min_length=1, max_length=3, description="Passage selectors, up to 180 characters each")
     exact: bool = False
+    resolve_doi: bool = Field(False, description="Allow DOI destinations declaring the requested DOI in page metadata")
     published_from: str = Field("", max_length=10)
     published_through: str = Field("", max_length=10)
 
@@ -81,13 +82,18 @@ def check_dates(claim, args):
         return False
 
 
-def compare(svc, args):
+def selectors(svc, args):
     if svc.config.offline:
         raise TantalusError("invalid", "Sin conexión.")
     validate_dates(args)
     queries = [q.strip() for q in args.queries]
     if any(not q or len(q) > 180 for q in queries):
         raise TantalusError("invalid", "Use one to three short passage selectors.")
+    return queries
+
+
+def compare(svc, args):
+    queries = selectors(svc, args)
     direct = isinstance(args, DirectArgs)
     if direct:
         if any(len(u) > 1500 for u in args.urls):
@@ -102,9 +108,18 @@ def compare(svc, args):
     args.verify_sources(urls)
     request = dict(**args.filters(), urls=urls, queries=queries, exact=args.exact, fresh=True, context_chars=4000,
                    published_from=args.published_from, published_through=args.published_through)
+    if args.resolve_doi:
+        request["resolve_doi"] = True
+    report = reading_report(args, fetch_research(request, timeout=40), queries, urls, keys)
+    if not direct and selected_links(svc, args) != urls:
+        raise TantalusError("unavailable", "Check the selected leads and try again.", status=502)
+    return report
+
+
+def fetch_research(request, timeout):
     fail = TantalusError("unavailable", "Could not verify this reading. Check Magellan and try again.", status=502)
     try:
-        reply = family.call("magellan", "magellan_research", request, timeout=40)
+        reply = family.call("magellan", "magellan_research", request, timeout=timeout)
     except Exception as exc:
         raise fail from exc
     if not isinstance(reply, dict):
@@ -112,6 +127,11 @@ def compare(svc, args):
     result = reply.get("result")
     if not reply.get("ok") or not isinstance(result, dict):
         raise fail
+    return result
+
+
+def reading_report(args, result, queries, urls, keys):
+    fail = TantalusError("unavailable", "Could not verify this reading. Check Magellan and try again.", status=502)
     pages = result.get("pages")
     if not isinstance(pages, list) or len(pages) != len(urls) or result.get("queries") != queries:
         raise fail
@@ -134,6 +154,15 @@ def compare(svc, args):
                    date_conflict=bool(claim.get("published_conflict")), partial=bool(claim.get("partial")),
                    passages=[])
         if p["state"] == "readable":
+            doi = p.get("resolved_doi")
+            if doi:
+                resolver = urlsplit(url)
+                destination = p.get("final_url")
+                if (not args.resolve_doi or resolver.netloc.lower() != "doi.org" or resolver.query
+                        or not isinstance(doi, str) or doi != unquote(resolver.path[1:]).lower()
+                        or not isinstance(destination, str) or destination == url):
+                    raise fail
+                row.update(resolved_doi=doi, final_url=public_link(destination))
             if not check_dates(claim, args):
                 raise fail
             for field in ("snapshot", "text_sha256"):
@@ -167,8 +196,6 @@ def compare(svc, args):
                         raise fail
                     row["passages"][-1]["time_range"] = {k: times[k] for k in ("start_ms", "end_ms")}
         rows.append(row)
-    if not direct and selected_links(svc, args) != urls:
-        raise fail
     context = result.get("context") or {}
     if not isinstance(context, dict) or type(context.get("omitted", 0)) is not int:
         raise fail
