@@ -3200,6 +3200,98 @@
     "module": "products"
   },
   {
+    "name": "offer_research",
+    "description": "Comparar precios con envío en España. Find the lowest verified delivered price for one item.\nProvide product query, postcode, province, optional aliases, languages and store URLs. Sends destination to shops and uses disposable guest carts, never places orders. Check pending offers, exclusions, source links and provider errors before recommending.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "query": {
+          "maxLength": 300,
+          "minLength": 2,
+          "title": "Query",
+          "type": "string"
+        },
+        "postcode": {
+          "description": "Spanish reference postcode",
+          "pattern": "^[0-9]{5}$",
+          "title": "Postcode",
+          "type": "string"
+        },
+        "province": {
+          "maxLength": 70,
+          "minLength": 1,
+          "title": "Province",
+          "type": "string"
+        },
+        "city": {
+          "default": "",
+          "maxLength": 90,
+          "title": "City",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Aliases",
+          "type": "array"
+        },
+        "languages": {
+          "description": "Accepted product languages (ISO codes)",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Languages",
+          "type": "array"
+        },
+        "urls": {
+          "description": "Optional product or comparison links",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Urls",
+          "type": "array"
+        },
+        "search": {
+          "default": true,
+          "title": "Search",
+          "type": "boolean"
+        },
+        "limit": {
+          "default": 8,
+          "description": "Maximum shops to verify",
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "variant": {
+          "default": "",
+          "description": "Exact Shopify ID for a single supplied product",
+          "maxLength": 100,
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query",
+        "postcode",
+        "province"
+      ],
+      "title": "ResearchArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "offer_compare",
     "description": "¿Dónde está más barato? ¿Merece la pena a este precio? Compare shop prices, availability and site profiles.\nUse query with product keywords, quoted_price for an offer, pvp and max_over_pct or max_over_amount for limits. Refine by product_id if editions differ. Use offer_discover for more shops and inspect_url to verify.",
     "annotations": {

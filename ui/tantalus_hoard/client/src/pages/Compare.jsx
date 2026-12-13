@@ -4,6 +4,7 @@ import { useApp } from "../context.js";
 import { ExtLink, Field, StatePill } from "../components/ui.jsx";
 import { clock, money, parseNum } from "../format.js";
 import "./Compare.css";
+import { Delivery } from "./Delivery.jsx";
 import { PageBadge } from "./Pages.jsx";
 
 const size = 40;
@@ -166,6 +167,7 @@ export default function Compare() {
           "List price applies to this search. Caps above list exclude offers without a reference.")}</span>
       </div>
     </div>
+    <Delivery key={JSON.stringify([f.query,f.lang])} query={f.query.trim()} language={f.lang} tr={tr} />
     <Leads key={f.query} query={f.query.trim()} tr={tr} sites={sites} lang={lang} />
     <div id="compare-results" className="space-y-3">
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
