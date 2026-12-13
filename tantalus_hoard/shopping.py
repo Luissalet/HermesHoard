@@ -344,7 +344,11 @@ def _discover(svc, a, names, etb, langs):
                         codes.add(candidate)
             add(url, title, "web", 2 if "/item/" in url else 3)
 
-    market = markets.inspect_markets(magellan, a, criteria, matches, language, add, report, issues, preview) if a.market else []
+    def market_matches(title, terms, is_etb):
+        return matches(title, terms, is_etb) and (
+            is_etb or not product_query.requirements(a.query, title, strict=False))
+
+    market = markets.inspect_markets(magellan, a, criteria, market_matches, language, add, report, issues, preview) if a.market else []
 
     market.extend(list(floors.values())[:6])
     if a.search and book and book_title and not links:
@@ -413,7 +417,7 @@ def _discover(svc, a, names, etb, langs):
         leaders.extend([row for row in candidates if row["priority"] == priority][:count])
     leaders.extend([x for x in resale_rows if x not in leaders][:2])
     candidates = leaders + [row for row in candidates if row not in leaders]
-    return dict(candidates=candidates, market=market, searched=searched, report=report, issues=issues, rows=[])
+    return dict(names=names, candidates=candidates, market=market, searched=searched, report=report, issues=issues, rows=[])
 
 
 def research(svc, a):
@@ -422,7 +426,6 @@ def research(svc, a):
     a = a.model_copy(update={"query":raw})
     names, etb, langs, _ = intent(a)
     destination = dict(postcode=a.postcode, province=a.province, city=a.city)
-    criteria = (names, etb, langs, plan_queries(names, etb))
     book, _ = product_query.book_identity(purchase.product_part(a.query))
     batches = getattr(svc, "offer_batches", None)
     if a.continuation:
@@ -432,6 +435,8 @@ def research(svc, a):
     else:
         snapshot = _discover(svc, a, names, etb, langs)
         deadline = time.monotonic() + 600
+    names = snapshot["names"]
+    criteria = (names, etb, langs, plan_queries(names, etb))
     candidates = snapshot["candidates"]
     market, searched = snapshot["market"], snapshot["searched"]
     report, issues, rows = snapshot["report"], snapshot["issues"], snapshot["rows"]
