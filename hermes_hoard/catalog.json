@@ -2717,7 +2717,7 @@
   },
   {
     "name": "search_space_scan",
-    "description": "Refresh one space. For web spaces sends only the public search terms to search providers now.",
+    "description": "Buscar por canales. Refresh one space.\nFor a manual web search set channels to web, news, papers, code, images or videos. Sends only public search terms and search controls to Magellan. New leads are unverified. Counts by channel may overlap. Omit optional fields for the ordinary refresh.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -2731,12 +2731,44 @@
           "minLength": 1,
           "title": "Space Id",
           "type": "string"
+        },
+        "channels": {
+          "description": "Manual web searches only. Omit for the ordinary refresh.",
+          "items": {
+            "enum": [
+              "web",
+              "news",
+              "papers",
+              "code",
+              "images",
+              "videos"
+            ],
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Channels",
+          "type": "array"
+        },
+        "language": {
+          "default": "",
+          "description": "Web and video index locale, e.g. es-ES, en, all.",
+          "maxLength": 5,
+          "title": "Language",
+          "type": "string"
+        },
+        "page": {
+          "default": 1,
+          "description": "Pages beyond one require web, images or videos only.",
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
         }
       },
       "required": [
         "space_id"
       ],
-      "title": "SpaceArgs",
+      "title": "ScanArgs",
       "type": "object"
     },
     "module": "products"

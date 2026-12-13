@@ -1,3 +1,4 @@
+import { Channels, Provenance } from "./Channels.jsx";
 import { Evidence } from "./Evidence.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
@@ -129,6 +130,7 @@ function Result({ row, space, act, edit, busy }) {
           onClick={() => act(row.starred ? "unstar":"star", row.key)}><Icon d={heart} size={18}/></button>
       </div>
       <h3>{row.title}</h3>
+      {row.discovery && <Provenance source={row.discovery} t={t}/>}
       <div className="ss-stats">
         {row.unread && <b>{t("Nuevo","New")}</b>}
         {!row.present ? <span>{t("Ya no coincide","No longer matches")}</span> : shop ? <>
@@ -227,6 +229,7 @@ export default function Spaces({param}) {
         {s.issue && <p role="status">{s.issue==="running" ? t("Buscando…","Searching…") :
           t("Consulta incompleta. Se conservan las pistas anteriores.","Incomplete search. Existing leads have been retained.")}</p>}
       </section>
+      {!shop && <Channels key={s.space_id} space={s} t={t} refresh={refresh} busy={busy} wait={wait}/>}
       <nav className="ss-tabs">{Object.entries(tabs).map(([k,v])=><button key={k} data-tab={k} aria-pressed={section===k}
         onClick={()=>{choose(k);page(0);}}>{v} <b>{data.counts[k]}</b></button>)}</nav>
       <div className="ss-controls">

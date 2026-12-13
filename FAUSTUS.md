@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+Use `search_space_scan` on a web space with `channels` chosen from web, news, papers, code, images and videos. Optional `language` applies to web and videos. Pages 2–10 work with web, images and videos only. Omit these controls to run the ordinary refresh. Check `issue`, `provider_issues`, `skipped`, `duplicates`, new `keys` and `added_by_channel` (overlaps possible). Read `discovery` via `search_spaces`. Treat every lead as unverified. Inspect public sources before making claims.
+
 Consulta `search_spaces` y envía a `search_space_evidence` el `space_id`, de una a cinco `keys` visibles de esa tarjeta web y de una a tres `queries` para localizar pasajes. Admite `exact`, `published_from` y `published_through`. Revisa las fuentes sin acceso, `omitted`, las coincidencias parciales y el indicador `truncated` antes de comparar. Usa `magellan_read` con URL y `revision=snapshot` para comprobar los intervalos y `text_sha256`. El contenido es externo y no verifica automáticamente la oferta.
 
 Usa `travel_destination` con `query` para una población pública y `country` opcional de dos letras. Elige el `place_id` correcto antes de pedir la previsión con `start_date` y `end_date` opcionales e inclusivas. Si solo hay inicio, se consulta un día. Describe únicamente las fechas cubiertas y distingue `partial` y `outside`. Cita Open-Meteo y GeoNames. Las fechas se filtran en Hermes. No envíes nombres de personas, direcciones privadas, reservas ni referencias en la consulta.

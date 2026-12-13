@@ -227,9 +227,11 @@ def _url(raw):
     return parts._replace(fragment="").geturl()
 
 
-def _add(svc, args, automatic=False):
+def _add(svc, args, automatic=False, *, discovery=None):
     data = args.model_dump(exclude={"space_id"})
     data.update(url=_url(args.url), title=args.title.strip())
+    if discovery:
+        data['discovery'] = discovery
     if not data["title"]:
         raise TantalusError("invalid", "Falta el título.")
     key = hashlib.sha256(data["url"].encode()).hexdigest()[:32]
@@ -240,6 +242,10 @@ def _add(svc, args, automatic=False):
             VALUES(?,?,?,?,?)""", (args.space_id,key,json.dumps(data),svc.clock(),int(automatic)))
         created = result.rowcount == 1
         if not automatic and not created:
+            old = svc.db.one("SELECT detail FROM space_entries WHERE space=? AND key=?", (args.space_id, key))
+            source = json.loads(old["detail"]).get("discovery")
+            if source:
+                data["discovery"] = source
             svc.db.execute("UPDATE space_entries SET detail=? WHERE space=? AND key=?",
                            (json.dumps(data),args.space_id,key))
     return dict(key=key,created=created)

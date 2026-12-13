@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from .errors import TantalusError
 from .compare import CompareArgs, DiscoverArgs, ReferenceArgs, compare, discover, set_reference
 from .presence import PageListArgs, PageTrackArgs, pages, track
-from . import market, spaces, space_sources
+from . import market, spaces, space_sources, space_channels
 from .extract import adapter_for, extract
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
 from .model import BUYABLE, EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
@@ -1255,8 +1255,10 @@ TOOLS: list[Tool] = [
          "Provide optional inclusive published_from and published_through in YYYY-MM-DD. Check omissions and source dates. "
          "Does not change saved verification or price. Use only public URLs.",
          space_sources.EvidenceArgs, _ann(True, open_world=True), space_sources.compare),
-    Tool("search_space_scan", "Refresh one space. For web spaces sends only the public search terms to search providers now.",
-         spaces.SpaceArgs, _ann(False, open_world=True), spaces.scan),
+    Tool("search_space_scan", "Buscar por canales. Refresh one space.\nFor a manual web search set channels to web, news, papers, code, images or videos. "
+         "Sends only public search terms and search controls to Magellan. New leads are unverified. "
+         "Counts by channel may overlap. Omit optional fields for the ordinary refresh.",
+         space_channels.ScanArgs, _ann(False, open_world=True), space_channels.scan),
     Tool("search_space_entry", "Añadir o editar pista. Add or update one external lead by URL.\nVerify origin, current availability and limits "
          "before setting verified. Missing price or travel time is not zero.", spaces.EntryArgs, _ann(False), spaces.add),
     Tool("search_space_update", "Star, hide, restore, read entries or archive and reopen a search. Actions are scoped to space_id.",
