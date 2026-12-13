@@ -181,6 +181,7 @@ def instant(svc, args):
 
 
 class ResearchArgs(space_sources.Selectors):
+    prefer_open_pdf: bool = Field(False, description="Prioritize indexed open papers with an opening title check")
     channels: list[Channel] = Field(default_factory=lambda: ["web"], min_length=1, max_length=6)
     language: str = Field("", max_length=5)
     page: int = Field(1, ge=1, le=10)
@@ -197,6 +198,10 @@ def research(svc, args):
     request.update(queries=queries, limit=args.limit, read_budget=args.read_budget, cover_queries=True,
                    fresh=args.fresh, context_chars=4000, exact=args.exact, resolve_doi=args.resolve_doi,
                    published_from=args.published_from, published_through=args.published_through)
+    if args.prefer_open_pdf:
+        if "papers" not in args.channels:
+            raise TantalusError("invalid", "Selecciona Estudios para priorizar documentos abiertos.")
+        request["prefer_open_pdf"] = True
     result = space_sources.fetch_research(request, timeout=115)
     fail = TantalusError("unavailable", "Could not verify the research selection.", status=502)
     selection, hits, pages = result.get("selection"), result.get("hits"), result.get("pages")
@@ -236,7 +241,13 @@ def research(svc, args):
         urls.append(url)
         keys.append(str(rank))
         selected.append(page)
-        origins.append(provenance(hit, args))
+        origin = provenance(hit, args)
+        if args.prefer_open_pdf and isinstance(hit.get("open_pdf"), dict):
+            if page.get("state") == "readable" and (not hit.get("title") or page.get("matched_paper_title") != hit["title"]):
+                raise fail
+            if origin:
+                origin["open_pdf"] = {k: text(hit["open_pdf"].get(k), 80) for k in ("index", "version", "license")}
+        origins.append(origin)
     report = space_sources.reading_report(args, dict(result, pages=selected), queries, urls, keys)
     coverage = [[] for _ in queries]
     for row, origin in zip(report["rows"], origins):
