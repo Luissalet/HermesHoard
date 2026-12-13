@@ -249,16 +249,12 @@ def research(svc, args):
                 origin["open_pdf"] = {k: text(hit["open_pdf"].get(k), 80) for k in ("index", "version", "license")}
         origins.append(origin)
     report = space_sources.reading_report(args, dict(result, pages=selected), queries, urls, keys)
-    coverage = [[] for _ in queries]
+    space_sources.citation_coverage(report, discovery=True)
     for row, origin in zip(report["rows"], origins):
         if origin and row["state"] != "outside_domains":
             row["discovery"] = origin
-        for quote in row["passages"]:
-            if quote.get("match") != "partial":
-                coverage[quote["query_index"] - 1].append(int(row["key"]))
     errors = result.get("errors") or {}
     if not isinstance(errors, dict):
         raise fail
     return dict(report, attempted=len(attempts), stop_reason=reason, provider_issues=len(errors),
-                skipped=len(hits) - len(selected), citation_ranks=coverage,
-                missing_indices=[i for i, cited in enumerate(coverage, 1) if not cited])
+                skipped=len(hits) - len(selected))

@@ -296,3 +296,53 @@ def test_open_paper_identity(radar_svc, monkeypatch):
         tool(radar_svc, "web_research", queries=["other"], **opts)
     with pytest.raises(TantalusError):
         tool(radar_svc, "web_research", queries=["luz"], prefer_open_pdf=True)
+
+@pytest.mark.parametrize("change", ["", "origin", "position", "parent", "query", "label", "blocked", "rank", "replace", "credentials", "redirect", "size"])
+def test_direct_links(radar_svc, monkeypatch, change):
+    parent = "https://a.example/one"
+    child = "https://a.example/two"
+    if change == "origin":
+        child = "https://b.a.example/two"
+    elif change == "credentials":
+        child += "?token=no"
+    elif change == "size":
+        child += "a"*1500
+
+    def fetch(app, name, request, timeout):
+        assert request["follow_links"] == 2 and request["urls"] == [parent]
+        reply = captions(dict(request, urls=[parent,child]))
+        r = reply["result"]
+        for page in r["pages"]:
+            page["final_url"] = page["url"]
+        via = dict(parent_rank=1, query_index=1, anchor="Más luz")
+        r["hits"] = [dict(rank=1,engine="direct",url=parent),dict(rank=2,engine="linked",url=child,via=via)]
+        r["input_positions"] = [[1], []]
+        r["pages"][0]["passages"][0]["match"] = "partial"
+        r["pages"][1]["passages"][0]["match"] = "terms"
+        if change == "position":
+            r["input_positions"][1] = [1]
+        elif change == "parent":
+            via["parent_rank"] = 2
+        elif change == "query":
+            via["query_index"] = True
+        elif change == "label":
+            via["anchor"] = ""
+        elif change == "blocked":
+            r["pages"][0]["state"] = "blocked"
+        elif change == "rank":
+            r["hits"][1]["rank"] = 3
+        elif change == "replace":
+            r["pages"][1]["url"] = parent
+        elif change == "redirect":
+            r["pages"][1]["final_url"] = "https://b.a.example/two"
+        return reply
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    def run():
+        return tool(radar_svc, "web_evidence", urls=[parent], queries=["luz", "sol"], follow_links=2)
+    if change:
+        with pytest.raises(TantalusError):
+            run()
+    else:
+        r = run()
+        assert r["linked_count"] == 1 and r["rows"][1]["via"]["anchor"] == "Más luz"
+        assert r["citation_ranks"] == [[2],[]] and r["missing_indices"] == [2]

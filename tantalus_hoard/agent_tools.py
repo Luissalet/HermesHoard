@@ -1185,7 +1185,7 @@ TOOLS: list[Tool] = [
          "Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
          space_channels.ResearchArgs, _ann(True, open_world=True), space_channels.research),
     Tool("web_evidence", "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\n"
-         "Use up to five distinct URLs and up to three short passage queries. Supply domain filters again to restrict evidence after redirects. No web discovery or saved space. "
+         "Use up to five distinct URLs and up to three short passage queries. Supply domain filters again to restrict evidence after redirects. No web discovery or saved space. Optional follow_links adds up to six same-origin HTTPS paths. Check via, citation_ranks and missing_indices. "
          "Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
          space_sources.DirectArgs, _ann(True, open_world=True), space_sources.compare),
     Tool("web_search", "Buscar en web, noticias, estudios, código, imágenes y vídeos. Search public sources without saving.\n"
@@ -1274,7 +1274,7 @@ TOOLS: list[Tool] = [
     Tool("search_space_save", "Crear o editar búsqueda. Create a catalog or web space, or change settings by space_id.\n"
          "Daily external web search requires explicit opt-in. Amounts in EUR.", spaces.SaveArgs, _ann(False, open_world=True), spaces.save),
     Tool("search_space_evidence", "Contrastar pistas web. Read selected public HTTPS leads from one web search.\n"
-         "Call search_spaces for space_id and keys. Read up to five links via Magellan using up to three passage queries. "
+         "Call search_spaces for space_id and keys. Read up to five links via Magellan using up to three passage queries. Optional follow_links adds up to six same-origin HTTPS paths. Check via, citation_ranks and missing_indices. "
          "Provide optional inclusive published_from and published_through in YYYY-MM-DD. Check omissions and source dates. "
          "Use include_domains and exclude_domains for this reading. Does not change saved verification or price. Use only public URLs.",
          space_sources.EvidenceArgs, _ann(True, open_world=True), space_sources.compare),

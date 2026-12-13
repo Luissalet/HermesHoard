@@ -1777,7 +1777,7 @@
   },
   {
     "name": "web_evidence",
-    "description": "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\nUse up to five distinct URLs and up to three short passage queries. Supply domain filters again to restrict evidence after redirects. No web discovery or saved space. Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
+    "description": "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\nUse up to five distinct URLs and up to three short passage queries. Supply domain filters again to restrict evidence after redirects. No web discovery or saved space. Optional follow_links adds up to six same-origin HTTPS paths. Check via, citation_ranks and missing_indices. Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1838,6 +1838,14 @@
           "maxLength": 10,
           "title": "Published Through",
           "type": "string"
+        },
+        "follow_links": {
+          "default": 0,
+          "description": "Extra same-origin HTTPS pages ranked by passage terms",
+          "maximum": 6,
+          "minimum": 0,
+          "title": "Follow Links",
+          "type": "integer"
         },
         "urls": {
           "description": "Distinct public HTTPS sources without credentials",
@@ -3004,7 +3012,7 @@
   },
   {
     "name": "search_space_evidence",
-    "description": "Contrastar pistas web. Read selected public HTTPS leads from one web search.\nCall search_spaces for space_id and keys. Read up to five links via Magellan using up to three passage queries. Provide optional inclusive published_from and published_through in YYYY-MM-DD. Check omissions and source dates. Use include_domains and exclude_domains for this reading. Does not change saved verification or price. Use only public URLs.",
+    "description": "Contrastar pistas web. Read selected public HTTPS leads from one web search.\nCall search_spaces for space_id and keys. Read up to five links via Magellan using up to three passage queries. Optional follow_links adds up to six same-origin HTTPS paths. Check via, citation_ranks and missing_indices. Provide optional inclusive published_from and published_through in YYYY-MM-DD. Check omissions and source dates. Use include_domains and exclude_domains for this reading. Does not change saved verification or price. Use only public URLs.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -3065,6 +3073,14 @@
           "maxLength": 10,
           "title": "Published Through",
           "type": "string"
+        },
+        "follow_links": {
+          "default": 0,
+          "description": "Extra same-origin HTTPS pages ranked by passage terms",
+          "maximum": 6,
+          "minimum": 0,
+          "title": "Follow Links",
+          "type": "integer"
         },
         "space_id": {
           "maxLength": 32,
