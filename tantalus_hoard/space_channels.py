@@ -10,11 +10,12 @@ from .compare import _fold
 from .errors import TantalusError
 from .hoard_link import family
 from .space_sources import public_link
+from .source_rules import SourceRules
 
 Channel = Literal["web", "news", "papers", "code", "images", "videos"]
 
 
-class ScanArgs(spaces.SpaceArgs):
+class ScanArgs(SourceRules, spaces.SpaceArgs):
     channels: list[Channel] = Field(default_factory=list, max_length=6,
         description="Manual web searches only. Omit for the ordinary refresh.")
     language: str = Field("", max_length=5, description="Web and video index locale, e.g. es-ES, en, all.")
@@ -78,12 +79,14 @@ def prepare(hit, args, space):
         link = public_link(spaces._url(url))
     except TantalusError:
         return None
+    if not args.accepts(link):
+        return None
     return spaces.EntryArgs(space_id=args.space_id, title=title, url=link, notes=snippet), source
 
 
 def scan(svc, args):
     if not args.channels:
-        if args.page != 1 or args.language:
+        if args.page != 1 or args.language or args.filters():
             raise TantalusError("invalid", "Choose search channels first.")
         return spaces.scan(svc, args)
     if svc.config.offline:
@@ -124,7 +127,7 @@ def request_hits(args, query, limit, *, fresh=False, days=None):
         raise TantalusError("invalid", "Choose distinct channels for a web search.")
     if args.page > 1 and channels - {"web", "images", "videos"}:
         raise TantalusError("invalid", "Page through web, images and videos only.")
-    request = dict(query=query,
+    request = dict(query=query, **args.filters(),
                    channels=args.channels, limit=limit, page=args.page, fresh=fresh)
     if args.language:
         if not channels.intersection({"web", "videos"}) or not re.fullmatch(r"all|[a-z]{2}(-[A-Z]{2})?", args.language):
@@ -160,6 +163,8 @@ def instant(svc, args):
         try:
             url = public_link(spaces._url(h["url"]))
         except TantalusError:
+            continue
+        if not args.accepts(url):
             continue
         data = provenance(h, args)
         if not data:

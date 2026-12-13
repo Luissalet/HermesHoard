@@ -1,3 +1,4 @@
+import { DomainFields, DomainSummary, domainOptions } from "./Domains.jsx";
 import { Evidence } from "./Evidence.jsx";
 import { Provenance } from "./Channels.jsx";
 import React, { useEffect, useState } from "react";
@@ -236,9 +237,11 @@ function WebTab() {
       const args = { query: f.query.trim(), limit: Math.round(parseNum(f.limit) ?? 10) };
       const fd = parseNum(f.freshness_days); if (fd !== undefined) args.freshness_days = Math.round(fd);
       try {
-        if(channels.length) Object.assign(args,{channels,language:form.get("language")||"",page:Number(form.get("page")||1),fresh:form.has("fresh")});
+        const rules=domainOptions(form);
+        if(!channels.length && Object.keys(rules).length) throw new Error(tr("Elige un canal para filtrar por dominio.","Choose a channel to filter by domain."));
+        if(channels.length) Object.assign(args,{...rules,channels,language:form.get("language")||"",page:Number(form.get("page")||1),fresh:form.has("fresh")});
         const data=await api.call("web_search", args);
-        setResult({...data,query:args.query});
+        setResult({...data,query:args.query,rules});
       } catch (err) {
         setResult(null);
         setError(err);
@@ -269,6 +272,7 @@ function WebTab() {
                 <Field label={tr("Página","Page")}><input className="field" type="number" name="page" min="1" max="10" defaultValue="1"/></Field>}
               <label className="ss-check"><input type="checkbox" name="fresh"/>{tr("Renovar resultados","Refresh results")}</label>
             </div>}
+          <DomainFields t={tr}/>
         </fieldset>
         <div className="grid gap-3 md:grid-cols-[minmax(0,3fr)_110px_150px]">
           <Field label={t("query")}><input className="field" value={f.query} onChange={(e) => setF({ ...f, query: e.target.value })} required /></Field>
@@ -278,10 +282,11 @@ function WebTab() {
         <div className="flex items-center gap-3"><Busy type="submit" className="btn btn-primary" busy={busy.web}>{t("search")}</Busy>{busy.web && <span className="help">{t("may_take_long")}</span>}</div>
       </form>
       <ErrorBox error={error} />
-      {!busy.web && <Evidence key={version} rows={hits.map((h,i)=>({...h,key:String(i)}))} t={tr} query={result?.query||""}/>}
+      {!busy.web && <Evidence key={version} rules={result?.rules} rows={hits.map((h,i)=>({...h,key:String(i)}))} t={tr} query={result?.query||""}/>}
       {result && (
         <div className="space-y-3">
-          <div className="ss-stats"><strong>{result.query}</strong>{result.channels?.map(ch=><Chip key={ch}>{channelLabels[ch]}</Chip>)}</div>
+          <div className="ss-stats"><strong>{result.query}</strong>
+            {result.rules && <DomainSummary rules={result.rules} t={tr}/>} {result.channels?.map(ch=><Chip key={ch}>{channelLabels[ch]}</Chip>)}</div>
           {!!result.skipped && <p className="help">{tr("Enlaces omitidos","Skipped links")} · {result.skipped}</p>}
           {errorList.length > 0 && <div className="banner banner-warn"><strong>{t("engine_errors")}</strong><ul className="m-0 list-disc pl-5">{errorList.map((e, i) => <li key={i}>{e}</li>)}</ul></div>}
           <div className="flex items-center gap-2"><h2>{t("results")}</h2><span className="chip">{hits.length}</span></div>

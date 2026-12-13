@@ -107,3 +107,53 @@ def test_direct_validation(radar_svc,monkeypatch,change):
     monkeypatch.setattr(space_sources.family,"call",fetch)
     with pytest.raises(TantalusError):
         tool(radar_svc,"web_evidence",urls=["https://a.example/one.vtt"],queries=["luz"])
+
+
+@pytest.mark.parametrize("bad", [[], None, ["."], ["https://a.org"], ["*.a.org"], ["localhost"],
+    ["127.0.0.1"], ["example.org/x"], ["a.local"], ["WWW.www.paper.example"], ["foo.bar"]*7])
+def test_bad_allow_list(bad):
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        space_channels.SourceRules(include_domains=bad)
+
+
+def test_scoped_search(radar_svc, monkeypatch):
+    filters=dict(include_domains=["www.Python.ORG."], exclude_domains=["docs.python.org"])
+    def search(app, name, request, timeout):
+        assert request["include_domains"]==["python.org"] and request["exclude_domains"]==["docs.python.org"]
+        return dict(ok=True,result=dict(hits=[dict(title="Python",url="https://"+host+"/docs") for host in
+            ["python.org","learn.python.org","docs.python.org","fr.docs.python.org","nopython.org","python.org.example"]]))
+    monkeypatch.setattr(space_channels.family,"call",search)
+    out=tool(radar_svc,"web_search",query="Python",channels=["web"],**filters)
+    assert [r["url"] for r in out["hits"]]==["https://python.org/docs","https://learn.python.org/docs"]
+    assert out["skipped"]==4
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_search",query="Python",**filters)
+
+
+@pytest.mark.parametrize("final",["https://paper.example/x","https://private.paper.example/x",
+    "https://paper.example.net/","",None,"https://outside.org@paper.example/"])
+def test_scoped_evidence_redirects(radar_svc, monkeypatch, final):
+    url="https://public.paper.example/ref"
+    def research(app,name,request,timeout):
+        assert request["include_domains"]==["paper.example"] and request["urls"]==[url]
+        out=captions(request)
+        out["result"]["pages"][0]["final_url"]=final
+        return out
+    monkeypatch.setattr(space_sources.family,"call",research)
+    args=dict(queries=["luz"],include_domains=["paper.example"],exclude_domains=["private.paper.example"])
+    out=tool(radar_svc,"web_evidence",urls=[url],**args)
+    if final=="https://paper.example/x":
+        assert out["read_count"]==1 and out["rows"][0]["title"]=="WebVTT"
+    else:
+        row=out["rows"][0]
+        assert row["state"]=="outside_domains" and not row["passages"] and not row["title"] and "snapshot" not in row
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_evidence",urls=["https://private.paper.example/x"],**args)
+
+
+def test_omitted_allow_list_round_trip():
+    rules = space_channels.SourceRules(exclude_domains=["www.Bad.example."])
+    forwarded = rules.model_dump(mode="json")
+    assert forwarded == {"exclude_domains": ["bad.example"]}
+    assert space_channels.SourceRules(**forwarded).filters() == forwarded

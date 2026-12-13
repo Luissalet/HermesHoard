@@ -5,14 +5,15 @@ from ipaddress import ip_address
 import re
 from urllib.parse import parse_qsl, urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
 from . import spaces
+from .source_rules import SourceRules
 from .errors import TantalusError
 from .hoard_link import family
 
 
-class Selectors(BaseModel):
+class Selectors(SourceRules):
     model_config = ConfigDict(extra="forbid")
     queries: list[str] = Field(min_length=1, max_length=3, description="Passage selectors, up to 180 characters each")
     exact: bool = False
@@ -98,7 +99,8 @@ def compare(svc, args):
     else:
         urls = selected_links(svc, args)
         keys = args.keys
-    request = dict(urls=urls, queries=queries, exact=args.exact, fresh=True, context_chars=4000,
+    args.verify_sources(urls)
+    request = dict(**args.filters(), urls=urls, queries=queries, exact=args.exact, fresh=True, context_chars=4000,
                    published_from=args.published_from, published_through=args.published_through)
     fail = TantalusError("unavailable", "Could not verify this reading. Check Magellan and try again.", status=502)
     try:
@@ -120,6 +122,10 @@ def compare(svc, args):
     for key, url, p in zip(keys, urls, pages):
         if not isinstance(p, dict) or p.get("url") != url or not p.get("state"):
             raise fail
+        if args.filters() and (p["state"] == "outside_domains"
+                               or (p.get("final_url") or p["state"] == "readable") and not args.accepts(p.get("final_url"))):
+            rows.append(dict(key=key, url=url, state="outside_domains", title="", passages=[]))
+            continue
         claim = p.get("publication") or {}
         if not isinstance(claim, dict) or not isinstance(p.get("title") or "", str):
             raise fail
