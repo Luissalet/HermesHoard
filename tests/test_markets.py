@@ -63,3 +63,30 @@ def test_external_price_not_ranked(monkeypatch):
     out = sh.research(None,args(search=False,market_references=refs))
     assert not out["best"] and not out["offers"] and len(out["market"]) == 1
     assert out["market"][0]["state"] == "external" and len(out["issues"]) == 5
+
+
+def test_auction_leads_are_not_carts(monkeypatch):
+    item = "https://www.ebay.es/itm/123456789012"
+    requests = []
+    def call(tool, params):
+        requests.append((tool, params))
+        if tool == "discover":
+            return {"hits": [{"title":"Blue Cloud ETB", "url":item}]}
+        assert tool == "market"
+        return {}
+    monkeypatch.setattr(sh, "magellan", call)
+    monkeypatch.setattr(sh, "compare", lambda *_: {"offers":[]})
+    monkeypatch.setattr(sh.resale, "catalog", lambda *_: ("catalog",{}))
+    monkeypatch.setattr(sh.resale, "browse", lambda *_: {})
+    out = sh.research(None, args())
+    assert all(r["provider"] != "ebay" for r in out["market"])
+    assert "ebay.es" not in str(requests)
+    enabled = args().model_copy(update={"resale":True})
+    out = sh.research(None, enabled)
+    assert not out["offers"] and not out["best"]
+    assert out["market"][-1]["url"] == item and out["market"][-1]["state"] == "unknown"
+    monkeypatch.setattr(sh.resale, "browse", lambda *_: dict(url=item,data=dict(products=[
+        dict(name="Blue Cloud ETB",offers=[dict(availability="OutOfStock")])])))
+    assert not sh.research(None, enabled.model_copy(update={"search":False,"urls":[item]}))["market"]
+    assert not sh.markets.ebay_item(item+"?var=abc")
+    assert not sh.markets.ebay_item(item.replace("ebay.es","ebay.es.evil.com"))
