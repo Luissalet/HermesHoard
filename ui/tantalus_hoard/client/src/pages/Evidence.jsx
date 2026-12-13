@@ -86,6 +86,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
       </>}
       {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
+      <Synthesis results={results} t={t}/>
       {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
         <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
         {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
@@ -142,4 +143,63 @@ function Citation({row, passage, filters, t}){
       <blockquote style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{detail.before}<mark>{detail.text}</mark>{detail.after}</blockquote>
     </div>}
   </div>;
+}
+
+function Synthesis({results,t}){
+  const [report,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
+  const items=[];
+  for(const row of results.rows){
+    for(const passage of row.passages) {
+      if(items.some(x=>x.snapshot===row.snapshot && x.start===passage.start && x.end===passage.end)) continue;
+      items.push({url:row.url,snapshot:row.snapshot,text_sha256:row.text_sha256,
+        start:passage.start,end:passage.end,text:passage.text});
+    }
+  }
+  if(!items.length) return null;
+  const labels={observation:t("Observación","Observation"),agreement:t("Coincidencia","Agreement"),
+    conflict:t("Posible contradicción","Possible conflict"),different_context:t("Contextos distintos","Different contexts")};
+  async function submit(event){
+    event.preventDefault();
+    const form=new FormData(event.currentTarget);
+    const passages=form.getAll("passage").map(i=>items[Number(i)]);
+    set(null);warn(null);
+    if(!passages.length || passages.length>12){
+      warn(new Error(t("Selecciona de 1 a 12 pasajes.","Select 1 to 12 passages.")));
+      return;
+    }
+    wait(true);
+    try {
+      set(await api.call("web_synthesis",{...results.filters,question:form.get("question"),passages}));
+    } catch(e){warn(e);} finally {wait(false);}
+  }
+  return <details className="panel space-y-2">
+    <summary className="cursor-pointer font-semibold">{t("Sintetizar y contrastar citas","Synthesize and compare quotes")}</summary>
+    <p>{t("Se cotejan los pasajes con sus capturas. El modelo del Hub recibe la pregunta y el texto seleccionado.","The excerpts are checked against snapshots. The Hub model receives your question and selected text.")}</p>
+    <form onSubmit={submit} onChange={()=>{set(null);warn(null)}}>
+      <fieldset disabled={busy} className="space-y-2">
+        <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={results.queries.join(" · ")}/></label>
+        {items.map((item,i)=><label className="ss-check" key={i}>
+          <input type="checkbox" name="passage" value={i} defaultChecked={i<12}/>
+          <span>{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
+        </label>)}
+        <button className="btn">{busy?t("Contrastando…","Comparing…"):t("Generar síntesis","Generate synthesis")}</button>
+      </fieldset>
+    </form>
+    <ErrorBox error={error}/>
+    {report&&<section aria-live="polite" className="space-y-2">
+      <strong>{report.checked} {t("pasajes cotejados","passages checked")} · {report.discarded} {t("conclusiones descartadas","discarded findings")}</strong>
+      <p>{t("Revisa la interpretación del modelo y si las fuentes son independientes. Solo se ha cotejado el texto citado.","Review the model interpretation and source independence. Only the quoted text has been checked.")}</p>
+      {!report.findings.length&&<p>{t("Sin conclusiones con citas suficientes.","No findings with sufficient citations.")}</p>}
+      {report.findings.map((item,i)=><article key={i} className="panel space-y-2">
+        <b>{item.kind==="observation"?labels.observation:labels[item.kind]+" · "+item.host_count+" "+t("sitios","sites")}</b>
+        <p>{item.claim}</p>
+        {item.citations.map((q,j)=><div key={j} className="space-y-1">
+          <ExtLink href={q.final_url}>{new URL(q.final_url).hostname} ↗</ExtLink>
+          <blockquote>{q.text}</blockquote>
+          <small>{q.page&&t("Página ","Page ")+q.page+" · "}[{q.start}, {q.end})</small>
+          <Citation row={q} passage={q} filters={results.filters} t={t}/>
+        </div>)}
+      </article>)}
+    </section>}
+  </details>;
 }

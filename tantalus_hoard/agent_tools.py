@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from .errors import TantalusError
 from .compare import CompareArgs, DiscoverArgs, ReferenceArgs, compare, discover, set_reference
 from .presence import PageListArgs, PageTrackArgs, pages, track
-from . import market, spaces, space_sources, space_channels
+from . import market, spaces, space_sources, space_channels, synthesis
 from .extract import adapter_for, extract
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
 from .model import BUYABLE, EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
@@ -1176,6 +1176,11 @@ TOOLS: list[Tool] = [
     Tool("candidate_reject", "Reject a proposed URL. Rechazar propuesta.", CandidateIdArgs, _ann(False), run_candidate_reject),
     Tool("discovery_run", "Search the web for new product / retailer URLs for an availability watcher. Descubrir nuevas URLs.",
          WatcherIdArgs, _ann(False, idempotent=False, open_world=True), run_discovery),
+    Tool("web_synthesis", "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\n"
+         "Provide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. "
+         "Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. "
+         "Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
+         synthesis.SynthesisArgs, _ann(True), synthesis.synthesize),
     Tool("web_citation", "Cotejar una cita. Check one verbatim passage against the original snapshot.\n"
          "Copy url, snapshot and text_sha256 from a source row, plus start, end and text from its passage. "
          "Repeat domain filters if used. Returns context without refetching the source. Check the claim separately.",
