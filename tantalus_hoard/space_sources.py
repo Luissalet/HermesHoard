@@ -22,12 +22,16 @@ class Selectors(SourceRules):
     published_through: str = Field("", max_length=10)
 
 
-class EvidenceArgs(Selectors):
+class LinkedSelectors(Selectors):
+    follow_links: int = Field(0, ge=0, le=6, strict=True, description="Extra same-origin HTTPS pages ranked by passage terms")
+
+
+class EvidenceArgs(LinkedSelectors):
     space_id: str = Field(min_length=1, max_length=32)
     keys: list[str] = Field(min_length=1, max_length=5, description="Keys of selected public web leads in this space")
 
 
-class DirectArgs(Selectors):
+class DirectArgs(LinkedSelectors):
     urls: list[str] = Field(min_length=1, max_length=5, description="Distinct public HTTPS sources without credentials")
 
 
@@ -110,10 +114,74 @@ def compare(svc, args):
                    published_from=args.published_from, published_through=args.published_through)
     if args.resolve_doi:
         request["resolve_doi"] = True
-    report = reading_report(args, fetch_research(request, timeout=40), queries, urls, keys)
+    if args.follow_links:
+        request["follow_links"] = args.follow_links
+        report = linked_reading(args, fetch_research(request, timeout=40), queries, urls, keys)
+    else:
+        report = reading_report(args, fetch_research(request, timeout=40), queries, urls, keys)
+    citation_coverage(report)
     if not direct and selected_links(svc, args) != urls:
         raise TantalusError("unavailable", "Check the selected leads and try again.", status=502)
     return report
+
+
+def linked_reading(args, result, queries, urls, keys):
+    """Check all parent and URL associations before displaying linked evidence."""
+    fail = TantalusError("unavailable", "Could not verify linked sources.", status=502)
+    pages, hits = result.get("pages"), result.get("hits")
+    positions = result.get("input_positions")
+    n = len(urls)
+    if (not isinstance(pages, list) or not n <= len(pages) <= n + args.follow_links
+            or not isinstance(hits, list) or len(hits) != len(pages)
+            or positions != [[i + 1] for i in range(n)] + [[] for _ in pages[n:]]):
+        raise fail
+    addresses = list(urls)
+    origins = []
+    for i, (hit, page) in enumerate(zip(hits, pages)):
+        if not isinstance(hit, dict) or not isinstance(page, dict) or hit.get("rank") != i + 1:
+            raise fail
+        url = hit.get("url")
+        if i < n:
+            if url != urls[i] or hit.get("via") or hit.get("engine") != "direct":
+                raise fail
+            continue
+        via = hit.get("via")
+        if (hit.get("engine") != "linked" or not isinstance(via, dict) or not isinstance(url, str)
+                or len(url) > 1500 or url in addresses or "?" in url):
+            raise fail
+        parent, index, label = via.get("parent_rank"), via.get("query_index"), via.get("anchor")
+        if (type(parent) is not int or not 1 <= parent <= n or type(index) is not int
+                or not 1 <= index <= len(queries) or not isinstance(label, str) or not label.strip()):
+            raise fail
+        source = pages[parent - 1]
+        base = source.get("final_url")
+        if (source.get("state") != "readable" or not isinstance(base, str)
+                or (not source.get("resolved_doi") and urlsplit(public_link(base)).netloc.lower() != urlsplit(urls[parent - 1]).netloc.lower())
+                or urlsplit(public_link(base)).netloc.lower() != urlsplit(public_link(url)).netloc.lower()
+                or (page.get("state") == "readable" and page.get("final_url") != url)):
+            raise fail
+        addresses.append(url)
+        origins.append(dict(parent_rank=parent, query_index=index, anchor=label[:130]))
+    args.verify_sources(addresses)
+    report = reading_report(args, result, queries, addresses, list(keys) + [f"linked-{i+1}" for i in range(len(origins))])
+    for row, origin in zip(report["rows"][n:], origins):
+        if report["rows"][origin["parent_rank"]-1]["state"] != "readable":
+            raise fail
+        row["via"] = origin
+    report["linked_count"] = len(origins)
+    return report
+
+
+def citation_coverage(report, *, discovery=False):
+    ranks = [[] for _ in report["queries"]]
+    for i, row in enumerate(report["rows"], 1):
+        if discovery:
+            i = int(row["key"])
+        for quote in row["passages"]:
+            group = ranks[quote["query_index"] - 1]
+            if quote.get("match") in ("phrase", "terms") and i not in group:
+                group.append(i)
+    report.update(citation_ranks=ranks, missing_indices=[i for i, group in enumerate(ranks, 1) if not group])
 
 
 def fetch_research(request, timeout):

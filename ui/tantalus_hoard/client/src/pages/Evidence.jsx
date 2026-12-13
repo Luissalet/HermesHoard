@@ -27,6 +27,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         channels:f.getAll("channel"),language:f.get("language").trim(),limit:Number(f.get("limit")),
         read_budget:Number(f.get("read_budget")),fresh:f.has("fresh"),prefer_open_pdf:f.has("prefer_open_pdf")
       } : space ? {space_id:space.space_id,keys} : {urls:[...keys.map(k=>rows.find(r=>r.key===k).url),...typed]};
+      if(!research) selection.follow_links=Number(f.get("follow_links"));
       if(research&&!selection.channels.length) throw new Error(t("Selecciona al menos un canal.","Select at least one channel."));
       const result=await api.call(research?"web_research":space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
         exact:f.has("exact"),resolve_doi:f.has("resolve_doi"),published_from:f.get("published_from"),published_through:f.get("published_through")});
@@ -59,6 +60,12 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         {!space && !research && <label>{t("Enlaces públicos adicionales, uno por línea","Additional public links, one per line")}
           <textarea className="field" rows={2} name="urls" value={manual} maxLength={7504} onChange={e=>write(e.target.value)} placeholder="https://…"/>
         </label>}
+        {!research && <label>{t("Páginas adicionales enlazadas desde las fuentes del mismo sitio","Additional pages linked from sources on the same site")}
+          <select className="field" name="follow_links" defaultValue="0">
+            <option value="0">{t("Solo la selección","Selected sources only")}</option>
+            {[1,2,3,4,5,6].map(n=><option key={n} value={n}>{t("Hasta ","Up to ")}{n}</option>)}
+          </select>
+        </label>}
         {count>5 && <p role="alert">{t("Selecciona como máximo cinco fuentes.","Choose at most five sources.")}</p>}
         <label>{t("Hasta tres consultas, una por línea","Up to three passage queries, one per line")}
           <textarea className="field" rows={3} name="questions" defaultValue={(space?.query||query).slice(0,180)} maxLength={542} required/>
@@ -77,10 +84,11 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       <p>{results.read_count} / {results.rows.length} {t("fuentes leídas","sources read")} · {results.omitted} {t("pasajes omitidos","omitted passages")}</p>
       {research && <>
         <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
-        <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>
       </>}
-      {results.rows.map(row=><article className="panel space-y-2" key={row.key}>
-        <strong>{research&&row.key+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
+      {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
+      {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
+        <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
+        {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
         {row.discovery&&<Provenance source={row.discovery} t={t}/>}
         {row.matched_paper_title&&<p>{t("Título cotejado en la página ","Title matched on page ")}{row.title_page}
           {row.discovery?.open_pdf&&" · "+Object.values(row.discovery.open_pdf).filter(Boolean).join(" · ")}</p>}
