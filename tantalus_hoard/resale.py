@@ -8,12 +8,15 @@ from .compare import _fold
 
 AMOUNT = r"(\d{1,6}(?:[. ]\d{3})*,\d{2})\s*€"
 PRICES = re.compile(AMOUNT + r"\s+" + AMOUNT + r"\s*incl\.\s*(?:tasa de Vinted|protección)", re.I)
-SHIPPING = re.compile(r"envío\s+desde\s+" + AMOUNT, re.I)
+# Only the final shipping widget counts. User descriptions can mention other rates.
+SHIPPING = re.compile(r"^Envío\n(?:desde\s+)" + AMOUNT + r"(?=\nComprar$)", re.I | re.M)
 DEFECT = re.compile(r"\b(?:fallos?|defectos?|danad[oa]s?|rot[oa]s?|rasgad[oa]s?|desperfectos?|"
                     r"agujeros?|abollad\w*|dented|tear|torn|damaged|ripped|avaria|rasgo)\b")
 INCOMPLETE = re.compile(r"\b(?:vaci[ao]s?|vac[íi]o|empty|leeg|vide|vuot[ao]|refilled|resealed|"
                         r"sin (?:cartas ni )?sobres|solo (?:la )?caja|solo accesorios|"
-                        r"abiert[ao]|opened|no sellad[ao]|unsealed|sin precinto|packs removed)\b")
+                        r"abiert[ao]|opened|unsealed|sin precinto|packs removed|"
+                        r"(?:no|not|nao|non) (?:(?:esta|se|vende|viene|es|factory|viene de fabrica) ){0,3}"
+                        r"(?:sellad[ao]|precintad[ao]|selad[ao]|sealed|sigillat[ao]))\b")
 SEALED = re.compile(r"\b(?:precintad[ao]|sellad[ao]|sealed|selad[ao]|scelle|sigillat[ao]|versiegelt|sin abrir)\b")
 
 
@@ -102,17 +105,19 @@ def listing(row, page, names, etb, accepted, matches, language):
     count = re.search(r"Tu protección\s*\n[^\n]{1,90}\n(\d{1,7})(?:\n|$)", text)
     if count:
         result["review_count"] = int(count[1])
-    rate = SHIPPING.search(main)
+    rates = list(SHIPPING.finditer(main))
+    rate = rates[-1] if rates else None
     if rate:
         shipping = euros(rate[1])
         result.update(shipping_from=float(shipping), minimum_total=float(protected+shipping))
     details = main[age.end() if age else prices.end():rate.start() if rate else len(main)]
     description = title + "\n" + details.split("\nComprar")[0]
     normalized = _fold(description)
-    if etb and INCOMPLETE.search(normalized):
+    incomplete = INCOMPLETE.search(normalized)
+    if etb and incomplete:
         return dict(result, state="excluded", reason="incomplete_item")
     langs = language(description.split("#")[0])
-    result.update(languages=sorted(langs), sealed_claim=bool(SEALED.search(normalized)))
+    result.update(languages=sorted(langs), sealed_claim=bool(not incomplete and SEALED.search(normalized)))
     defect = next((line for line in description.splitlines()
                    if DEFECT.search(re.sub(r"\b(?:sin|no|sem|ningun)\s+(?:ningun\s+)?\w+", "", _fold(line)))), "")
     if defect:

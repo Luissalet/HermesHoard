@@ -99,3 +99,38 @@ def test_leading_listing_id_is_not_pack_quantity(monkeypatch):
     monkeypatch.setattr(resale, "browse", lambda *_: {})
     out = sh.research(None, sh.ResearchArgs(query="ETB Nube Azul en español", postcode="28001", province="Madrid"))
     assert [r["url"] for r in out["offers"]] == [item]
+
+@pytest.mark.parametrize("negative", ["No está sellada", "No viene sellada", "Not sealed", "Não está selada"])
+def test_negative_condition(negative):
+    row = read(TEXT.replace("Nova selada",negative))
+    assert not row.get("sealed_claim") and row["reason"] == "incomplete_item"
+
+
+def test_shipping_from_widget_only():
+    sample = TEXT.replace("0,00 €\nComprar", "3,50 €\nComprar").replace("Nova", "Envío desde 0,00 €\nNova")
+    assert read(sample)["shipping_from"] == 3.5
+    assert "minimum_total" not in read(sample.replace("Envío\ndesde", "Consultar"))
+
+
+def test_disable_resale_for_explicit_links(monkeypatch):
+    monkeypatch.setattr(sh, "magellan", lambda *_: pytest.fail("disabled"))
+    a = sh.ResearchArgs(query="Blue Cloud ETB", postcode="28001", province="Madrid", urls=[URL], search=False, resale=False)
+    assert not sh.research(None, a)["offers"]
+
+
+def test_explicit_code_first(monkeypatch):
+    from types import SimpleNamespace
+    index = "https://tcgping.com/blue-cloud"
+    calls = []
+    def engine(_, args):
+        calls.append(args["queries"])
+        return {"hits": [{"title":"Blue Cloud ETB", "url":index}]}
+    monkeypatch.setattr(sh, "magellan", engine)
+    monkeypatch.setattr(sh, "compare", lambda *_: {"offers": []})
+    offers = [SimpleNamespace(title="Blue Cloud ETB", ean=c, url="") for c in
+              ("036000291452","12345670","0012345678905","012345678905")]
+    monkeypatch.setattr(sh, "inspect", lambda *_:(SimpleNamespace(offers=offers),""))
+    a = sh.ResearchArgs(query="Blue Cloud ETB", postcode="28001", province="Madrid", resale=False, gtins=["4006381333931"])
+    result = sh.research(None, a)
+    assert len(result["gtins"]) == 4
+    assert calls[-1][0] == '"4006381333931"'
