@@ -143,6 +143,47 @@ def magellan(tool, args):
     return reply["result"]
 
 
+def advertised_listing(row, q, a, criteria):
+    """Keep public listing claims and delivery estimates outside the cart ranking."""
+    names, etb, accepted, _ = criteria
+    item = q.get("advertised")
+    if (q.get("state") != "pending" or q.get("reason") != "listing_only"
+            or not isinstance(item, dict) or q.get("platform") != "amazon"
+            or host_of(row["url"]) not in ("amazon.es", "www.amazon.es")
+            or q.get("url") != row["url"] or q.get("postcode") != a.postcode
+            or q.get("country") != "ES" or q.get("quantity") != 1 or a.variant
+            or item.get("postcode") != a.postcode or item.get("currency") != "EUR"):
+        return dict(row, reason="unverified_listing")
+    title = q.get("title") or ""
+    if not matches(title, names, etb):
+        return dict(row, state="excluded", reason="wrong_product")
+    if not etb:
+        reason = product_query.requirements(a.query, title, strict=True)
+        if reason.startswith("wrong_"):
+            return dict(row, state="excluded", reason=reason)
+    else:
+        reason = ""
+    langs = language(title)
+    if accepted and langs.isdisjoint(accepted) and langs:
+        return dict(row, state="excluded", reason="wrong_language")
+    if accepted and (not langs or len(langs) > 1):
+        reason = reason or "language_unconfirmed"
+    def valid_money(x):
+        return (type(x) in (float, int) and 0 <= x < 1_000_000
+                and Decimal(str(x)) == Decimal(str(x)).quantize(Decimal("0.01")))
+    price, shipping, subtotal = (item.get(k) for k in ("price", "shipping", "subtotal"))
+    if (not valid_money(price) or not price or not all(isinstance(item.get(k), str) and item[k].strip()
+            for k in ("seller", "availability")) or not re.match(r"^en stock\b", item["availability"], re.I)):
+        return dict(row, reason="unverified_listing")
+    ad = dict(postcode=a.postcode, price=price, currency="EUR", seller=item["seller"][:140],
+              availability=item["availability"][:100], delivery=str(item.get("delivery") or "")[:240])
+    if (ad["delivery"] and valid_money(shipping) and valid_money(subtotal)
+            and Decimal(str(price)) + Decimal(str(shipping)) == Decimal(str(subtotal))):
+        ad.update(shipping=shipping, subtotal=subtotal)
+    return dict(row, observed_price=price, currency="EUR", advertised=ad, languages=sorted(langs),
+                reason=reason or "listing_only")
+
+
 def check_quote(row, q, a, criteria):
     names, etb, accepted, _ = criteria
     row = dict(row, state="pending", reason=q.get("reason") or q.get("error") or "incomplete")
@@ -151,6 +192,8 @@ def check_quote(row, q, a, criteria):
             row[key] = q[key]
     if q.get("title"):
         row["title"] = q["title"][:300]
+    if q.get("advertised") is not None or q.get("reason") == "listing_only":
+        return advertised_listing(row, q, a, criteria)
     if q.get("state") == "unavailable":
         return dict(row, state="excluded")
     if q.get("state") != "quoted":
@@ -440,11 +483,11 @@ def research(svc, a):
             for ref in source.get("references", []):
                 ref["max_charges_to_beat"] = cost_ceiling(best["total"], ref["price"])
         for row in rows:
-            if row["state"] == "pending" and not row["reason"].endswith("_unconfirmed") and not row.get("cart") and row.get("currency") == "EUR" and row.get("observed_price"):
+            if row["state"] == "pending" and not row["reason"].endswith("_unconfirmed") and not row.get("cart") and not row.get("advertised") and row.get("currency") == "EUR" and row.get("observed_price"):
                 gap = Decimal(str(best["total"])) - Decimal(str(row.get("with_protection", row["observed_price"])))
                 if gap > 0 and Decimal(str(row.get("shipping_from", 0))) < gap:
                     row["extra_cost_to_tie"] = float(gap)
     return dict(market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
                 remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
-                note="Market observations never rank. Indexed comparison floors may cover other variants and are not verified offers. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
+                note="Advertised seller prices and shipping are listing claims only. advertised.subtotal does not include unconfirmed checkout fees. Market observations never rank. Indexed comparison floors may cover other variants and are not verified offers. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
