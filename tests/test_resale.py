@@ -130,7 +130,7 @@ def test_explicit_code_first(monkeypatch):
     offers = [SimpleNamespace(title="Blue Cloud ETB", ean=c, url="") for c in
               ("036000291452","12345670","0012345678905","012345678905")]
     monkeypatch.setattr(sh, "inspect", lambda *_:(SimpleNamespace(offers=offers),""))
-    a = sh.ResearchArgs(query="Blue Cloud ETB", postcode="28001", province="Madrid", resale=False, gtins=["4006381333931"])
+    a = sh.ResearchArgs(query="Blue Cloud ETB", postcode="28001", province="Madrid", resale=False, market=False, gtins=["4006381333931"])
     result = sh.research(None, a)
     assert len(result["gtins"]) == 4
     assert calls[-1][0] == '"4006381333931"'

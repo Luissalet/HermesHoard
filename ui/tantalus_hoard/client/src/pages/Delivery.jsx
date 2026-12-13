@@ -35,7 +35,12 @@ export function Delivery({ query, tr, language }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const urls = form.get("urls").split(/\s+/).filter(Boolean);
-    const args = {query, urls, resale:form.has("resale"), gtins:form.get("gtins").trim().split(/[,;\s]+/).filter(Boolean), postcode:form.get("postcode"), province:form.get("province"), city:form.get("city"),
+    const raw=form.get("references").trim();
+    const market_references=raw ? raw.split(/\n+/).map(line=>{
+      const [observed_on,language,price,url]=line.trim().split(/\s+/);
+      return {observed_on,language:language?.toLowerCase(),price_eur:Number(price?.replace(",",".")),url};
+    }) : [];
+    const args = {query, urls, market:form.has("market"), market_references, resale:form.has("resale"), gtins:form.get("gtins").trim().split(/[,;\s]+/).filter(Boolean), postcode:form.get("postcode"), province:form.get("province"), city:form.get("city"),
       languages:language.toLowerCase().split(/[, /]+/).filter(Boolean), search:!form.has("only"), variant:form.get("variant")};
     if (!args.search && !urls.length) {setErr(tr("Añade un enlace.", "Add a link."));return;}
     setErr("");setResults(null);setBusy(true);
@@ -53,10 +58,12 @@ export function Delivery({ query, tr, language }) {
         <Field label={tr("Municipio", "Town")}><input name="city" className="field"/></Field>
       </div>
       <label className="flex items-center gap-2"><input name="resale" type="checkbox" defaultChecked/>{tr("Incluir reventa y comprobar protección y estado", "Include resale, buyer fees and condition")}</label>
+      <label className="flex items-center gap-2"><input name="market" type="checkbox" defaultChecked/>{tr("Consultar Shopping, recogida en GAME y referencias por idioma","Check Shopping, GAME pickup and prices by language")}</label>
       <details>
         <summary className="cursor-pointer">{tr("Añadir enlaces o elegir variante", "Add links or choose a variant")}</summary>
         <Field label={tr("Códigos EAN o UPC separados por comas", "EAN or UPC codes separated by commas")}><input name="gtins" className="field"/></Field>
         <Field label={tr("Un enlace por línea", "One link per line")}><textarea name="urls" className="field"/></Field>
+        <Field label={tr("Referencias opcionales de TCGGO o Cardmarket de hasta dos días. Fecha, idioma, euros y enlace por línea", "Optional TCGGO or Cardmarket references up to two days old. Date, language, EUR and link per line")}><textarea name="references" className="field" placeholder="AAAA-MM-DD en 99,50 https://…"/></Field>
         <label><input name="only" type="checkbox"/> {tr("Comprobar solo estos enlaces", "Only check these links")}</label>
         <Field label={tr("ID de variante para un único enlace", "Variant ID for a single link")}><input name="variant" className="field"/></Field>
       </details>
@@ -66,6 +73,21 @@ export function Delivery({ query, tr, language }) {
     {results && <div aria-live="polite" className="space-y-2">
       <h3>{results.best ? tr("Menor total comprobado","Lowest verified total")+" · "+money(results.best.total) : tr("Sin total confirmado","No confirmed total")}</h3>
       <p className="help">{results.destination.postcode} · {results.names.join(" / ")} · {results.checked} / {results.candidate_count} {tr("enlaces revisados","listings checked")}</p>
+      {results.market?.length>0 && <section className="space-y-2">
+        <h4 className="font-semibold">{tr("Recogida y referencias sin envío","Pickup and references before shipping")}</h4>
+        {results.market.map((m,i)=><div key={i} className="text-sm break-words">
+          {m.url?<ExtLink href={m.url}>{m.provider} ↗</ExtLink>:m.provider}
+          {m.state==="blocked" && tr(" · Acceso restringido"," · Restricted access")}
+          {m.state==="unknown" && tr(" · Sin confirmar"," · Unconfirmed")}
+          {m.state==="external" && tr(" · Referencia aportada, sin verificar"," · Supplied reference, unverified")}
+          {m.web_alternatives>0 && <span> · {m.web_alternatives} {tr("alternativas web","web alternatives")}</span>}
+          {m.area && <div>{m.variant||m.title} · {m.sku} · {tr("Recogida inmediata","Immediate pickup")} {m.area.available}/{m.area.checked} {results.destination.province} · {m.area.unknown} {tr("sin confirmar","unknown")} · {m.national.available}/{m.national.checked} {tr("en España","in Spain")}</div>}
+          {m.stores?.map((s,j)=><div key={j}>{s.name} · {s.city} {s.price && money(s.price)}</div>)}
+          {m.references?.map(r=><span key={r.language}> · {r.language.toUpperCase()} {money(r.price)}{r.max_charges_to_beat!=null && tr(" · Si hay stock, mejora el total con portes y tasas de hasta "," · If available, beats the verified total with shipping and fees up to ")+money(r.max_charges_to_beat)}</span>)}
+          {m.items?.map((item,j)=><div key={j}>{item.title} · {money(item.price)}</div>)}
+          <small> · {m.observed_on||m.checked_at && new Date(m.checked_at).toLocaleString()}</small>
+        </div>)}
+      </section>}
       {results.offers.map(row=><article key={row.url} className="compare-lead space-y-1">
         <ExtLink href={row.url} className="font-semibold">{new URL(row.url).hostname} · {row.title || row.url} ↗</ExtLink>
         {row.state==="quoted" ? <div>{money(row.price)} + {money(row.shipping)} {row.fees>0 && "+ "+money(row.fees)} = <strong>{money(row.total)}</strong> · {row.method}</div> :
