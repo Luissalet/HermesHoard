@@ -9,7 +9,8 @@ from .errors import TantalusError
 
 CONDITION = re.compile(r"\b(?:nuevo[s]?|nueva[s]?|a estrenar|brand new)\b")
 SECONDHAND = re.compile(
-    r"\b(?:usad[oa]s?|segunda mano|reacondicionad[oa]s?|refurbished|used|preowned|open box|seminuev[oa]s?)\b"
+    r"\b(?:usad[oa]s?|segunda mano|reacondicionad[oa]s?|refurbished|used|preowned|pre owned|open box|seminuev[oa]s?|"
+    r"(?:como|casi|no|practicamente) (?:a estrenar|nuev[oa]s?)|(?:like|as|almost|not) (?:brand )?new)\b"
 )
 SINK_NO = re.compile(r"\b(?:sin disipador|sin heatsink|without (?:a )?heatsink|no heatsink)\b")
 SINK_YES = re.compile(r"\b(?:con (?:disipador|heatsink)|with (?:a )?heatsink|heatsink|disipador)\b")
@@ -104,13 +105,27 @@ def requirements(query, text, *, strict):
     """A missing option can be investigated. Only explicit confirmation can rank."""
     request = re.split(r"\b(?:con envio|delivered to|shipping to|para enviar)\b", _fold(query))[0]
     evidence = _fold(text)
+    if MODEL.search(request):
+
+        def editions(s):
+            return set(
+                re.findall(r"\b(?:pro|max|ultra|plus|lite|mini|slim|deluxe|premium|fe|se edition)\b", s)
+            )
+
+        want, actual = editions(request), editions(evidence)
+        if actual - want or (re.search(r"\d\+", text) and not re.search(r"\d\+", query)):
+            return "wrong_variant"
+        if strict and (want - actual or (re.search(r"\d\+", query) and not re.search(r"\d\+", text))):
+            return "variant_unconfirmed"
     if strict:
 
         def storage(s):
             return set(re.findall(r"\b\d+(?:tb|gb|mb)\b", canonical(s)))
 
         wanted_size, sizes = storage(request), storage(evidence)
-        if wanted_size and sizes and sizes != wanted_size:
+        if wanted_size and not sizes:
+            return "variant_unconfirmed"
+        if wanted_size and sizes != wanted_size:
             return "wrong_variant" if sizes.isdisjoint(wanted_size) else "variant_unconfirmed"
     if CONDITION.search(request) and SECONDHAND.search(evidence):
         return "wrong_condition"
