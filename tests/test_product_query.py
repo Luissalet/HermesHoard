@@ -63,6 +63,39 @@ def test_ambiguous_size_and_destination():
         pq.isbn("ISBN-13: 12345")
 
 
+@pytest.mark.parametrize(
+    "query, title, state",
+    [
+        ("Acme X15 negro nuevo", "Acme X15 negro como nuevo", "excluded"),
+        ("Acme X15 negro nuevo", "Acme X15 negro casi nuevo", "excluded"),
+        ("Acme X15 negro nuevo", "Acme X15 negro no nuevo", "excluded"),
+        ("Acme X15 en español 2 TB", "Acme X15 en español", "pending"),
+        ("Acme 15 128GB negro nuevo", "Acme 15 Pro Max 128GB negro nuevo", "excluded"),
+        ("Acme 15 Pro 128GB", "Acme 15 Pro Max 128GB", "excluded"),
+        ("Acme 15 128GB", "Acme 15+ 128GB", "excluded"),
+        ("Acme 15 Pro Max 128GB", "Acme 15 Pro Max 128 GB", "quoted"),
+    ],
+)
+def test_exact_cart_model(query, title, state):
+    a = args(query)
+    url = "https://store.example/test"
+    q = dict(
+        url=url,
+        title=title,
+        price=10,
+        shipping=1,
+        fees=0,
+        total=11,
+        method="home",
+        postcode="28001",
+        country="ES",
+        currency="EUR",
+        quantity=1,
+        state="quoted",
+    )
+    assert sh.check_quote({"url": url}, q, a, sh.intent(a))["state"] == state
+
+
 def test_isbn_and_checksum():
     assert pq.isbn("ISBN 0-306-40615-2") == "9780306406157"
     assert pq.isbn("ISBN-13: 978-0-306-40615-7") == "9780306406157"
