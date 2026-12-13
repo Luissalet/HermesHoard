@@ -94,3 +94,55 @@ def test_model_identifiers_are_not_quantities():
     assert sh.matches("Xperia X10", ["xperia x10"], False)
     assert not sh.matches("Cloud ETB x10", ["cloud"], True)
     assert not sh.matches("Xperia X10 pack de 10", ["xperia x10"], False)
+
+def test_store_queries_use_short_criteria():
+    assert sh.store_queries(["Acme flow 10203 premium edition"], False, "")[0] == "acme 10203 precio comprar"
+    assert sh.store_queries(["sony wh 1000xm5 negro nuevos"], False, "")[0] == "sony wh-1000xm5 precio comprar"
+    assert sh.store_queries(["blue", "azul"], True, "") == ['"blue" ETB tienda', '"azul" ETB tienda']
+    assert sh.store_queries(["sample title"], False, "9780306406157")[0] == '"9780306406157" envío'
+
+
+def test_expand_batches(monkeypatch):
+    s = SimpleNamespace(offer_batches=sh.offer_batches.OfferBatches())
+    searches = []
+    a = sh.ResearchArgs(query="Wave 10203 negro", urls=[URL], postcode="28001", province="Madrid",
+                        expand_stores=True, resale=False, market=False, limit=3)
+    def engine(tool, args):
+        if tool == "quote":
+            return dict(BASE, url=args["url"], title="Wave 10203 blanco")
+        searches.append(args)
+        hosts = ["a.example/1", "www.a.example/2", "shop.example/3"]
+        if args.get("languages"):
+            hosts = ["a.example/1", "b.example/4", "c.example/5"]
+        hits = [dict(title="Wave 10203 negro", url="https://" + x) for x in hosts]
+        hits.append(dict(title="Funda para Wave 10203 negro", url="https://cover.example/item"))
+        return {"hits":hits}
+    monkeypatch.setattr(sh, "magellan", engine)
+    monkeypatch.setattr(sh, "compare", lambda *_: {"offers": []})
+    r = sh.research(s, a)
+    assert r["store_coverage"] == dict(expanded=True, additional_candidates=2, candidate_hosts=4, checked_hosts=3)
+    assert r["candidate_count"] == 6 and not r["best"]
+    assert {x["url"] for x in r["offers"]} == {URL,"https://a.example/1","https://b.example/4"}
+    assert searches[1]["languages"] == ["es-ES"] and "28001" not in str(searches)
+    next_args = a.model_copy(update={"continuation":r["continuation"]})
+    with pytest.raises(sh.TantalusError):
+        sh.research(s, next_args.model_copy(update={"expand_stores":False}))
+    final = sh.research(s, next_args)
+    assert not final["best"] and final["checked"] == 6 and len(searches) == 2
+    assert final["store_coverage"]["checked_hosts"] == 4
+
+
+def test_expand_opt_out_and_failure(monkeypatch):
+    def engine(tool, args):
+        if tool == "quote":
+            return BASE
+        assert tool == "discover"
+        return {"error":"extra_failed"} if args.get("languages") else {"hits":[dict(url=URL, title=BASE["title"])]}
+    monkeypatch.setattr(sh, "magellan", engine)
+    monkeypatch.setattr(sh, "compare", lambda *_: {"offers":[]})
+    for search, expand in [(False,True), (True,False), (True,True)]:
+        a = ARGS.model_copy(update=dict(resale=False, market=False, search=search, expand_stores=expand))
+        r = sh.research(None, a)
+        assert r["best"]["total"] == BASE["total"]
+        assert ("extra_failed" in r["issues"]) == (search and expand)
+        assert r["store_coverage"]["expanded"] == (search and expand)

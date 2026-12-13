@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+In **Compare delivered prices in Spain**, turn on short model searches to include additional Spanish results and check different sites first. Your links stay first. Site counts include unsuccessful checks. A search result alone never establishes a delivered price.
+
 In **Compare delivered prices in Spain**, include an ISBN in the query or add EAN or UPC codes in the options. When discovery is enabled, Hermes checks up to six links found by Magellan. It shows page titles where the identifier appears in both the URL path and the page text. Check discrepancies before comparing variants. These observations do not rank as delivered offers.
 
 In **Search → Web**, select Magellan channels for a one-off search. Depending on the channels you can set an index locale, page or freshness. Include up to six domains and exclude up to 32. Subdomains count and exclusions take priority. Comparing results retains these filters across redirects. In **Research by question**, enter up to three questions on separate lines, select channels and set how many pages to check. The report lists citations by question and identifies gaps after trimming. In Papers, prefer open documents to check the indexed title in the opening text. Select **Check quote and show context** below a passage to compare it with its original snapshot and see the surrounding text. If that reading has expired, read the source again. Enable DOI resolution to include destinations declaring the requested identifier. In **Compare sources** select results or enter up to five public HTTPS links and up to three passage queries. Check page states, matching passages and reading references. WebVTT excerpts include cue times in milliseconds. Leave channels unselected for ordinary search.
