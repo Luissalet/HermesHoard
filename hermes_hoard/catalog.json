@@ -1560,6 +1560,112 @@
     "module": "products"
   },
   {
+    "name": "web_synthesis",
+    "description": "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\nProvide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "Excerpt": {
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "maxLength": 1500,
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            },
+            "snapshot": {
+              "pattern": "^[a-f0-9]{64}$",
+              "title": "Snapshot",
+              "type": "string"
+            },
+            "text_sha256": {
+              "pattern": "^[a-f0-9]{64}$",
+              "title": "Text Sha256",
+              "type": "string"
+            },
+            "start": {
+              "minimum": 0,
+              "title": "Start",
+              "type": "integer"
+            },
+            "end": {
+              "exclusiveMinimum": 0,
+              "title": "End",
+              "type": "integer"
+            },
+            "text": {
+              "maxLength": 1500,
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "url",
+            "snapshot",
+            "text_sha256",
+            "start",
+            "end",
+            "text"
+          ],
+          "title": "Excerpt",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
+        "question": {
+          "maxLength": 600,
+          "minLength": 2,
+          "title": "Question",
+          "type": "string"
+        },
+        "passages": {
+          "description": "Use original text, Unicode positions, URL, snapshot and text_sha256 from web evidence",
+          "items": {
+            "$ref": "#/$defs/Excerpt"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Passages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "question",
+        "passages"
+      ],
+      "title": "SynthesisArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "web_citation",
     "description": "Cotejar una cita. Check one verbatim passage against the original snapshot.\nCopy url, snapshot and text_sha256 from a source row, plus start, end and text from its passage. Repeat domain filters if used. Returns context without refetching the source. Check the claim separately.",
     "annotations": {

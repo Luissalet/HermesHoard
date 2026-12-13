@@ -66,6 +66,15 @@ class LLM:
             self._recent.append(now)
             return True
 
+    def reserve_hub_call(self) -> int:
+        """Consume one model call, or give the remaining wait in seconds."""
+        if self._take_budget():
+            self.calls += 1
+            return 0
+        with self._lock:
+            first = min(self._recent, default=self._clock())
+            return max(1, int(first + self.window_s - self._clock()) + 1)
+
     def available(self) -> tuple[bool, str]:
         if self.link is None:
             return False, "no model link"
