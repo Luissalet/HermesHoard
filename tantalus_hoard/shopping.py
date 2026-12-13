@@ -66,6 +66,12 @@ def intent(a):
     raw = a.query
     folded = _fold(raw)
     etb = bool(ETB.search(folded))
+    if etb:
+        # Keep variants after a language clause from selecting the ordinary edition.
+        if OTHER.search(folded) or MULTIPLE.search(folded):
+            raise TantalusError("invalid", "A standard ETB search cannot confirm a special edition, lot or open box.")
+        if re.search(r"\ben (?:espanol|ingles|castellano) o (?!(?:en )?(?:espanol|ingles|castellano)\b)\w", folded):
+            raise TantalusError("invalid", "Specify one edition per comparison.")
     # Keep translated names in parentheses as separate alternatives.
     names = re.split(r"[()]|\s+/\s+", LANG_CODE.sub(" ", raw))
     names.extend(a.aliases)
@@ -82,13 +88,17 @@ def intent(a):
     langs = set(x.lower() for x in a.languages) or language(raw)
     if not terms:
         raise TantalusError("invalid", "Provide the product name or model")
+    return terms, etb, langs, plan_queries(terms, etb)
+
+
+def plan_queries(terms, etb):
     first = terms[0]
     last = terms[-1]
     queries = ([first + " Elite Trainer Box", last + " ETB precio", first + " Elite Trainer Box site:tcgping.com",
                 last + " caja entrenador elite site:es.wallapop.com", first + " ETB English Spain shipping"]
                if etb else [first + " comprar precio", last + " en stock", first + " buy Spain shipping",
                             last + " site:es.wallapop.com", first + " comparar precios"])
-    return terms, etb, langs, list(dict.fromkeys(queries))
+    return list(dict.fromkeys(queries))
 
 
 def compatible_format(text, names):
@@ -189,7 +199,7 @@ def cost_ceiling(total, subtotal):
 
 
 def research(svc, a):
-    names, etb, langs, queries = criteria = intent(a)
+    names, etb, langs, _ = intent(a)
     supplied = list(dict.fromkeys(gtin(x) for x in a.gtins))
     codes = set(supplied)
     if "" in codes:
@@ -221,6 +231,9 @@ def research(svc, a):
             links[url] = dict(url=url, title=title[:180], source=source, priority=priority,
                               observed_price=price, currency="EUR" if price else None, state="pending", reason="not_checked")
 
+    preview = markets.preview(magellan, a, names, etb, issues)
+    queries = plan_queries(names, etb)
+    criteria = (names, etb, langs, queries)
     for link in a.urls:
         add(link, "", "input", 0)
     if a.search:
@@ -245,7 +258,7 @@ def research(svc, a):
             url = hit["url"]
             add(url, hit.get("title") or "", "web", 2 if "/item/" in url else 3)
 
-    market = markets.inspect_markets(magellan, a, criteria, matches, language, add, report, issues) if a.market else []
+    market = markets.inspect_markets(magellan, a, criteria, matches, language, add, report, issues, preview) if a.market else []
 
     def comparison(row):
         return host_of(row["url"]).removeprefix("www.") in {
@@ -351,6 +364,8 @@ def research(svc, a):
     best = next((r for r in rows if r["state"] == "quoted"), None)
     if best:
         for source in market:
+            if source.get("stale"):
+                continue
             for ref in source.get("references", []):
                 ref["max_charges_to_beat"] = cost_ceiling(best["total"], ref["price"])
         for row in rows:
@@ -361,4 +376,4 @@ def research(svc, a):
     return dict(market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
                 remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
-                note="Market observations never rank. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
+                note="Market observations never rank. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")

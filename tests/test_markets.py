@@ -90,3 +90,48 @@ def test_auction_leads_are_not_carts(monkeypatch):
     assert not sh.research(None, enabled.model_copy(update={"search":False,"urls":[item]}))["market"]
     assert not sh.markets.ebay_item(item+"?var=abc")
     assert not sh.markets.ebay_item(item.replace("ebay.es","ebay.es.evil.com"))
+
+
+def test_automatic_market_guide(monkeypatch):
+    item = "https://shop.example/blue-cloud"
+    calls = []
+    def link(code):
+        return f"https://www.cardmarket.com/en/Pokemon/Products?idProduct=456&language={code}&minCondition=2"
+    guide = dict(state="reference", currency="EUR", provider="slabr", marketplace="cardmarket",
+                 url="https://slabr.fr/en/pokemon/items/blue-cloud-elite-trainer-box-123",
+                 title="Blue Cloud Elite Trainer Box", set={"en":"Blue Cloud","es":"Nube Azul","id":"abc"},
+                 price_date="2026-04-04", checked_at="2026-04-05T00:00:00Z", product_id="456",
+                 references=[dict(language="es",price=95,market_url=link(4)),
+                             dict(language="en",price=96,market_url=link(1)),
+                             dict(language="it",price=50,market_url=link(5))])
+    def engine(tool, params):
+        if tool == "market":
+            calls.append(params)
+            return dict(provider="google_shopping", url="https://www.google.es/", state="blocked", currency="EUR", guide=guide)
+        if tool == "discover":
+            return {"hits":[dict(title="Blue Cloud Elite Trainer Box",url=item)]}
+        assert tool == "quote"
+        return dict(state="quoted", title="Blue Cloud Elite Trainer Box (EN)", url=item, country="ES", quantity=1,
+                    postcode="28001",currency="EUR", price=98, shipping=2, fees=0, total=100, method="Home")
+    monkeypatch.setattr(sh, "magellan", engine)
+    monkeypatch.setattr(sh, "compare", lambda *_: {"offers":[]})
+    arg = args().model_copy(update={"query":"ETB Nube Azul en español o inglés"})
+    out = sh.research(None,arg)
+    assert calls == [{"query":"nube azul Elite Trainer Box"}]
+    assert out["names"] == ["blue cloud","nube azul"] and out["best"]["total"] == 100
+    refs = out["market"][0]["references"]
+    assert [(r["language"],r["max_charges_to_beat"]) for r in refs] == [("es",4.99),("en",3.99)]
+    guide["price_date"] = "2026-04-01"
+    old = sh.research(None,arg)["market"][0]
+    assert old["stale"] and "max_charges_to_beat" not in old["references"][0]
+    guide["references"][0]["market_url"] = link(1)
+    assert [r["language"] for r in sh.research(None,arg)["market"][0]["references"]] == ["en"]
+    guide["title"] = "Blue Cloud Pokemon Center Elite Trainer Box"
+    assert not any(m["provider"]=="slabr" for m in sh.research(None,arg)["market"])
+
+
+def test_wrong_product_after_language():
+    import pytest
+    for query in ("ETB Blue Cloud en inglés Pokémon Center", "ETB Blue Cloud en español o Sol Rojo"):
+        with pytest.raises(sh.TantalusError):
+            sh.intent(args().model_copy(update={"query":query}))
