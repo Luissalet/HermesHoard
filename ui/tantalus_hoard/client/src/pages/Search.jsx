@@ -1,3 +1,5 @@
+import { Evidence } from "./Evidence.jsx";
+import { Provenance } from "./Channels.jsx";
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
@@ -213,7 +215,12 @@ function SecondhandTab() {
 }
 
 function WebTab() {
-  const { t } = useApp();
+  const { t, lang } = useApp();
+  const tr = (es,en)=>lang==="es"?es:en;
+  const [channels, select] = useState([]);
+  const [version, advance] = useState(0);
+  const channelLabels = {web:"Web", news:tr("Noticias","News"), papers:tr("Estudios","Papers"),
+    code:tr("Código","Code"), images:tr("Imágenes","Images"), videos:tr("Vídeos","Videos")};
   const [busy, run] = useBusy();
   const [f, setF] = useState({ query: "", limit: "10", freshness_days: "" });
   const [result, setResult] = useState(null);
@@ -222,11 +229,16 @@ function WebTab() {
     e.preventDefault();
     if (f.query.trim().length < 2) { setError(new Error(t("err_query"))); return; }
     setError(null);
+    const form=new FormData(e.currentTarget);
+    setResult(null);
+    advance(x=>x+1);
     run("web", async () => {
       const args = { query: f.query.trim(), limit: Math.round(parseNum(f.limit) ?? 10) };
       const fd = parseNum(f.freshness_days); if (fd !== undefined) args.freshness_days = Math.round(fd);
       try {
-        setResult(await api.call("web_search", args));
+        if(channels.length) Object.assign(args,{channels,language:form.get("language")||"",page:Number(form.get("page")||1),fresh:form.has("fresh")});
+        const data=await api.call("web_search", args);
+        setResult({...data,query:args.query});
       } catch (err) {
         setResult(null);
         setError(err);
@@ -241,6 +253,23 @@ function WebTab() {
     <div className="space-y-4">
       <form className="panel space-y-3" onSubmit={submit} noValidate>
         <p className="help">{t("web_hint")}</p>
+        <fieldset className="space-y-2" disabled={busy.web}>
+          <legend className="font-semibold">{tr("Canales de Magellan","Magellan channels")}</legend>
+          <div className="ss-actions">{Object.entries(channelLabels).map(([v,label])=>
+            <label key={v} className="ss-check">
+              <input type="checkbox" name="channel" value={v} checked={channels.includes(v)}
+                onChange={e=>select(e.target.checked?[...channels,v]:channels.filter(c=>c!==v))}/>
+              {label}
+            </label>)}</div>
+          {!channels.length ? <small>{tr("Sin selección se usa la búsqueda habitual.","Leave blank for the ordinary search.")}</small> :
+            <div className="ss-actions">
+              {channels.some(c=>["web","videos"].includes(c)) &&
+                <Field label={tr("Idioma del índice web","Web index locale")}><input className="field" name="language" maxLength={5} placeholder="es-ES"/></Field>}
+              {channels.every(c=>["web","videos","images"].includes(c)) &&
+                <Field label={tr("Página","Page")}><input className="field" type="number" name="page" min="1" max="10" defaultValue="1"/></Field>}
+              <label className="ss-check"><input type="checkbox" name="fresh"/>{tr("Renovar resultados","Refresh results")}</label>
+            </div>}
+        </fieldset>
         <div className="grid gap-3 md:grid-cols-[minmax(0,3fr)_110px_150px]">
           <Field label={t("query")}><input className="field" value={f.query} onChange={(e) => setF({ ...f, query: e.target.value })} required /></Field>
           <Field label={t("limit")}><input className="field num" inputMode="numeric" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} /></Field>
@@ -249,8 +278,11 @@ function WebTab() {
         <div className="flex items-center gap-3"><Busy type="submit" className="btn btn-primary" busy={busy.web}>{t("search")}</Busy>{busy.web && <span className="help">{t("may_take_long")}</span>}</div>
       </form>
       <ErrorBox error={error} />
+      {!busy.web && <Evidence key={version} rows={hits.map((h,i)=>({...h,key:String(i)}))} t={tr} query={result?.query||""}/>}
       {result && (
         <div className="space-y-3">
+          <div className="ss-stats"><strong>{result.query}</strong>{result.channels?.map(ch=><Chip key={ch}>{channelLabels[ch]}</Chip>)}</div>
+          {!!result.skipped && <p className="help">{tr("Enlaces omitidos","Skipped links")} · {result.skipped}</p>}
           {errorList.length > 0 && <div className="banner banner-warn"><strong>{t("engine_errors")}</strong><ul className="m-0 list-disc pl-5">{errorList.map((e, i) => <li key={i}>{e}</li>)}</ul></div>}
           <div className="flex items-center gap-2"><h2>{t("results")}</h2><span className="chip">{hits.length}</span></div>
           {!hits.length ? <Empty>{t("no_results")}</Empty> : (
@@ -262,6 +294,7 @@ function WebTab() {
                     <span className="help ml-auto">{hostOf(h.url)}</span>
                   </div>
                   <h3>{safeUrl(h.url) ? <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title || h.url}</a> : h.title}</h3>
+                  {h.discovery && <Provenance source={h.discovery} t={tr}/>}
                   {h.snippet && <p className="help">{h.snippet}</p>}
                 </li>
               ))}

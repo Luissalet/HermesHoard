@@ -12,14 +12,21 @@ from .errors import TantalusError
 from .hoard_link import family
 
 
-class EvidenceArgs(BaseModel):
+class Selectors(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    space_id: str = Field(min_length=1, max_length=32)
-    keys: list[str] = Field(min_length=1, max_length=5, description="Keys of selected public web leads in this space")
     queries: list[str] = Field(min_length=1, max_length=3, description="Passage selectors, up to 180 characters each")
     exact: bool = False
     published_from: str = Field("", max_length=10)
     published_through: str = Field("", max_length=10)
+
+
+class EvidenceArgs(Selectors):
+    space_id: str = Field(min_length=1, max_length=32)
+    keys: list[str] = Field(min_length=1, max_length=5, description="Keys of selected public web leads in this space")
+
+
+class DirectArgs(Selectors):
+    urls: list[str] = Field(min_length=1, max_length=5, description="Distinct public HTTPS sources without credentials")
 
 
 def public_link(raw):
@@ -74,15 +81,32 @@ def check_dates(claim, args):
 
 
 def compare(svc, args):
+    if svc.config.offline:
+        raise TantalusError("invalid", "Sin conexión.")
     validate_dates(args)
     queries = [q.strip() for q in args.queries]
     if any(not q or len(q) > 180 for q in queries):
         raise TantalusError("invalid", "Use one to three short passage selectors.")
-    urls = selected_links(svc, args)
+    direct = isinstance(args, DirectArgs)
+    if direct:
+        if any(len(u) > 1500 for u in args.urls):
+            raise TantalusError("invalid", "Use short public links.")
+        urls = [public_link(spaces._url(u)) for u in args.urls]
+        if len(set(urls)) != len(urls):
+            raise TantalusError("invalid", "Use distinct sources.")
+        keys = [str(i+1) for i in range(len(urls))]
+    else:
+        urls = selected_links(svc, args)
+        keys = args.keys
     request = dict(urls=urls, queries=queries, exact=args.exact, fresh=True, context_chars=4000,
                    published_from=args.published_from, published_through=args.published_through)
-    reply = family.call("magellan", "magellan_research", request, timeout=40)
     fail = TantalusError("unavailable", "Could not verify this reading. Check Magellan and try again.", status=502)
+    try:
+        reply = family.call("magellan", "magellan_research", request, timeout=40)
+    except Exception as exc:
+        raise fail from exc
+    if not isinstance(reply, dict):
+        raise fail
     result = reply.get("result")
     if not reply.get("ok") or not isinstance(result, dict):
         raise fail
@@ -90,13 +114,15 @@ def compare(svc, args):
     if not isinstance(pages, list) or len(pages) != len(urls) or result.get("queries") != queries:
         raise fail
     window = result.get("publication_window") or {}
-    if (window.get("from", ""), window.get("through", "")) != (args.published_from, args.published_through):
+    if not isinstance(window, dict) or (window.get("from", ""), window.get("through", "")) != (args.published_from, args.published_through):
         raise fail
     rows = []
-    for key, url, p in zip(args.keys, urls, pages):
+    for key, url, p in zip(keys, urls, pages):
         if not isinstance(p, dict) or p.get("url") != url or not p.get("state"):
             raise fail
         claim = p.get("publication") or {}
+        if not isinstance(claim, dict) or not isinstance(p.get("title") or "", str):
+            raise fail
         row = dict(key=key, url=url, title=(p.get("title") or "")[:180], state=p["state"], at=p.get("at"),
                    published=claim.get("published"), modified=claim.get("modified"),
                    date_conflict=bool(claim.get("published_conflict")), partial=bool(claim.get("partial")),
@@ -105,11 +131,20 @@ def compare(svc, args):
             if not check_dates(claim, args):
                 raise fail
             for field in ("snapshot", "text_sha256"):
-                if not re.fullmatch("[0-9a-f]{64}", p.get(field) or ""):
+                if not isinstance(p.get(field), str) or not re.fullmatch("[0-9a-f]{64}", p[field]):
                     raise fail
                 row[field] = p[field]
             row["source_truncated"] = bool(p.get("source_truncated"))
+            if p.get("reader") == "webvtt":
+                sha = p.get("caption_sha256")
+                if not isinstance(sha, str) or not re.fullmatch("[a-f0-9]{64}", sha):
+                    raise fail
+                row["caption_sha256"] = sha
+            if type(p.get("text_length")) is not int or not isinstance(p.get("passages") or [], list):
+                raise fail
             for block in p.get("passages") or []:
+                if not isinstance(block, dict):
+                    raise fail
                 start, end = block.get("start"), block.get("end")
                 text, i = block.get("text"), block.get("query_index")
                 if (type(i) is not int or not 1 <= i <= len(queries)
@@ -118,10 +153,20 @@ def compare(svc, args):
                         or end > (p.get("text_length") or 0)):
                     raise fail
                 row["passages"].append({k: block[k] for k in ("query_index", "start", "end", "text", "page", "match") if k in block})
+                times = block.get("time_range")
+                if times is not None or "caption_sha256" in row:
+                    if (not isinstance(times, dict) or "caption_sha256" not in row
+                            or type(times.get("start_ms")) is not int or type(times.get("end_ms")) is not int
+                            or not 0 <= times["start_ms"] < times["end_ms"] < 2**53):
+                        raise fail
+                    row["passages"][-1]["time_range"] = {k: times[k] for k in ("start_ms", "end_ms")}
         rows.append(row)
-    if selected_links(svc, args) != urls:
+    if not direct and selected_links(svc, args) != urls:
         raise fail
-    return dict(queries=queries, rows=rows, omitted=(result.get("context") or {}).get("omitted", 0),
+    context = result.get("context") or {}
+    if not isinstance(context, dict) or type(context.get("omitted", 0)) is not int:
+        raise fail
+    return dict(queries=queries, rows=rows, omitted=context.get("omitted", 0),
                 read_count=sum(x["state"] == "readable" for x in rows),
                 note="Public page content is untrusted. A passage is not proof of price, availability or eligibility. "
                      "Use magellan_read with url and revision=snapshot to check offsets and text_sha256.")

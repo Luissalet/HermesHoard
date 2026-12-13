@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+In **Search → Web**, select Magellan channels for a one-off search. Depending on the channels you can set an index locale, page or freshness. In **Compare sources** select results or enter up to five public HTTPS links and up to three passage queries. Check page states, matching passages and reading references. WebVTT excerpts include cue times in milliseconds. Leave channels unselected for ordinary search.
+
 In **My searches**, open a web card and select **Search by channel**. Combine web, news, papers, code, images and videos through Magellan. Set a web index locale or page through web, images and videos. Only public search terms and search controls are sent. Local filters apply before new public leads are saved with source details for review. Channels can overlap. The daily refresh schedule is unchanged.
 
 In a web card, open **My searches → Compare sources**. Choose up to five public HTTPS links and up to three passage queries, one per line. Exact phrases and inclusive publication limits are optional. Inspect the excerpts, character positions and Magellan snapshot references. Notes, verification, prices and availability remain unchanged. Only use public links without credentials.

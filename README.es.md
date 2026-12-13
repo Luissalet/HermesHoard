@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En **Buscar → Web**, elige canales para consultar Magellan sin guardar una tarjeta. Filtra por idioma del índice web, página o antigüedad según el canal. En **Contrastar fuentes** selecciona resultados o pega hasta cinco enlaces públicos HTTPS y escribe hasta tres consultas. El informe indica las páginas leídas, los pasajes coincidentes y la referencia de cada lectura. Los subtítulos WebVTT incluyen el intervalo en milisegundos. La búsqueda habitual sigue disponible dejando los canales sin seleccionar.
+
 En **Mis búsquedas**, abre una tarjeta web y elige **Buscar por canales** para combinar web, noticias, estudios, código, imágenes y vídeos de Magellan. Puedes indicar el idioma del índice web y pasar de página en web, imágenes y vídeos. Se envían la consulta pública y las opciones de la búsqueda. Los filtros se aplican localmente y cada enlace público nuevo queda pendiente, con su procedencia. Una pista puede venir de varios canales. No se modifica la consulta diaria.
 
 Abre una tarjeta web en **Mis búsquedas → Contrastar fuentes**, elige hasta cinco enlaces HTTPS públicos e indica hasta tres consultas, una por línea. Puedes exigir frases exactas y fechas de publicación. Hermes muestra los pasajes, su posición y la referencia de lectura de Magellan. Las notas y los campos de verificación, precio y disponibilidad se conservan. Usa solo enlaces públicos sin credenciales.
