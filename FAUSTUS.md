@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+En offer_research usa query con modelo y opciones, ISBN-13 o ISBN seguido del código de diez cifras. market con state=indexed da un mínimo anunciado que puede corresponder a otra variante. price_options recoge importes de ficha con varias ofertas. No los uses como totales. Si falta confirmar una condición, variante o código, conserva el motivo y el enlace.
+
 Para una ETB basta con offer_research y el nombre de la expansión en inglés o español. Con search y market activos, state=reference identifica los precios de Cardmarket leídos en Slabr sin aportarlos. Cita url y price_date, usa market_url para el idioma y comprueba stale. checked_at es la consulta. Estas referencias no confirman stock ni gastos.
 
 En offer_research, market agrupa referencias europeas, recogida por tienda y cobertura de Shopping. Usa market=false para omitirlas. Con search=false se leen solo las fichas indicadas. market_references admite hasta ocho observaciones externas de TCGGO o Cardmarket de hasta dos días con url, language, price_eur y observed_on (AAAA-MM-DD). Distingue external de observed. Ni las referencias ni la recogida participan en best. max_charges_to_beat expresa los portes y comisiones máximos en euros para mejorar el total comprobado, siempre que haya existencias. Las pistas de eBay requieren reventa activa y no cuentan como ventas confirmadas. Un bloqueo no indica falta de stock.

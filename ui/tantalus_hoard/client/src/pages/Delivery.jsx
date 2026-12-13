@@ -3,6 +3,12 @@ import { api, errorText } from "../api.js";
 import { ExtLink, Field } from "../components/ui.jsx";
 
 const reasons = {
+  multiple_prices: ["Varias ofertas, comprueba los requisitos", "Multiple offers, check terms"],
+  wrong_condition: ["Estado distinto del solicitado", "Different condition"],
+  condition_unconfirmed: ["Estado sin confirmar", "Condition unconfirmed"],
+  wrong_variant: ["Variante distinta de la solicitada", "Different variant"],
+  identifier_unconfirmed: ["ISBN sin confirmar", "ISBN unconfirmed"],
+  variant_unconfirmed: ["Variante sin confirmar", "Unconfirmed variant"],
   shipping_from: ["Porte mínimo anunciado, falta confirmar destino", "Advertised shipping floor, destination unconfirmed"],
   price_conflict: ["Precios contradictorios", "Conflicting prices"],
   listing_unverified: ["Anuncio sin comprobar", "Unverified listing"],
@@ -77,6 +83,10 @@ export function Delivery({ query, tr, language }) {
         <h4 className="font-semibold">{tr("Recogida y referencias sin envío","Pickup and references before shipping")}</h4>
         {results.market.map((m,i)=><div key={i} className="text-sm break-words">
           {m.url?<ExtLink href={m.url}>{m.provider} ↗</ExtLink>:m.provider}
+          {m.state==="indexed" && <div>
+            {m.title} · {tr("Desde ", "From ")}{money(m.price)}
+            <p>{tr("Precio del índice. Pueden variar la versión, el stock y el envío.", "Indexed price. Variant, stock and shipping can differ.")}</p>
+          </div>}
           {m.state==="reference" && <div>
             {m.title} · Cardmarket · {tr("Referencia del ","Price on ")}{m.price_date}
             {m.stale && <strong> · {tr("Referencia antigua","Stale reference")}</strong>}
@@ -108,6 +118,7 @@ export function Delivery({ query, tr, language }) {
           <p className="help">{[row.listing_age, row.review_count != null && row.review_count+" "+tr("valoraciones","reviews"), row.sealed_claim && tr("Anunciado como sellado","Advertised as sealed"), row.negotiable && tr("Admite ofertas","Offers accepted")].filter(Boolean).join(" · ")}</p>
           {row.condition_warning && <p><strong>{tr("Revisar estado","Check condition")}</strong> · {row.condition_warning}</p>}
         </>}
+        {row.price_options?.length>0 && <p>{tr("Precios de ficha sin confirmar", "Unverified page prices")} · {row.price_options.map(money).join(" / ")}</p>}
         {row.cart && <div>{tr("Carrito sin clasificar", "Unranked cart")} · {money(row.cart.price)} + {money(row.cart.shipping)} + {money(row.cart.fees)} = {money(row.cart.total)}</div>}
         {row.variants?.map(v=><p key={v.id}>{v.name} · {v.id}</p>)}
         {row.source.startsWith("https://") && <small><ExtLink href={row.source}>{tr("Fuente del enlace", "Listing source")} ↗</ExtLink> · </small>}

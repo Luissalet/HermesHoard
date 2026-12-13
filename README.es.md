@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+Al comparar precios con entrega puedes escribir el modelo, la capacidad y el color del producto o buscar por ISBN. Antepón ISBN al código de diez cifras. El resultado separa los mínimos anunciados en comparadores, los precios de ficha y los totales de cesta. Si no se acredita la opción solicitada o el estado nuevo, la cesta queda fuera de la clasificación.
+
 Para una ETB de Pokémon, escribe ETB y la expansión en español o inglés. Magellan busca el nombre equivalente y lee las referencias públicas de Cardmarket por idioma en Slabr. Se distinguen fecha del precio y momento de consulta. Cada idioma enlaza al mercado. El límite de gastos supone que hay existencias. Las referencias antiguas no tienen límite calculado y ninguna referencia compite con los totales entregados.
 
 En **Comparar**, el formulario de envío separa Google Shopping, la recogida por provincia en GAME y las referencias europeas por idioma de TCGGO o Cardmarket. Con la reventa habilitada, las pistas de eBay indican que falta comprobar vigencia, modalidad de venta y gastos. Si Shopping está bloqueado, se pueden comprobar enlaces de la búsqueda web. Para añadir referencias públicas introduce por línea la fecha (AAAA-MM-DD), código de idioma, precio en euros y enlace del producto. Solo se usan en esa consulta y quedan sin verificar.
