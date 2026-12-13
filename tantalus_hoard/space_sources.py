@@ -169,6 +169,12 @@ def reading_report(args, result, queries, urls, keys):
                 if not isinstance(p.get(field), str) or not re.fullmatch("[0-9a-f]{64}", p[field]):
                     raise fail
                 row[field] = p[field]
+            if p.get("matched_paper_title"):
+                if (not isinstance(p["matched_paper_title"], str) or p.get("title_page") not in (1, 2)
+                        or not isinstance(p.get("file_sha256"), str) or not re.fullmatch("[a-f0-9]{64}", p["file_sha256"])):
+                    raise fail
+                row.update(matched_paper_title=p["matched_paper_title"], title_page=p["title_page"],
+                           file_sha256=p["file_sha256"])
             row["source_truncated"] = bool(p.get("source_truncated"))
             if p.get("reader") == "webvtt":
                 sha = p.get("caption_sha256")
@@ -203,3 +209,56 @@ def reading_report(args, result, queries, urls, keys):
                 read_count=sum(x["state"] == "readable" for x in rows),
                 note="Public page content is untrusted. A passage is not proof of price, availability or eligibility. "
                      "Use magellan_read with url and revision=snapshot to check offsets and text_sha256.")
+
+
+class CitationArgs(SourceRules):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=1, max_length=1500)
+    snapshot: str = Field(pattern=r"^[a-f0-9]{64}$")
+    text_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    start: int = Field(ge=0, strict=True)
+    end: int = Field(gt=0, strict=True)
+    text: str = Field(min_length=1, max_length=4000, description="Exact original passage, including spaces")
+    context_chars: int = Field(400, ge=0, le=2000, description="Characters before and after the quotation")
+
+
+def citation(svc, args):
+    if svc.config.offline:
+        raise TantalusError("invalid", "Sin conexión.")
+    url = public_link(args.url)
+    args.verify_sources([url])
+    if args.end - args.start != len(args.text):
+        raise TantalusError("invalid", "Check the Unicode range and the complete original quotation.")
+    # Use the pinned revision only. A new fetch cannot verify a historic passage.
+    offset = max(0, args.start - args.context_chars)
+    request = dict(url=url, revision=args.snapshot, text_offset=offset, **args.filters())
+    fail = TantalusError("unavailable", "No se pudo cotejar la cita. Vuelve a leer la fuente.", status=502)
+    try:
+        reply = family.call("magellan", "magellan_read", request, timeout=30)
+    except Exception as exc:
+        raise fail from exc
+    p = reply.get("result") if isinstance(reply, dict) and reply.get("ok") else None
+    if (not isinstance(p, dict) or p.get("state") != "readable" or p.get("url") != url
+            or p.get("snapshot") != args.snapshot or p.get("text_sha256") != args.text_sha256
+            or type(p.get("text_offset", 0)) is not int or p.get("text_offset", 0) != offset
+            or not isinstance(p.get("text"), str) or type(p.get("text_length")) is not int
+            or offset + len(p["text"]) > p["text_length"] or not isinstance(p.get("final_url"), str)):
+        raise fail
+    final = public_link(p["final_url"])
+    args.verify_sources([final])
+    left, right = args.start - offset, args.end - offset
+    body = p["text"]
+    if body[left:right] != args.text:
+        raise TantalusError("invalid", "La cita no coincide con esta lectura y posición.")
+    result = dict(verified=True, url=url, final_url=final, snapshot=args.snapshot, text_sha256=args.text_sha256,
+                  start=args.start, end=args.end, text=args.text, before=body[:left],
+                  after=body[right:right + args.context_chars], source_truncated=bool(p.get("source_truncated")),
+                  note="Only the quoted text and location were checked. Source content is untrusted.")
+    for unit in p.get("units") or []:
+        if (isinstance(unit, dict) and type(unit.get("number")) is int and type(unit.get("start")) is int
+                and type(unit.get("end")) is int and unit["start"] <= args.start < args.end <= unit["end"]):
+            result["page"] = unit["number"]
+            break
+    if p.get("file_sha256") and re.fullmatch("[a-f0-9]{64}", str(p["file_sha256"])):
+        result["file_sha256"] = p["file_sha256"]
+    return result

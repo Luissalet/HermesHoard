@@ -13,7 +13,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
   const [keys,choose]=useState([]);
   const count=keys.length+typed.length;
   const states={
-    outside_domains:t("Fuera de los dominios","Outside domains"), readable:t("Página leída","Page read"),blocked:t("Acceso limitado","Blocked"),
+    paper_unconfirmed:t("Título sin confirmar","Unconfirmed title"), outside_domains:t("Fuera de los dominios","Outside domains"), readable:t("Página leída","Page read"),blocked:t("Acceso limitado","Blocked"),
     outside_dates:t("Fuera del periodo","Outside date range"),date_unconfirmed:t("Publicación sin confirmar","Publication date unconfirmed"),
     suspect:t("Revisar contenido","Check content"), redirect:t("Redirección","Redirect"), stale:t("Lectura antigua","Stale")
   };
@@ -25,12 +25,12 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
     try {
       const selection=research ? {
         channels:f.getAll("channel"),language:f.get("language").trim(),limit:Number(f.get("limit")),
-        read_budget:Number(f.get("read_budget")),fresh:f.has("fresh")
+        read_budget:Number(f.get("read_budget")),fresh:f.has("fresh"),prefer_open_pdf:f.has("prefer_open_pdf")
       } : space ? {space_id:space.space_id,keys} : {urls:[...keys.map(k=>rows.find(r=>r.key===k).url),...typed]};
       if(research&&!selection.channels.length) throw new Error(t("Selecciona al menos un canal.","Select at least one channel."));
       const result=await api.call(research?"web_research":space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
         exact:f.has("exact"),resolve_doi:f.has("resolve_doi"),published_from:f.get("published_from"),published_through:f.get("published_through")});
-      set(result);
+      set({...result,filters:scoped?rules:domainOptions(f)});
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-3 ss-evidence">
@@ -47,6 +47,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
             <label>{t("Páginas que comprobar","Pages to check")}<input className="field" type="number" name="read_budget" min="1" max="12" defaultValue="8" required/></label>
           </div>
           <label>{t("Idioma del índice web o de vídeos","Web or video index locale")}<input className="field" name="language" placeholder="es-ES" maxLength={5}/></label>
+          <label className="ss-check"><input type="checkbox" name="prefer_open_pdf"/>{t("Priorizar documentos abiertos en Estudios","Prefer open documents in Papers")}</label>
           <label className="ss-check"><input type="checkbox" name="fresh"/>{t("Renovar resultados","Refresh results")}</label>
         </>}
         {scoped ? <DomainSummary t={t} rules={rules}/> : <DomainFields t={t}/>}
@@ -81,6 +82,8 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       {results.rows.map(row=><article className="panel space-y-2" key={row.key}>
         <strong>{research&&row.key+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
         {row.discovery&&<Provenance source={row.discovery} t={t}/>}
+        {row.matched_paper_title&&<p>{t("Título cotejado en la página ","Title matched on page ")}{row.title_page}
+          {row.discovery?.open_pdf&&" · "+Object.values(row.discovery.open_pdf).filter(Boolean).join(" · ")}</p>}
         {row.resolved_doi&&<p><ExtLink href={row.final_url}>DOI · {row.resolved_doi} ↗</ExtLink></p>}
         <p>{states[row.state]||row.state}
           {row.published&&" · "+t("Publicación","Published")+" "+row.published}
@@ -95,13 +98,40 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
           <blockquote>{x.text}</blockquote>
           {x.time_range && <small className="block help">{x.time_range.start_ms} – {x.time_range.end_ms} ms · WebVTT</small>}
           <small>{x.page&&t("Página ","Page ")+x.page+" · "}[{x.start}, {x.end})</small>
+          <Citation key={row.snapshot+"-"+x.start} row={row} passage={x} filters={results.filters} t={t}/>
         </div>)}
         {row.snapshot&&<details><summary>{t("Referencia de lectura","Reading reference")}</summary>
           <small>SHA-256 · {row.text_sha256}<br/>Magellan · {row.snapshot}</small>
+          {row.file_sha256&&<small className="block help">{t("Archivo","File")} · SHA-256 {row.file_sha256}</small>}
           {row.caption_sha256&&<small className="block help">WebVTT · SHA-256 {row.caption_sha256}</small>}
         </details>}
       </article>)}
       <p className="help">{t("El contenido procede de terceros. Verifica los datos antes de cambiar una ficha.", "Pages are third-party statements. Check the facts before updating an entry.")}</p>
     </section>}
   </details>
+}
+
+function Citation({row, passage, filters, t}){
+  const [detail,show]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
+  async function check(){
+    wait(true);warn(null);
+    try {
+      const result=await api.call("web_citation", {
+        ...filters,url:row.url,snapshot:row.snapshot,text_sha256:row.text_sha256,
+        start:passage.start,end:passage.end,text:passage.text
+      });
+      show(result);
+    } catch(e){warn(e);} finally {wait(false);}
+  }
+  return <div className="space-y-1">
+    <button type="button" className="btn" disabled={busy} onClick={detail?()=>show(null):check}>
+      {busy?t("Comprobando…","Checking…"):detail?t("Ocultar contexto","Hide context"):t("Cotejar cita y ver contexto","Check quote and show context")}
+    </button>
+    <ErrorBox error={error}/>
+    {detail?.verified&&<div aria-live="polite">
+      <small>{t("La cita coincide con la lectura original.","The quotation matches the original reading.")}
+        {detail.page&&" · "+t("Página ","Page ")+detail.page}</small>
+      <blockquote style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{detail.before}<mark>{detail.text}</mark>{detail.after}</blockquote>
+    </div>}
+  </div>;
 }

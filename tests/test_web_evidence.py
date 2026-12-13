@@ -229,3 +229,70 @@ def test_research_doi_and_exclusions(radar_svc, monkeypatch):
         tool(radar_svc, "web_evidence", urls=[url+"z"], queries=["luz"], resolve_doi=True)
     report = tool(radar_svc, "web_evidence", **opts, resolve_doi=True, exclude_domains=["paper.example"])
     assert report["read_count"] == 0 and "resolved_doi" not in report["rows"][0]
+
+
+def test_web_citation_unicode_context(radar_svc, monkeypatch):
+    url = "https://paper.example/reports"
+    def fetch(app, name, request, timeout):
+        assert (app, name) == ("magellan", "magellan_read")
+        assert request == dict(url=url, revision="a"*64, text_offset=50000, include_domains=["paper.example"])
+        return dict(ok=True, result=dict(url=url, final_url=url, state="readable", text="🟠 ABñ 🌎 ☂🦉.",
+                    text_offset=50000, text_length=51000, text_sha256="b"*64, snapshot="a"*64,
+                    units=[dict(number=5, start=49800, end=50700)], file_sha256="c"*64))
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    args = dict(url=url, snapshot="a"*64, text_sha256="b"*64, start=50002, end=50007,
+                text="ABñ 🌎", context_chars=2, include_domains=["paper.example"])
+    result = tool(radar_svc, "web_citation", **args)
+    assert result["verified"] and result["page"] == 5 and result["file_sha256"] == "c"*64
+    assert (result["before"], result["text"], result["after"]) == ("🟠 ", "ABñ 🌎", " ☂")
+    with pytest.raises(TantalusError):
+        tool(radar_svc, "web_citation", **dict(args, text="ABn 🌎"))
+
+
+@pytest.mark.parametrize("change", ["expired", "hash", "snapshot", "offset", "redirect", "range", "offline"])
+def test_citation_cannot_rebind(radar_svc, monkeypatch, change):
+    url = "https://paper.example/x"
+    requests = []
+    def fetch(app, name, request, timeout):
+        requests.append(request)
+        page = dict(state="readable", url=url, final_url=url, snapshot="a"*64, text_sha256="b"*64,
+                    text_length=7, text="example")
+        if change == "expired":
+            return dict(ok=False)
+        if change == "hash":
+            page["text_sha256"] = "d"*64
+        if change == "snapshot":
+            page["snapshot"] = "e"*64
+        if change == "offset":
+            page.update(text_offset=1, text_length=8)
+        if change == "redirect":
+            page["final_url"] = "https://excluded.example/x"
+        return dict(ok=True, result=page)
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    if change == "offline":
+        monkeypatch.setattr(radar_svc.config, "offline", True)
+    with pytest.raises(TantalusError):
+        tool(radar_svc, "web_citation", url=url, snapshot="a"*64, text_sha256="b"*64,
+             start=0, end=4 if change == "range" else 7, text="example", include_domains=["paper.example"])
+    assert len(requests) == (0 if change in {"offline", "range"} else 1)
+    assert all(r["revision"] == "a"*64 for r in requests)
+
+
+def test_open_paper_identity(radar_svc, monkeypatch):
+    def fetch(app, name, request, timeout):
+        assert request["prefer_open_pdf"]
+        reply = research_reply(request)
+        result = reply["result"]
+        result["hits"][0].update(open_pdf=dict(index="openalex", license="cc-by"), title="Public article")
+        result["pages"][0].update(matched_paper_title="Public article", title_page=2, file_sha256="d"*64)
+        if request["queries"] == ["other"]:
+            result["hits"][0]["title"] = "Another article"
+        return reply
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    opts = dict(prefer_open_pdf=True, channels=["papers"])
+    item = tool(radar_svc, "web_research", queries=["luz"], **opts)["rows"][0]
+    assert item["title_page"] == 2 and item["discovery"]["open_pdf"]["license"] == "cc-by"
+    with pytest.raises(TantalusError):
+        tool(radar_svc, "web_research", queries=["other"], **opts)
+    with pytest.raises(TantalusError):
+        tool(radar_svc, "web_research", queries=["luz"], prefer_open_pdf=True)
