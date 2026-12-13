@@ -1278,7 +1278,7 @@ TOOLS: list[Tool] = [
          "y regreso de una ficha. A new URL creates a stock watcher with a quiet baseline. Does not resume paused targets.",
          PageTrackArgs, _ann(False, open_world=True), track),
     Tool("offer_research", "Comparar precios con envío en España. Find the lowest verified delivered price for one item.\n"
-         "Provide product query, postcode, province, optional aliases, languages and store URLs. "
+         "Provide product query, postcode, province, optional aliases, languages, gtins and URLs. Public resale listings show shipping floors, protection fees and condition separately. "
          "Sends destination to shops and uses disposable guest carts, never places orders. "
          "Check pending offers, exclusions, source links and provider errors before recommending.",
          ResearchArgs, _ann(False, open_world=True), research),

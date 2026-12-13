@@ -65,7 +65,7 @@ def test_research(monkeypatch):
         SimpleNamespace(availability="IN_STOCK", currency="EUR", price=19, url=u, title="Blue Cloud ETB")
         for u in (URL, URL, "https://more.example/item")]
     monkeypatch.setattr(sh, "inspect", lambda *_: (SimpleNamespace(offers=offers), ""))
-    out = sh.research(None, ARGS.model_copy(update={"search": True, "urls": []}))
+    out = sh.research(None, ARGS.model_copy(update={"search": True, "urls": [], "resale": False}))
     assert out["candidate_count"] == 2 and out["best"]["total"] == 23.99
     assert out["best"]["source"] == index
 

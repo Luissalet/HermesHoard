@@ -3,6 +3,11 @@ import { api, errorText } from "../api.js";
 import { ExtLink, Field } from "../components/ui.jsx";
 
 const reasons = {
+  shipping_from: ["Porte mínimo anunciado, falta confirmar destino", "Advertised shipping floor, destination unconfirmed"],
+  price_conflict: ["Precios contradictorios", "Conflicting prices"],
+  listing_unverified: ["Anuncio sin comprobar", "Unverified listing"],
+  seal_unconfirmed: ["Precinto sin confirmar", "Seal not confirmed"],
+  incomplete_item: ["Abierto o incompleto", "Opened or incomplete"],
   shipping_and_protection_pending: ["Faltan envío y protección", "Shipping and protection missing"],
   shipping_pending: ["Faltan portes", "Shipping pending"],
   product_http_403: ["Acceso restringido", "Access restricted"],
@@ -30,7 +35,7 @@ export function Delivery({ query, tr, language }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const urls = form.get("urls").split(/\s+/).filter(Boolean);
-    const args = {query, urls, postcode:form.get("postcode"), province:form.get("province"), city:form.get("city"),
+    const args = {query, urls, resale:form.has("resale"), gtins:form.get("gtins").trim().split(/[,;\s]+/).filter(Boolean), postcode:form.get("postcode"), province:form.get("province"), city:form.get("city"),
       languages:language.toLowerCase().split(/[, /]+/).filter(Boolean), search:!form.has("only"), variant:form.get("variant")};
     if (!args.search && !urls.length) {setErr(tr("Añade un enlace.", "Add a link."));return;}
     setErr("");setResults(null);setBusy(true);
@@ -47,8 +52,10 @@ export function Delivery({ query, tr, language }) {
         <Field label={tr("Provincia", "Province")}><input name="province" className="field" required/></Field>
         <Field label={tr("Municipio", "Town")}><input name="city" className="field"/></Field>
       </div>
+      <label className="flex items-center gap-2"><input name="resale" type="checkbox" defaultChecked/>{tr("Incluir reventa y comprobar protección y estado", "Include resale, buyer fees and condition")}</label>
       <details>
         <summary className="cursor-pointer">{tr("Añadir enlaces o elegir variante", "Add links or choose a variant")}</summary>
+        <Field label={tr("Códigos EAN o UPC separados por comas", "EAN or UPC codes separated by commas")}><input name="gtins" className="field"/></Field>
         <Field label={tr("Un enlace por línea", "One link per line")}><textarea name="urls" className="field"/></Field>
         <label><input name="only" type="checkbox"/> {tr("Comprobar solo estos enlaces", "Only check these links")}</label>
         <Field label={tr("ID de variante para un único enlace", "Variant ID for a single link")}><input name="variant" className="field"/></Field>
@@ -63,15 +70,23 @@ export function Delivery({ query, tr, language }) {
         <ExtLink href={row.url} className="font-semibold">{new URL(row.url).hostname} · {row.title || row.url} ↗</ExtLink>
         {row.state==="quoted" ? <div>{money(row.price)} + {money(row.shipping)} {row.fees>0 && "+ "+money(row.fees)} = <strong>{money(row.total)}</strong> · {row.method}</div> :
           <div>{row.state==="excluded"?tr("Descartado","Excluded"):tr("Pendiente","Pending")} · {reasons[row.reason]?tr(...reasons[row.reason]):row.reason}
-            {!row.cart && row.observed_price && row.currency==="EUR" ? " · "+money(row.observed_price)+tr(" sin portes"," before shipping") : ""}
-            {row.extra_cost_to_tie && " · "+tr("Margen hasta igualar el mejor total","Room to match best total")+" "+money(row.extra_cost_to_tie)}</div>}
+            {!row.cart && !row.with_protection && row.observed_price && row.currency==="EUR" ? " · "+money(row.observed_price)+tr(" sin portes"," before shipping") : ""}
+            {row.extra_cost_to_tie && !row.with_protection && " · "+tr("Margen hasta igualar el mejor total","Room to match best total")+" "+money(row.extra_cost_to_tie)}</div>}
+        {row.with_protection != null && <>
+          <div>{money(row.observed_price)} + {money(row.buyer_fee)} {tr("de protección", "buyer protection")} = {money(row.with_protection)}
+            {row.minimum_total != null && <> · {tr("Envío desde", "Shipping from")} {money(row.shipping_from)} · <strong>{tr("Desde", "From")} {money(row.minimum_total)}</strong></>}
+          </div>
+          {row.extra_cost_to_tie && <p>{tr("Para mejorar el total confirmado, los cargos restantes deben ser inferiores a", "To beat the confirmed total, remaining charges must be below")} {money(row.extra_cost_to_tie)}</p>}
+          <p className="help">{[row.listing_age, row.review_count != null && row.review_count+" "+tr("valoraciones","reviews"), row.sealed_claim && tr("Anunciado como sellado","Advertised as sealed"), row.negotiable && tr("Admite ofertas","Offers accepted")].filter(Boolean).join(" · ")}</p>
+          {row.condition_warning && <p><strong>{tr("Revisar estado","Check condition")}</strong> · {row.condition_warning}</p>}
+        </>}
         {row.cart && <div>{tr("Carrito sin clasificar", "Unranked cart")} · {money(row.cart.price)} + {money(row.cart.shipping)} + {money(row.cart.fees)} = {money(row.cart.total)}</div>}
         {row.variants?.map(v=><p key={v.id}>{v.name} · {v.id}</p>)}
-        {row.source.startsWith("https://") && <small><ExtLink href={row.source}>{tr("Comparador de origen", "Price index")} ↗</ExtLink> · </small>}
+        {row.source.startsWith("https://") && <small><ExtLink href={row.source}>{tr("Fuente del enlace", "Listing source")} ↗</ExtLink> · </small>}
         <small>{row.languages?.join(", ")} {row.language_source && <ExtLink href={row.language_source}>{tr("Ver idioma","Language evidence")} ↗</ExtLink>} {row.checked_at && new Date(row.checked_at).toLocaleString()}</small>
       </article>)}
       <details><summary>{tr("Consultas y cobertura","Searches and coverage")}</summary>
-        {results.searches.map((s,i)=><p key={i}>{s.query} · {s.count} {s.error || Object.keys(s.errors||{}).join(", ")}</p>)}
+        {results.searches.map((s,i)=><p key={i}>{s.provider && s.provider+" · "}{s.query} · {s.count} {s.error || Object.keys(s.errors||{}).join(", ")}</p>)}
         {results.issues.map((s,i)=><p key={i}>{s}</p>)}
         {results.remaining.map(url=><div key={url}><ExtLink href={url}>{url}</ExtLink></div>)}
       </details>
