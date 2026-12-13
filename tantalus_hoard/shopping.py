@@ -423,7 +423,7 @@ def _discover(svc, a, names, etb, langs):
     leaders.extend([x for x in resale_rows if x not in leaders][:2])
     candidates = leaders + [row for row in candidates if row not in leaders]
     requested = list(dict.fromkeys(([book] if book else []) + supplied)) if a.search else []
-    checks = identifiers.check(magellan, id_hits, requested, book, book_title, names)
+    checks = identifiers.check(magellan, id_hits, requested, book, book_title, names, ETB if etb else None)
     return dict(identifier_checks=checks, names=names, candidates=candidates, market=market, searched=searched, report=report, issues=issues, rows=[])
 
 
