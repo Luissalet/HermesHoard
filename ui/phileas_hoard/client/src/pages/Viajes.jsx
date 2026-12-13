@@ -1,3 +1,4 @@
+import { Destination } from "../components/Destination.jsx";
 import React, { useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
@@ -68,6 +69,7 @@ export default function Viajes() {
         </div>
       </header>
 
+      <Destination/>
       <ErrorBox error={list.error || overview.error} />
 
       {ov && ov.enabled === false && (

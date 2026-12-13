@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from .agent_tools import Empty, Tool, _ann, _confirm, cap_result
 from .errors import PhileasError
+from .destination import DestinationArgs, destination
 from .family_related import item_uri
 from .services import Services
 from .travel.model import EXPENSE_CATEGORIES, KINDS, SPLIT_MODES
@@ -353,6 +354,11 @@ def run_recheck(svc: Services, a: BaseModel) -> dict[str, Any]:
 
 SIN = "Sinónimos:"
 TRAVEL_TOOLS: list[Tool] = [
+    Tool("travel_destination", "Buscar destinos y consultar previsiones por fechas locales. Search by public town name in query and optional two-letter country. "
+         "Never supply booking data, private addresses or identifiers. Select one returned place_id in a separate call. "
+         "Optional start_date and inclusive end_date are filtered locally. No dates gives seven days. "
+         "Check state, available_from and available_to before describing your trip. Weather model from Open-Meteo and GeoNames for non-commercial use.",
+         DestinationArgs, _ann(True, open_world=True), destination),
     Tool("travel_overview", "Trips on now, next trip, check-ins to do, mails to review. Mis viajes de un vistazo.\n"
          "What is happening today on a trip in progress, the next trip with days to go, flights whose online check-in is open or about to open, "
          "bookings from mail waiting for review and counts. " + SIN + " viajes, qué viaje tengo, mi próximo viaje, qué hago hoy de viaje, check-in pendiente.",
