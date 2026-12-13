@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
-from . import offer_batches, markets, product_query, resale, purchase
+from . import identifiers, offer_batches, markets, product_query, resale, purchase
 from .compare import CompareArgs, _fold, _link, _site, compare
 from .extract import extract
 from .errors import TantalusError
@@ -310,6 +310,7 @@ def _discover(svc, a, names, etb, langs):
     criteria = (names, etb, langs, queries)
     for link in a.urls:
         add(link, "", "input", 0)
+    id_hits = []
     if a.search:
         for i, name in enumerate(names):
             local = name + ((" elite trainer box" if i == 0 else " etb") if etb else "")
@@ -328,6 +329,8 @@ def _discover(svc, a, names, etb, langs):
                 results, errors = svc.websearch.search(query, 12)
                 hits.extend(dict(url=h.url, title=h.title) for h in results)
                 report.append(dict(query=query, count=len(results), errors=errors))
+        if book:
+            id_hits.extend(hits)
         for hit in hits:
             url = hit["url"]
             title = hit.get("title") or ""
@@ -379,6 +382,8 @@ def _discover(svc, a, names, etb, langs):
         report.extend(extra.get("searches", []))
         if extra.get("error"):
             issues.append(extra["error"])
+        if supplied:
+            id_hits.extend(extra.get("hits", []))
         for hit in extra.get("hits", []):
             add(hit["url"], hit.get("title") or "", "gtin", 5)
 
@@ -417,7 +422,9 @@ def _discover(svc, a, names, etb, langs):
         leaders.extend([row for row in candidates if row["priority"] == priority][:count])
     leaders.extend([x for x in resale_rows if x not in leaders][:2])
     candidates = leaders + [row for row in candidates if row not in leaders]
-    return dict(names=names, candidates=candidates, market=market, searched=searched, report=report, issues=issues, rows=[])
+    requested = list(dict.fromkeys(([book] if book else []) + supplied)) if a.search else []
+    checks = identifiers.check(magellan, id_hits, requested, book, book_title, names)
+    return dict(identifier_checks=checks, names=names, candidates=candidates, market=market, searched=searched, report=report, issues=issues, rows=[])
 
 
 def research(svc, a):
@@ -535,10 +542,10 @@ def research(svc, a):
                 gap = Decimal(str(best["total"])) - Decimal(str(row.get("with_protection", row["observed_price"])))
                 if gap > 0 and Decimal(str(row.get("shipping_from", 0))) < gap:
                     row["extra_cost_to_tie"] = float(gap)
-    return dict(budget=budget, over_budget_count=sum(row.get("budget_status")=="above" for row in verified),
+    return dict(identifier_checks=snapshot.get("identifier_checks", []), budget=budget, over_budget_count=sum(row.get("budget_status")=="above" for row in verified),
                 below_budget_count=sum(row.get("budget_status")=="below" for row in verified),
                 market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
                 continuation=continuation, batch_checked=len(batch), remaining_count=len(candidates)-len(rows),
                 remaining=[x["url"] for x in candidates[len(rows):len(rows)+8]],
-                note="Only verified delivered totals within budget can win. Advertised seller prices and shipping are listing claims only. advertised.subtotal does not include unconfirmed checkout fees. Market observations never rank. Indexed comparison floors may cover other variants and are not verified offers. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
+                note="identifier_checks compares public page titles with requested terms and literal codes. It cannot confirm a variant or a price. Only verified delivered totals within budget can win. Advertised seller prices and shipping are listing claims only. advertised.subtotal does not include unconfirmed checkout fees. Market observations never rank. Indexed comparison floors may cover other variants and are not verified offers. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")

@@ -28,3 +28,6 @@
   .cmp-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
   #compare-results { scroll-margin-top:120px }
 }
+
+.delivery .identifier-sources { overflow-wrap:anywhere; min-width:0 }
+.delivery .identifier-sources a.btn { white-space:normal; max-width:100%; height:auto; text-align:left; overflow-wrap:anywhere }
