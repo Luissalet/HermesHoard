@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En la comparación con envío, algunas fichas indican precio, vendedor, existencias y entrega al código postal. El subtotal anunciado se muestra cuando la tienda indica el coste de entrega ordinaria. Permanece pendiente y fuera de la clasificación de cestas verificadas.
+
 Al comparar precios con entrega puedes escribir el modelo, la capacidad y el color del producto o buscar por ISBN. Antepón ISBN al código de diez cifras. El resultado separa los mínimos anunciados en comparadores, los precios de ficha y los totales de cesta. Si no se acredita la opción solicitada o el estado nuevo, la cesta queda fuera de la clasificación.
 
 Para una ETB de Pokémon, escribe ETB y la expansión en español o inglés. Magellan busca el nombre equivalente y lee las referencias públicas de Cardmarket por idioma en Slabr. Se distinguen fecha del precio y momento de consulta. Cada idioma enlaza al mercado. El límite de gastos supone que hay existencias. Las referencias antiguas no tienen límite calculado y ninguna referencia compite con los totales entregados.

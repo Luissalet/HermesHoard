@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+When comparing delivery options, some listings show seller, stock and delivery to the postcode. The advertised subtotal appears when the shop states a standard delivery charge. It remains pending and is excluded from the verified cart ranking.
+
 When comparing delivered prices, enter a product name including its model, capacity or colour, or use an ISBN. Prefix ISBN-10 with ISBN. The result keeps advertised comparison prices, product page prices and confirmed cart totals separate. If the requested option or new condition cannot be confirmed, the cart stays out of the ranking.
 
 For a Pokémon ETB, enter a set name in Spanish or English with ETB. Magellan looks up the equivalent names and reads public Slabr references for Cardmarket by language. The date of the price and the lookup time are separate. A language link opens the marketplace. The spending limit for fees assumes the product is available. Stale references have no limit and no reference can rank as a delivered offer.

@@ -109,7 +109,10 @@ def requirements(query, text, *, strict):
 
         def editions(s):
             return set(
-                re.findall(r"\b(?:pro|max|ultra|plus|lite|mini|slim|deluxe|premium|fe|se edition)\b", s)
+                re.findall(
+                    r"\b(?:pro|max|ultra|plus|lite|mini|slim|deluxe|premium|fe|se edition|edicion limitada|limited edition|edicion especial|special edition)\b",
+                    s,
+                )
             )
 
         want, actual = editions(request), editions(evidence)

@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+En offer_research, una fila pendiente puede contener advertised con seller, availability, price, postcode y delivery. Si aparece subtotal, comprueba el motivo de la fila y el producto exacto. Los importes de ficha no participan en best ni confirman todos los gastos de la cesta.
+
 En offer_research usa query con modelo y opciones, ISBN-13 o ISBN seguido del código de diez cifras. market con state=indexed da un mínimo anunciado que puede corresponder a otra variante. price_options recoge importes de ficha con varias ofertas. No los uses como totales. Si falta confirmar una condición, variante o código, conserva el motivo y el enlace.
 
 Para una ETB basta con offer_research y el nombre de la expansión en inglés o español. Con search y market activos, state=reference identifica los precios de Cardmarket leídos en Slabr sin aportarlos. Cita url y price_date, usa market_url para el idioma y comprueba stale. checked_at es la consulta. Estas referencias no confirman stock ni gastos.

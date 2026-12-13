@@ -1278,7 +1278,7 @@ TOOLS: list[Tool] = [
          "y regreso de una ficha. A new URL creates a stock watcher with a quiet baseline. Does not resume paused targets.",
          PageTrackArgs, _ann(False, open_world=True), track),
     Tool("offer_research", "Comparar precios con envío en España. Find the lowest verified delivered price for one item.\n"
-         "Provide product query, postcode, province, optional aliases, languages, gtins and URLs. Product queries support model numbers, capacity, color, condition, exclusions and ISBN. Indexed prices are unverified. Automatic Cardmarket references via Slabr include price_date and a language link, separate from delivered totals. External market_references are unverified. Public resale listings show shipping floors, protection fees and condition separately. "
+         "Provide product query, postcode, province, optional aliases, languages, gtins and URLs. Product queries support model numbers, capacity, color, condition, exclusions and ISBN. Indexed prices are unverified. An advertised subtotal comes from the seller listing at the postcode, remains pending and never ranks. Automatic Cardmarket references via Slabr include price_date and a language link, separate from delivered totals. External market_references are unverified. Public resale listings show shipping floors, protection fees and condition separately. "
          "Sends destination to shops and uses disposable guest carts, never places orders. "
          "Check pending offers, exclusions, source links and provider errors before recommending.",
          ResearchArgs, _ann(False, open_world=True), research),

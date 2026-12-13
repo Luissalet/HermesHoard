@@ -3,6 +3,10 @@ import { api, errorText } from "../api.js";
 import { ExtLink, Field } from "../components/ui.jsx";
 
 const reasons = {
+  unverified_listing: ["Ficha sin verificar", "Unverified listing"],
+  listing_only: ["Importe de ficha, falta confirmar la cesta", "Listing only, cart unconfirmed"],
+  postcode_not_confirmed: ["La tienda no confirmó el código postal", "Postcode not confirmed"],
+  check_seller_shipping: ["Falta verificar vendedor o portes", "Check seller or shipping"],
   multiple_prices: ["Varias ofertas, comprueba los requisitos", "Multiple offers, check terms"],
   wrong_condition: ["Estado distinto del solicitado", "Different condition"],
   condition_unconfirmed: ["Estado sin confirmar", "Condition unconfirmed"],
@@ -108,7 +112,7 @@ export function Delivery({ query, tr, language }) {
         <ExtLink href={row.url} className="font-semibold">{new URL(row.url).hostname} · {row.title || row.url} ↗</ExtLink>
         {row.state==="quoted" ? <div>{money(row.price)} + {money(row.shipping)} {row.fees>0 && "+ "+money(row.fees)} = <strong>{money(row.total)}</strong> · {row.method}</div> :
           <div>{row.state==="excluded"?tr("Descartado","Excluded"):tr("Pendiente","Pending")} · {reasons[row.reason]?tr(...reasons[row.reason]):row.reason}
-            {!row.cart && !row.with_protection && row.observed_price && row.currency==="EUR" ? " · "+money(row.observed_price)+tr(" sin portes"," before shipping") : ""}
+            {!row.cart && !row.advertised && !row.with_protection && row.observed_price && row.currency==="EUR" ? " · "+money(row.observed_price)+tr(" sin portes"," before shipping") : ""}
             {row.extra_cost_to_tie && !row.with_protection && " · "+tr("Margen hasta igualar el mejor total","Room to match best total")+" "+money(row.extra_cost_to_tie)}</div>}
         {row.with_protection != null && <>
           <div>{money(row.observed_price)} + {money(row.buyer_fee)} {tr("de protección", "buyer protection")} = {money(row.with_protection)}
@@ -118,6 +122,12 @@ export function Delivery({ query, tr, language }) {
           <p className="help">{[row.listing_age, row.review_count != null && row.review_count+" "+tr("valoraciones","reviews"), row.sealed_claim && tr("Anunciado como sellado","Advertised as sealed"), row.negotiable && tr("Admite ofertas","Offers accepted")].filter(Boolean).join(" · ")}</p>
           {row.condition_warning && <p><strong>{tr("Revisar estado","Check condition")}</strong> · {row.condition_warning}</p>}
         </>}
+        {row.advertised && <div>
+          <strong>{row.advertised.seller} · {money(row.advertised.price)}</strong> · {row.advertised.availability}
+          {row.advertised.delivery && <p>{row.advertised.postcode} · {row.advertised.delivery}</p>}
+          {row.advertised.subtotal!=null && <p>{tr("Subtotal anunciado con envío","Advertised subtotal with delivery")} · {money(row.advertised.price)} + {money(row.advertised.shipping)} = {money(row.advertised.subtotal)}</p>}
+          <small>{tr("Pueden aplicarse otros cargos. Fuera de la clasificación.", "Other charges may apply. Excluded from the ranking.")}</small>
+        </div>}
         {row.price_options?.length>0 && <p>{tr("Precios de ficha sin confirmar", "Unverified page prices")} · {row.price_options.map(money).join(" / ")}</p>}
         {row.cart && <div>{tr("Carrito sin clasificar", "Unranked cart")} · {money(row.cart.price)} + {money(row.cart.shipping)} + {money(row.cart.fees)} = {money(row.cart.total)}</div>}
         {row.variants?.map(v=><p key={v.id}>{v.name} · {v.id}</p>)}
