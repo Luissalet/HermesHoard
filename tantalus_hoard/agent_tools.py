@@ -199,7 +199,7 @@ class CandidateIdArgs(BaseModel):
     candidate_id: str = Field(..., max_length=40)
 
 
-class WebSearchArgs(BaseModel):
+class WebSearchArgs(space_channels.SourceRules):
     channels: list[space_channels.Channel] = Field(default_factory=list, max_length=6)
     language: str = Field("", max_length=5)
     page: int = Field(1, ge=1, le=10)
@@ -586,8 +586,8 @@ def run_discovery(svc: Services, a: WatcherIdArgs) -> dict[str, Any]:
 def run_web_search(svc: Services, a: WebSearchArgs) -> dict[str, Any]:
     if a.channels:
         return dict(space_channels.instant(svc, a), note=UNTRUSTED_NOTE)
-    if a.page != 1 or a.language or a.fresh:
-        raise TantalusError("invalid", "Choose Magellan channels for language, paging or fresh searches.")
+    if a.page != 1 or a.language or a.fresh or a.filters():
+        raise TantalusError("invalid", "Choose Magellan channels for domain filters, language, paging or fresh searches.")
     engines = ["gnews", "bingnews"] if a.news else None
     hits, errors = svc.websearch.search(a.query, a.limit, freshness_days=a.freshness_days, engines=engines)
     return cap_result({"hits": [asdict(h) for h in hits], "errors": errors, "note": UNTRUSTED_NOTE})
@@ -1177,11 +1177,11 @@ TOOLS: list[Tool] = [
     Tool("discovery_run", "Search the web for new product / retailer URLs for an availability watcher. Descubrir nuevas URLs.",
          WatcherIdArgs, _ann(False, idempotent=False, open_world=True), run_discovery),
     Tool("web_evidence", "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\n"
-         "Use up to five distinct URLs and up to three short passage queries. No web discovery or saved space. "
+         "Use up to five distinct URLs and up to three short passage queries. Supply domain filters again to restrict evidence after redirects. No web discovery or saved space. "
          "Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
          space_sources.DirectArgs, _ann(True, open_world=True), space_sources.compare),
     Tool("web_search", "Buscar en web, noticias, estudios, código, imágenes y vídeos. Search public sources without saving.\n"
-         "Set channels for Magellan and inspect discovery metadata, errors, skipped results and truncation. "
+         "Set channels for Magellan and optional include_domains or exclude_domains. Repeat filters in web_evidence. Inspect discovery metadata, errors, skipped results and truncation. "
          "Web and videos accept language. Use page with web, videos and images only. "
          "Omit channels for the ordinary search or news=true for legacy feeds. Do not mix news=true and channels.",
          WebSearchArgs, _ann(True, open_world=True), run_web_search),
@@ -1268,10 +1268,10 @@ TOOLS: list[Tool] = [
     Tool("search_space_evidence", "Contrastar pistas web. Read selected public HTTPS leads from one web search.\n"
          "Call search_spaces for space_id and keys. Read up to five links via Magellan using up to three passage queries. "
          "Provide optional inclusive published_from and published_through in YYYY-MM-DD. Check omissions and source dates. "
-         "Does not change saved verification or price. Use only public URLs.",
+         "Use include_domains and exclude_domains for this reading. Does not change saved verification or price. Use only public URLs.",
          space_sources.EvidenceArgs, _ann(True, open_world=True), space_sources.compare),
     Tool("search_space_scan", "Buscar por canales. Refresh one space.\nFor a manual web search set channels to web, news, papers, code, images or videos. "
-         "Sends only public search terms and search controls to Magellan. New leads are unverified. "
+         "Set optional include_domains and exclude_domains only with channels. Sends only public search terms and search controls to Magellan. New leads are unverified. "
          "Counts by channel may overlap. Omit optional fields for the ordinary refresh.",
          space_channels.ScanArgs, _ann(False, open_world=True), space_channels.scan),
     Tool("search_space_entry", "Añadir o editar pista. Add or update one external lead by URL.\nVerify origin, current availability and limits "

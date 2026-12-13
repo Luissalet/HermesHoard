@@ -1561,7 +1561,7 @@
   },
   {
     "name": "web_evidence",
-    "description": "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\nUse up to five distinct URLs and up to three short passage queries. No web discovery or saved space. Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
+    "description": "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\nUse up to five distinct URLs and up to three short passage queries. Supply domain filters again to restrict evidence after redirects. No web discovery or saved space. Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1571,6 +1571,25 @@
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
         "queries": {
           "description": "Passage selectors, up to 180 characters each",
           "items": {
@@ -1620,7 +1639,7 @@
   },
   {
     "name": "web_search",
-    "description": "Buscar en web, noticias, estudios, código, imágenes y vídeos. Search public sources without saving.\nSet channels for Magellan and inspect discovery metadata, errors, skipped results and truncation. Web and videos accept language. Use page with web, videos and images only. Omit channels for the ordinary search or news=true for legacy feeds. Do not mix news=true and channels.",
+    "description": "Buscar en web, noticias, estudios, código, imágenes y vídeos. Search public sources without saving.\nSet channels for Magellan and optional include_domains or exclude_domains. Repeat filters in web_evidence. Inspect discovery metadata, errors, skipped results and truncation. Web and videos accept language. Use page with web, videos and images only. Omit channels for the ordinary search or news=true for legacy feeds. Do not mix news=true and channels.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1629,6 +1648,25 @@
     },
     "inputSchema": {
       "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
         "channels": {
           "items": {
             "enum": [
@@ -2744,7 +2782,7 @@
   },
   {
     "name": "search_space_evidence",
-    "description": "Contrastar pistas web. Read selected public HTTPS leads from one web search.\nCall search_spaces for space_id and keys. Read up to five links via Magellan using up to three passage queries. Provide optional inclusive published_from and published_through in YYYY-MM-DD. Check omissions and source dates. Does not change saved verification or price. Use only public URLs.",
+    "description": "Contrastar pistas web. Read selected public HTTPS leads from one web search.\nCall search_spaces for space_id and keys. Read up to five links via Magellan using up to three passage queries. Provide optional inclusive published_from and published_through in YYYY-MM-DD. Check omissions and source dates. Use include_domains and exclude_domains for this reading. Does not change saved verification or price. Use only public URLs.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -2754,6 +2792,25 @@
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
         "queries": {
           "description": "Passage selectors, up to 180 characters each",
           "items": {
@@ -2810,7 +2867,7 @@
   },
   {
     "name": "search_space_scan",
-    "description": "Buscar por canales. Refresh one space.\nFor a manual web search set channels to web, news, papers, code, images or videos. Sends only public search terms and search controls to Magellan. New leads are unverified. Counts by channel may overlap. Omit optional fields for the ordinary refresh.",
+    "description": "Buscar por canales. Refresh one space.\nFor a manual web search set channels to web, news, papers, code, images or videos. Set optional include_domains and exclude_domains only with channels. Sends only public search terms and search controls to Magellan. New leads are unverified. Counts by channel may overlap. Omit optional fields for the ordinary refresh.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -2824,6 +2881,25 @@
           "minLength": 1,
           "title": "Space Id",
           "type": "string"
+        },
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
         },
         "channels": {
           "description": "Manual web searches only. Omit for the ordinary refresh.",

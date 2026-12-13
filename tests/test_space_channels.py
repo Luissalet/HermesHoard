@@ -96,3 +96,17 @@ def test_single_channel(radar_svc, monkeypatch):
     monkeypatch.setattr(channels.family, "call",lambda *a,**k: dict(ok=True,result=dict(hits=None)))
     with pytest.raises(TantalusError):
         tool(radar_svc,"search_space_scan",**args)
+
+
+def test_scoped_space(radar_svc,monkeypatch):
+    sid=create(radar_svc)
+    args=dict(space_id=sid,include_domains=["video.example"],exclude_domains=["blog.video.example"])
+    def request(app,name,req,timeout):
+        assert req["include_domains"]==args["include_domains"]
+        return dict(ok=True,result=dict(hits=[hit(0),hit(1,url="https://blog.video.example/item"),
+            hit(2,url="https://video.example.net/item")]))
+    monkeypatch.setattr(channels.family,"call",request)
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"search_space_scan",**args)
+    out=tool(radar_svc,"search_space_scan",channels=["videos"],**args)
+    assert out["added"]==1 and out["skipped"]==2

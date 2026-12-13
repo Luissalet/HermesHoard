@@ -1,3 +1,4 @@
+import { DomainFields, domainOptions } from "./Domains.jsx";
 import React, { useState } from "react";
 import { api } from "../api.js";
 import { ErrorBox } from "../components/ui.jsx";
@@ -34,7 +35,7 @@ export function Channels({space, t, refresh, busy, wait}) {
     wait(true); fail(null); show(null);
     try {
       const result = await api.call("search_space_scan", {
-        space_id:space.space_id, channels:selected, page:Number(f.get("page") || 1),
+        ...domainOptions(f), space_id:space.space_id, channels:selected, page:Number(f.get("page") || 1),
         language:f.get("language") || ""
       });
       show(result);
@@ -54,6 +55,7 @@ export function Channels({space, t, refresh, busy, wait}) {
               onChange={e=>choose(e.target.checked ? [...selected,v] : selected.filter(c=>c!==v))}/>
             {name}
           </label>)}</div>
+        <DomainFields t={t}/>
         <div className="ss-actions">
           {localized && <label>{t("Idioma del índice web","Web index locale")}
             <input className="field" name="language" maxLength={5} placeholder="es-ES" pattern="all|[a-z]{2}(-[A-Z]{2})?"/>
