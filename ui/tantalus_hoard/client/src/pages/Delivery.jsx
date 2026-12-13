@@ -77,6 +77,11 @@ export function Delivery({ query, tr, language }) {
         <h4 className="font-semibold">{tr("Recogida y referencias sin envío","Pickup and references before shipping")}</h4>
         {results.market.map((m,i)=><div key={i} className="text-sm break-words">
           {m.url?<ExtLink href={m.url}>{m.provider} ↗</ExtLink>:m.provider}
+          {m.state==="reference" && <div>
+            {m.title} · Cardmarket · {tr("Referencia del ","Price on ")}{m.price_date}
+            {m.stale && <strong> · {tr("Referencia antigua","Stale reference")}</strong>}
+            <p>{tr("Falta confirmar existencias, estado y envío.","Stock, condition and delivery unconfirmed.")}</p>
+          </div>}
           {m.state==="blocked" && tr(" · Acceso restringido"," · Restricted access")}
           {m.provider==="ebay" && <>{m.title && " · "+m.title} · {tr("Comprobar vigencia, modalidad y portes","Check availability, sale type and shipping")}</>}
           {m.state==="unknown" && tr(" · Sin confirmar"," · Unconfirmed")}
@@ -84,9 +89,9 @@ export function Delivery({ query, tr, language }) {
           {m.web_alternatives>0 && <span> · {m.web_alternatives} {tr("alternativas web","web alternatives")}</span>}
           {m.area && <div>{m.variant||m.title} · {m.sku} · {tr("Recogida inmediata","Immediate pickup")} {m.area.available}/{m.area.checked} {results.destination.province} · {m.area.unknown} {tr("sin confirmar","unknown")} · {m.national.available}/{m.national.checked} {tr("en España","in Spain")}</div>}
           {m.stores?.map((s,j)=><div key={j}>{s.name} · {s.city} {s.price && money(s.price)}</div>)}
-          {m.references?.map(r=><span key={r.language}> · {r.language.toUpperCase()} {money(r.price)}{r.max_charges_to_beat!=null && tr(" · Si hay stock, mejora el total con portes y tasas de hasta "," · If available, beats the verified total with shipping and fees up to ")+money(r.max_charges_to_beat)}</span>)}
+          {m.references?.map(r=><span key={r.language}> · {r.market_url?<ExtLink href={r.market_url}>{r.language.toUpperCase()} ↗</ExtLink>:r.language.toUpperCase()} {money(r.price)}{r.max_charges_to_beat!=null && tr(" · Si hay stock, mejora el total con portes y tasas de hasta "," · If available, beats the verified total with shipping and fees up to ")+money(r.max_charges_to_beat)}</span>)}
           {m.items?.map((item,j)=><div key={j}>{item.title} · {money(item.price)}</div>)}
-          <small> · {m.observed_on||m.checked_at && new Date(m.checked_at).toLocaleString()}</small>
+          <small> · {m.checked_at && tr("Consultado ","Checked ")}{m.observed_on||m.checked_at && new Date(m.checked_at).toLocaleString()}</small>
         </div>)}
       </section>}
       {results.offers.map(row=><article key={row.url} className="compare-lead space-y-1">

@@ -1,5 +1,6 @@
 """Supplementary market evidence. No observation here is a cart quote."""
 import re
+from math import isfinite
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from urllib.parse import urlsplit
@@ -47,7 +48,66 @@ def ebay_item(url):
     return "https://www.ebay.es/itm/" + item[1]
 
 
-def inspect_markets(call, a, criteria, matches, language, add, report, issues):
+def preview(call, a, names, etb, issues):
+    """Fetch once, before planning store searches, so translated names reach every provider."""
+    if not (a.search and a.market and etb):
+        return None
+    try:
+        result = call("market", {"query": names[0] + " Elite Trainer Box"})
+    except Exception as exc:
+        issues.append("market " + type(exc).__name__)
+        return {}
+    guide = result.get("guide") or {}
+    edition = guide.get("set") or {}
+    en, es = (_fold(edition.get(k) or "") for k in ("en", "es"))
+    if (guide.get("provider") == "slabr" and edition.get("id") and en and es and names[0] in (en, es)
+            and all(2 <= len(n) <= 100 for n in (en, es))):
+        names[:] = list(dict.fromkeys([en, *(x for x in names if x != es), es]))
+    return result
+
+
+def price_guide(guide, names, etb, langs, matches, issues):
+    if not guide:
+        return None
+    if guide.get("state") != "reference":
+        issues.append("slabr " + guide.get("reason", "no_reference"))
+        return None
+    title = guide.get("title") or ""
+    url = guide.get("url") or ""
+    product = guide.get("product_id") or ""
+    if (guide.get("provider") != "slabr" or guide.get("marketplace") != "cardmarket"
+            or guide.get("currency") != "EUR" or not re.fullmatch(r"[0-9]{1,10}", product)
+            or not re.fullmatch(r"https://slabr\.fr/en/pokemon/items/[a-z0-9-]+-[0-9]+", url)
+            or not matches(title, names, etb)):
+        issues.append("unverified_guide")
+        return None
+    try:
+        day = date.fromisoformat(guide["price_date"])
+        checked = datetime.fromisoformat(guide["checked_at"]).astimezone(timezone.utc).date()
+    except (ValueError, KeyError, TypeError):
+        issues.append("invalid_price_date")
+        return None
+    if day > checked:
+        issues.append("invalid_price_date")
+        return None
+    codes = {"en":1, "fr":2, "de":3, "es":4, "it":5}
+    refs = []
+    for r in guide.get("references", []):
+        lang, amount = r.get("language"), r.get("price")
+        if lang not in codes or (langs and lang not in langs):
+            continue
+        link = f"https://www.cardmarket.com/en/Pokemon/Products?idProduct={product}&language={codes[lang]}&minCondition=2"
+        if (r.get("market_url") == link and type(amount) in (float, int) and isfinite(amount) and 0 < amount < 1000000):
+            refs.append(dict(language=lang, price=amount, market_url=link))
+    if not refs:
+        issues.append("no_matching_language_reference")
+        return None
+    return dict(provider="slabr", marketplace="cardmarket", url=url, product_id=product, title=title,
+                price_date=day.isoformat(), checked_at=guide["checked_at"], state="reference", currency="EUR",
+                stale=bool(guide.get("stale")) or (checked-day).days > 2, references=refs)
+
+
+def inspect_markets(call, a, criteria, matches, language, add, report, issues, preview_result=None):
     names, etb, langs, _ = criteria
     output = []
     targets = {}
@@ -103,6 +163,8 @@ def inspect_markets(call, a, criteria, matches, language, add, report, issues):
             issues.append("market_discovery " + type(exc).__name__)
 
     def read(url):
+        if not url and preview_result is not None:
+            return preview_result
         try:
             return call("market", dict(url=url, province=a.province, city=a.city) if url else dict(query=term))
         except Exception as exc:
@@ -111,6 +173,10 @@ def inspect_markets(call, a, criteria, matches, language, add, report, issues):
     with ThreadPoolExecutor(max_workers=3) as pool:
         for url, result in zip(targets, pool.map(read, targets)):
             source = targets[url]
+            if source == "google_shopping":
+                guide = price_guide(result.get("guide"), names, etb, langs, matches, issues)
+                if guide:
+                    output.insert(0, guide)
             row = dict(provider=source, url=url or result.get("url"), state=result.get("state", "unknown"),
                        checked_at=result.get("checked_at"))
             if result.get("provider") != source or (url and result.get("url") != url) or result.get("currency") != "EUR":

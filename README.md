@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+For a Pokémon ETB, enter a set name in Spanish or English with ETB. Magellan looks up the equivalent names and reads public Slabr references for Cardmarket by language. The date of the price and the lookup time are separate. A language link opens the marketplace. The spending limit for fees assumes the product is available. Stale references have no limit and no reference can rank as a delivered offer.
+
 In **Compare**, the delivery form separates Spanish Google Shopping results, GAME store availability by province and European TCGGO or Cardmarket references by language. With resale enabled, eBay leads require confirmation of availability, sale format and fees. When Shopping is blocked, links from regular search can still be checked. Enter optional public observations as one date (YYYY-MM-DD), language code, price in euros and product URL per line. They remain unverified and apply to this request only.
 
 Product watching, shopping alerts, shipment tracking and trip planning in one local process.
