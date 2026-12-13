@@ -179,7 +179,8 @@ def inspect(svc, url):
 
 def research(svc, a):
     names, etb, langs, queries = criteria = intent(a)
-    codes = {gtin(x) for x in a.gtins}
+    supplied = list(dict.fromkeys(gtin(x) for x in a.gtins))
+    codes = set(supplied)
     if "" in codes:
         raise TantalusError("invalid", "Check the UPC/EAN length and check digit.")
     links = {}
@@ -194,7 +195,7 @@ def research(svc, a):
         url = resale.item_url(url) or url
         if not url or len(url) > 1800 or not url.startswith("https://") or _site(host_of(url)) == "flagged":
             return
-        if priority and not a.resale and host_of(url) in {"vinted.es", "wallapop.com", "es.wallapop.com"}:
+        if not a.resale and host_of(url) in {"vinted.es", "wallapop.com", "es.wallapop.com"}:
             return
         title = title or ""
         # Listing IDs before a slug are not quantities (e.g. /items/12345-etb-...).
@@ -247,8 +248,10 @@ def research(svc, a):
                 if offer.url and offer.availability == "IN_STOCK" and offer.currency == "EUR":
                     add(offer.url, offer.title or index["title"], index["url"], 1, offer.price)
 
+    searched = []
     if a.search and codes:
-        extra = magellan("discover", {"queries": [f'"{code}"' for code in sorted(codes)[:4]], "limit": 16})
+        searched = (supplied + sorted(codes.difference(supplied)))[:4]
+        extra = magellan("discover", {"queries": [f'"{code}"' for code in searched], "limit": 16})
         report.extend(extra.get("searches", []))
         if extra.get("error"):
             issues.append(extra["error"])
@@ -333,7 +336,7 @@ def research(svc, a):
                 gap = Decimal(str(best["total"])) - Decimal(str(row.get("with_protection", row["observed_price"])))
                 if gap > 0:
                     row["extra_cost_to_tie"] = float(gap)
-    return dict(gtins=sorted(codes), destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
+    return dict(gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
                 remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
                 note="Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
