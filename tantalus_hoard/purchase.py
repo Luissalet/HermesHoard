@@ -10,7 +10,7 @@ MINIMUM = (
 PRICE_LIMIT = re.compile(
     rf"(?<!\w)(?P<op>{MINIMUM}|no m[aá]s de|no superior a|por menos de|menos de|inferior a|por debajo de|(?:for )?under|(?:for )?less than|below|"
     r"hasta|como m[aá]ximo|m[aá]ximo(?: de)?|presupuesto(?: de)?|up to|no more than|at most|budget(?: of)?|<=|≤|<)"
-    r"\s*(?P<before>€|eur(?:os?)?)?\s*(?P<amount>(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,7}(?:[.,]\d{1,2})?))"
+    r"\s*(?P<before>€|eur(?:os?)?)?\s*(?P<amount>(?:[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{1,2})?|[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,7}(?:[.,]\d{1,2})?))"
     r"\s*(?P<after>€|eur(?:os?)?)?(?![\d.,]\d|\w)",
     re.I,
 )
@@ -32,6 +32,8 @@ def spending(query, explicit=None):
         number = m["amount"]
         if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?", number):
             number = number.replace(".", "")
+        elif re.fullmatch(r"[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{1,2})?", number):
+            number = number.replace(",", "")
         amount = Decimal(number.replace(",", "."))
         if re.fullmatch(MINIMUM, m["op"], re.I):
             minimum = max(minimum, amount)
