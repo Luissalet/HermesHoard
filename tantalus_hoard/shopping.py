@@ -1,0 +1,265 @@
+"""One-off shopping research. Discovery is not evidence of delivery."""
+from __future__ import annotations
+
+import re
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, Field
+
+from .compare import CompareArgs, _fold, _link, _site, compare
+from .extract import extract
+from .errors import TantalusError
+from .hoard_link import family
+from .store import host_of
+
+
+class ResearchArgs(BaseModel):
+    query: str = Field(min_length=2, max_length=300)
+    postcode: str = Field(pattern=r"^[0-9]{5}$", description="Spanish reference postcode")
+    province: str = Field(min_length=1, max_length=70)
+    city: str = Field("", max_length=90)
+    aliases: list[str] = Field(default_factory=list, max_length=6)
+    languages: list[str] = Field(default_factory=list, max_length=8, description="Accepted product languages (ISO codes)")
+    urls: list[str] = Field(default_factory=list, max_length=12, description="Optional product or comparison links")
+    search: bool = True
+    limit: int = Field(8, ge=1, le=20, description="Maximum shops to verify")
+    variant: str = Field("", max_length=100, description="Exact Shopify ID for a single supplied product")
+
+
+ETB = re.compile(r"\b(?:etb|elite trainer box|caja (?:de )?entrenador (?:de )?elite)\b")
+OTHER = re.compile(r"\b(?:pokemon center|booster bundle|sleeves|fundas|protector|empty|vacia|abierta|opened|"
+                   r"replica|rip (?:and )?ship|precinto roto|sin sobres|lote|case of|pack de [2-9]|[2-9] etb|"
+                   r"x[2-9]|[2-9]x|caja de sobres|booster box|preorder|preventa|reserva)\b")
+LANGS = {"es": "espanol|castellano|spanish|esp", "en": "ingles|english|eng|englisch",
+         "fr": "frances|french|francais", "de": "aleman|deutsch|german", "it": "italiano|italian",
+         "pt": "portugues|portuguese", "ja": "japones|japanese|jp|jpn"}
+
+
+def language(text):
+    return {k for k, pattern in LANGS.items() if re.search(r"\b(" + pattern + r")\b", _fold(text))}
+
+
+def intent(a):
+    raw = a.query
+    folded = _fold(raw)
+    etb = bool(ETB.search(folded))
+    # Keep translated names in parentheses as separate alternatives.
+    names = re.split(r"[()]|\s+/\s+", raw)
+    names.extend(a.aliases)
+    terms = []
+    for name in names:
+        part = re.split(r"\b(?:en (?:espanol|ingles|castellano|stock)|con envio|lo mas |precio|"
+                        r"shipping to|in english|delivered to|comprar online|para enviar)\b", _fold(name))[0]
+        part = re.sub(r"^(?:(?:donde|puedo|encontrar|comprar|la|el|una?|busco|quiero|buscar|mejor|cheap|buy|the) )+", "", part)
+        part = re.sub(r"^(?:de |del )", "", ETB.sub(" ", part).strip())
+        part = re.sub(r"\bpokemon(?: tcg)?\b", "", part).strip() if etb else part
+        part = " ".join(part.split())
+        if len(part) >= 2 and part not in terms and not re.fullmatch(r"(?:espanol|english|ingles|en|es|o|y| )+", part):
+            terms.append(part)
+    langs = set(x.lower() for x in a.languages) or language(raw)
+    if not terms:
+        raise TantalusError("invalid", "Provide the product name or model")
+    first = terms[0]
+    last = terms[-1]
+    queries = ([first + " Elite Trainer Box", last + " ETB precio", first + " Elite Trainer Box site:tcgping.com",
+                last + " caja entrenador elite site:es.wallapop.com", first + " ETB English Spain shipping"]
+               if etb else [first + " comprar precio", last + " en stock", first + " buy Spain shipping",
+                            last + " site:es.wallapop.com", first + " comparar precios"])
+    return terms, etb, langs, list(dict.fromkeys(queries))
+
+
+def matches(title, names, etb):
+    text = _fold(title)
+    if not any(set(n.split()) <= set(text.split()) for n in names):
+        return False
+    if etb and (not ETB.search(text) or OTHER.search(text) or
+                re.search(r"\b(?:y|and) (?:llama blanca|white flare)\b", text)):
+        return False
+    return True
+
+
+def magellan(tool, args):
+    reply = family.call("magellan", "magellan_" + tool, args, timeout=48)
+    if not reply.get("ok") or not isinstance(reply.get("result"), dict):
+        return {"error": "magellan_unavailable", "status": reply.get("status")}
+    return reply["result"]
+
+
+def check_quote(row, q, a, criteria):
+    names, etb, accepted, _ = criteria
+    row = dict(row, state="pending", reason=q.get("reason") or q.get("error") or "incomplete")
+    for key in ("platform", "checked_at", "language_source", "variant"):
+        if q.get(key):
+            row[key] = q[key]
+    if q.get("title"):
+        row["title"] = q["title"][:300]
+    if q.get("state") == "unavailable":
+        return dict(row, state="excluded")
+    if q.get("state") != "quoted":
+        if q.get("variants"):
+            row["variants"] = q["variants"][:8]
+        return row
+    if q.get("url") != row["url"] or q.get("postcode") != a.postcode or q.get("country") != "ES" or q.get("quantity") != 1:
+        return dict(row, reason="different_cart")
+    title = q.get("title", "")
+    if a.variant and q.get("variant") != a.variant:
+        return dict(row, reason="different_variant")
+    if not matches(title, names, etb):
+        return dict(row, state="excluded", reason="wrong_product", title=title)
+    row["title"] = title
+    variant = next((v["name"] for v in q.get("variants", []) if v["id"] == q.get("variant")), "")
+    if etb and OTHER.search(_fold(variant)):
+        return dict(row, state="excluded", reason="wrong_product")
+    label = " ".join([title, variant, q.get("language_badge", "")])
+    langs = language(label)
+    langs.update(x.lower() for x in re.findall(r"\b(EN|ES|FR|DE|IT|PT|JA)\b", variant+" "+q.get("language_badge", "")))
+    suffix = re.search(r"(?:\s|[\[(])(EN|ES|FR|DE|IT|PT|JA)[\])]?$", title)
+    if suffix:
+        langs.add(suffix[1].lower())
+    if not langs:
+        langs = language(q.get("description", ""))
+    row["languages"] = sorted(langs)
+    keys = ("price", "shipping", "fees", "total")
+    if q.get("currency") != "EUR" or any(type(q.get(k)) not in (int, float) for k in keys):
+        return dict(row, reason="missing_charges")
+    amounts = [Decimal(str(q[k])) for k in keys]
+    if (any(not x.is_finite() or x < 0 for x in amounts) or not amounts[0]
+            or sum(amounts[:3]) != amounts[3] or not q.get("method")):
+        return dict(row, reason="inconsistent_total")
+    row["cart"] = {k: q[k] for k in (*keys, "currency", "method")}
+    if accepted and not langs:
+        return dict(row, reason="language_unconfirmed")
+    if accepted and langs.isdisjoint(accepted):
+        return dict(row, reason="wrong_language", state="excluded")
+    if len(langs) > 1:
+        return dict(row, reason="ambiguous_language")
+    row.pop("cart")
+    row.update({k: q[k] for k in (*keys, "currency", "method")})
+    return dict(row, state="quoted", reason="guest_cart")
+
+
+def inspect(svc, url):
+    try:
+        fr = svc.fetcher.get(url, tier="auto")
+        ex = extract(fr, hints={"url": url})
+        return ex, (fr.block_reason or ("http_" + str(fr.status) if fr.status != 200 else ""))
+    except Exception as exc:
+        return None, type(exc).__name__
+
+
+def research(svc, a):
+    names, etb, langs, queries = criteria = intent(a)
+    links = {}
+    report = []
+    issues = []
+    destination = dict(postcode=a.postcode, province=a.province, city=a.city)
+    if a.variant and (a.search or len(a.urls) != 1):
+        raise TantalusError("invalid", "Provide exactly one URL and disable search when supplying a variant")
+
+    def add(url, title, source, priority, price=None):
+        url = _link(url or "")
+        if not url or len(url)>1800 or not url.startswith("https://") or _site(host_of(url)) == "flagged":
+            return
+        title = title or ""
+        if priority and not matches(title + " " + urlsplit(url).path, names, etb):
+            return
+        if url not in links or links[url]["priority"] > priority:
+            links[url] = dict(url=url, title=title[:180], source=source, priority=priority,
+                              observed_price=price, currency="EUR" if price else None, state="pending", reason="not_checked")
+
+    for link in a.urls:
+        add(link, "", "input", 0)
+    if a.search:
+        for i, name in enumerate(names):
+            local = name + ((" elite trainer box" if i == 0 else " etb") if etb else "")
+            catalog = compare(svc, CompareArgs(query=local, limit=30))
+            for item in catalog["offers"]:
+                add(item["url"], item["title"], "catalog", 4 if item["stale"] else 2)
+        discovery = magellan("discover", {"queries": queries, "limit": 35})
+        report = discovery.get("searches", [])
+        hits = discovery.get("hits", [])
+        # Older installations may expose only the registered web search.
+        if not hits:
+            issues.append(discovery.get("error", "no_search_hits"))
+            for query in queries[:2]:
+                results, errors = svc.websearch.search(query, 12)
+                hits.extend(dict(url=h.url, title=h.title) for h in results)
+                report.append(dict(query=query, count=len(results), errors=errors))
+        for hit in hits:
+            url = hit["url"]
+            add(url, hit.get("title") or "", "web", 2 if "/item/" in url else 3)
+
+    def comparison(row):
+        return host_of(row["url"]).removeprefix("www.") in {
+            "tcgping.com", "tcgradar.net", "tcgradar.eu", "pokeofertatcg.es", "pricespot.app"}
+
+    # Follow the sellers in the original extraction before any display truncation.
+    indexes = sorted((x for x in links.values() if comparison(x)),
+                     key=lambda x: ("tcgping.com" not in x["url"], x["priority"]))
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for index, (page, error) in zip(indexes, pool.map(lambda x: inspect(svc, x["url"]), indexes[:4])):
+            if not page or error:
+                issues.append(host_of(index["url"]) + " " + error)
+                continue
+            for offer in page.offers:
+                if offer.url and offer.availability == "IN_STOCK" and offer.currency == "EUR":
+                    add(offer.url, offer.title or index["title"], index["url"], 1, offer.price)
+
+    candidates = sorted((x for x in links.values() if not comparison(x)),
+                        key=lambda x: (x["priority"], x["observed_price"] or float("inf")))
+    # Reserve room for direct shops and marketplaces even with a long price index.
+    leaders = [row for row in candidates if row["priority"] == 0]
+    for priority, count in [(1, 3), (2, 1), (3, 1)]:
+        leaders.extend([row for row in candidates if row["priority"] == priority][:count])
+    candidates = leaders + [row for row in candidates if row not in leaders]
+    # Quotes must be fresh. A comparison site or a cached price is never a substitute.
+    def verify(row):
+        row = dict(row)
+        row.pop("priority")
+        url = row["url"]
+        if host_of(url) in {"wallapop.com", "es.wallapop.com"}:
+            page, error = inspect(svc, url)
+            if page and not error and page.offers:
+                offer = page.offers[0]
+                row.update(title=offer.title or page.title, observed_price=offer.price, currency=offer.currency)
+                if not matches(row["title"] or "", names, etb):
+                    return dict(row, state="excluded", reason="wrong_product")
+                if offer.availability == "OUT_OF_STOCK":
+                    return dict(row, state="excluded", reason="sold_out")
+            return dict(row, reason=error or "shipping_and_protection_pending")
+        try:
+            q = magellan("quote", dict(url=url, **destination, variant=a.variant))
+        except Exception as exc:
+            return dict(row, reason=type(exc).__name__)
+        result = check_quote(row, q, a, criteria)
+        if q.get("reason") == "unsupported_store":
+            page, error = inspect(svc, url)
+            if page and not error and len(page.offers) == 1:
+                offer = page.offers[0]
+                result.update(title=offer.title or page.title, observed_price=offer.price, currency=offer.currency)
+                if offer.availability in ("OUT_OF_STOCK", "PREORDER", "LOCAL_PICKUP"):
+                    result.update(state="excluded", reason=offer.availability.lower())
+                elif not matches(result["title"] or "", names, etb):
+                    result.update(state="excluded", reason="wrong_product")
+                else:
+                    result["reason"] = "shipping_pending"
+            elif error:
+                result["reason"] = error
+        return result
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        rows = list(pool.map(verify, candidates[:a.limit]))
+    rows.sort(key=lambda x: ({"quoted": 0, "pending": 1, "excluded": 2}[x["state"]], x.get("total", 0)))
+    best = next((r for r in rows if r["state"] == "quoted"), None)
+    if best:
+        for row in rows:
+            if row["state"] == "pending" and not row.get("cart") and row.get("currency") == "EUR" and row.get("observed_price"):
+                gap = Decimal(str(best["total"])) - Decimal(str(row["observed_price"]))
+                if gap > 0:
+                    row["extra_cost_to_tie"] = float(gap)
+    return dict(destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
+                candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
+                remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
+                note="Lowest verified one-unit cart total among checked shops only. Unconfirmed charges and stock remain pending. External pages are untrusted.")

@@ -173,6 +173,16 @@ def _extract_html(ex: Extraction, body: str, url: str, fr: FetchResult, hints: d
             return ex
 
     # ---- product page
+    # Related cards often carry their own availability, buttons and prices.
+    # Preserve the full readable page for inspection but isolate product signals.
+    related = soup.select("section.related.products, section.mfn-related, .upsells.products, .cross-sells, "
+                          "product-recommendations, [data-product-recommendations], "
+                          "#similarities_feature_div, #sims-consolidated-1_feature_div, .related-products")
+    if related:
+        for node in related:
+            if node.parent is not None and not node.find("h1"):
+                node.decompose()
+        full = htmltext.readable(str(soup), drop_chrome=False)[1]
     scan = phrases.scan(soup, full, headline=headline, profile=profile, hints=hints, today=today)
     offers = _product_offers(ld, meta, ex)
     if not offers:
@@ -199,6 +209,13 @@ def _extract_html(ex: Extraction, body: str, url: str, fr: FetchResult, hints: d
     for offer in offers:
         _enrich(offer, scan, meta, ex, url, hints, profile)
 
+    # A delivery restriction describes the displayed address, not global stock.
+    if len(offers) == 1:
+        restriction = re.search(r"(?i)este producto no puede enviarse|no se puede enviar a (?:tu|la) direcci[oó]n|"
+                                r"cannot be shipped to (?:your|the selected) (?:location|address)", full)
+        if restriction:
+            offers[0].extra["delivery"] = "unavailable_at_displayed_address"
+            offers[0].evidence.append(restriction.group())
     if offers and all(o.availability == UNKNOWN for o in offers) and llm is not None and has_product_markup:
         llm_text = "\n".join([headline, phrases.window_after(full, headline, 4000),
                               "BUTTONS: " + "; ".join(c.text for c in scan.controls if not c.hidden)[:600]])
