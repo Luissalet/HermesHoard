@@ -5581,7 +5581,7 @@
   },
   {
     "name": "travel_destination",
-    "description": "Buscar destinos y consultar previsiones por fechas locales. Search by public town name in query and optional two-letter country. Never supply booking data, private addresses or identifiers. Select one returned place_id in a separate call. Optional start_date and inclusive end_date are filtered locally. No dates gives seven days. Check state, available_from and available_to before describing your trip. Weather model from Open-Meteo and GeoNames for non-commercial use.",
+    "description": "Buscar destinos y consultar previsiones por fechas locales.\nSearch by public town name in query and optional two-letter country. Never supply booking data, private addresses or identifiers. Select one returned place_id in a separate call. Optional start_date and inclusive end_date are filtered locally. No dates gives seven days. Check state, available_from and available_to before describing your trip. Forecasts from Open-Meteo and places from GeoNames for non-commercial use. Sinónimos: tiempo en destino, previsión del viaje.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
