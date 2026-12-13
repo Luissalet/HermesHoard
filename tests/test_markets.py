@@ -121,6 +121,10 @@ def test_automatic_market_guide(monkeypatch):
     assert out["names"] == ["blue cloud","nube azul"] and out["best"]["total"] == 100
     refs = out["market"][0]["references"]
     assert [(r["language"],r["max_charges_to_beat"]) for r in refs] == [("es",4.99),("en",3.99)]
+    import pytest
+    with pytest.raises(sh.TantalusError):
+        sh.research(None,arg.model_copy(update={"query":"ETB Blue Cloud (Sol Rojo)"}))
+    assert sh.intent(arg.model_copy(update={"query":"ETB Nube Azul sin Pokémon Center"}))[0] == ["nube azul"]
     guide["price_date"] = "2026-04-01"
     old = sh.research(None,arg)["market"][0]
     assert old["stale"] and "max_charges_to_beat" not in old["references"][0]
@@ -132,6 +136,10 @@ def test_automatic_market_guide(monkeypatch):
 
 def test_wrong_product_after_language():
     import pytest
-    for query in ("ETB Blue Cloud en inglés Pokémon Center", "ETB Blue Cloud en español o Sol Rojo"):
+    for lang, code in (("francés","fr"), ("alemán","de"), ("italiano","it")):
+        terms, _, languages, _ = sh.intent(args().model_copy(update={"query":f"ETB Nube Azul en español o en {lang}"}))
+        assert terms == ["nube azul"] and languages == {"es", code}
+    for query in ("ETB Blue Cloud en inglés Pokémon Center", "ETB Blue Cloud en español o Sol Rojo",
+                  "ETB Nube Azul en español edición especial"):
         with pytest.raises(sh.TantalusError):
             sh.intent(args().model_copy(update={"query":query}))

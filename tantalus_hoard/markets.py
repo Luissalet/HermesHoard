@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field
 
 from . import resale
+from .errors import TantalusError
 from .compare import _fold, _link
 
 
@@ -62,6 +63,9 @@ def preview(call, a, names, etb, issues):
     en, es = (_fold(edition.get(k) or "") for k in ("en", "es"))
     if (guide.get("provider") == "slabr" and edition.get("id") and en and es and names[0] in (en, es)
             and all(2 <= len(n) <= 100 for n in (en, es))):
+        aliases = {_fold(s) for s in a.aliases}
+        if any(n not in (en, es) and n not in aliases for n in names):
+            raise TantalusError("invalid", "These set names do not identify the same English and Spanish edition.")
         names[:] = list(dict.fromkeys([en, *(x for x in names if x != es), es]))
     return result
 
