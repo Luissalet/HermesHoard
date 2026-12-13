@@ -77,3 +77,50 @@ def test_accessories(query, title):
 ])
 def test_accessory_requested_or_included(query, title):
     assert not product_query.requirements(query, title, strict=True)
+
+
+def test_continuation_retains_discovered_translation(monkeypatch):
+    svc = SimpleNamespace(offer_batches=OfferBatches())
+    urls = [f"https://shop{i}.example/item" for i in range(2)]
+    a = sh.ResearchArgs(query="ETB Nube Azul en inglés", postcode="28001", province="Madrid",
+                        limit=1, resale=False)
+    calls = []
+
+    def engine(tool, args):
+        if tool == "market":
+            calls.append(tool)
+            return {"guide": {"provider": "slabr", "set": {"id": "set", "en": "Blue Cloud", "es": "Nube Azul"}}}
+        if tool == "discover":
+            return {"hits": [dict(url=url, title="Blue Cloud ETB") for url in urls]}
+        return dict(state="quoted", url=args["url"], price=20, shipping=3, fees=1, total=24, method="Home",
+                    postcode=a.postcode, country="ES", quantity=1, currency="EUR", title="Blue Cloud Elite Trainer Box (EN)")
+
+    monkeypatch.setattr(sh, "magellan", engine)
+    monkeypatch.setattr(sh, "compare", lambda *_: {"offers": []})
+    first = sh.research(svc, a)
+    second = sh.research(svc, a.model_copy(update={"continuation": first["continuation"]}))
+    assert calls == ["market"]
+    assert first["names"] == second["names"] == ["blue cloud", "nube azul"]
+    assert [r["state"] for r in second["offers"]] == ["quoted", "quoted"]
+
+
+def test_accessories_in_shopping_and_auction(monkeypatch):
+    url = "https://www.ebay.es/itm/123456789012"
+    accessory = "Mando para Nintendo Switch 2"
+    title = "Nintendo Switch 2"
+    a = sh.ResearchArgs(query=title, postcode="28001", province="Madrid")
+
+    def engine(tool, args):
+        if tool == "market":
+            return dict(provider="google_shopping", currency="EUR", state="observed",
+                        items=[dict(title=accessory, price=45), dict(title=title, price=410)])
+        assert tool == "discover"
+        return {"hits": [dict(url=url, title=title)]}
+
+    monkeypatch.setattr(sh, "magellan", engine)
+    monkeypatch.setattr(sh, "compare", lambda *_: {"offers": []})
+    monkeypatch.setattr(sh.resale, "catalog", lambda *_: ("catalog", {}))
+    monkeypatch.setattr(sh.resale, "browse", lambda *_: {"url": url, "data": {"products": [{"name": accessory}]}})
+    result = sh.research(None, a)
+    assert len(result["market"]) == 1
+    assert result["market"][0]["items"] == [dict(title=title, price=410)]
