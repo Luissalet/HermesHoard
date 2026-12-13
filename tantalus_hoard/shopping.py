@@ -28,6 +28,7 @@ class ResearchArgs(BaseModel):
     languages: list[str] = Field(default_factory=list, max_length=8, description="Accepted product languages (ISO codes)")
     urls: list[str] = Field(default_factory=list, max_length=12, description="Optional product or comparison links")
     search: bool = True
+    expand_stores: bool = Field(False, description="With search, add short Spanish searches and check different hosts first")
     market: bool = Field(True, description="Check Shopping, store pickup and language price references separately")
     market_references: list[markets.Reference] = Field(default_factory=list, max_length=8,
         description="Optional external EU by-language observations up to two days old, never used as cart quotes")
@@ -122,6 +123,39 @@ def plan_queries(terms, etb):
     queries = [first + " Elite Trainer Box", last + " ETB precio", first + " Elite Trainer Box site:tcgping.com",
                 last + " caja entrenador elite site:es.wallapop.com", first + " ETB English Spain shipping"]
     return list(dict.fromkeys(queries))
+
+
+def store_queries(names, etb, book):
+    """Short public searches. Never use these terms as purchase criteria."""
+    if book:
+        return [f'"{book}" envío', f'{book} comprar online']
+    if etb:
+        return [f'"{name}" ETB tienda' for name in names[:3]]
+    core = product_query.core(names[0])
+    words = core.split()
+    if not words:
+        return []
+    code = next((w for w in words[1:] if re.fullmatch(r"\d{4,8}", w)), None)
+    model = f"{words[0]} {code}" if code else core
+    spaced = re.sub(r"\b(\d+)(gb|tb|mah|hz|mm|w)\b", r"\1 \2", model)
+    spaced = re.sub(r"\b([a-z]{1,4})(\d{2,}[a-z]+\d\w*)\b", r"\1-\2", spaced)
+    return [f'{spaced} precio comprar', f'"{spaced}" España', f'{model} envío incluido']
+
+
+def shop_host(row):
+    return host_of(row["url"]).removeprefix("www.")
+
+
+def spread_stores(candidates):
+    """Visit a new host before another result there, keeping all supplied links first."""
+    counts = {}
+    waves = []
+    for row in candidates:
+        host = shop_host(row)
+        wave = counts.get(host, 0)
+        counts[host] = wave + 1
+        waves.append((-1 if row["priority"] == 0 else wave, row))
+    return [row for _, row in sorted(waves, key=lambda pair: pair[0])]
 
 
 def compatible_format(text, names):
@@ -347,6 +381,17 @@ def _discover(svc, a, names, etb, langs):
                         codes.add(candidate)
             add(url, title, "web", 2 if "/item/" in url else 3)
 
+        if a.expand_stores:
+            short = store_queries(names, etb, book)
+            more = magellan("discover", {"queries": short, "languages": ["es-ES"], "limit": 35})
+            report.extend(more.get("searches", []))
+            if more.get("error"):
+                issues.append(more["error"])
+            for hit in more.get("hits", []):
+                if book:
+                    id_hits.append(hit)
+                add(hit["url"], hit.get("title") or "", "store_search", 3)
+
     def market_matches(title, terms, is_etb):
         return matches(title, terms, is_etb) and (
             is_etb or not product_query.requirements(a.query, title, strict=False))
@@ -422,6 +467,8 @@ def _discover(svc, a, names, etb, langs):
         leaders.extend([row for row in candidates if row["priority"] == priority][:count])
     leaders.extend([x for x in resale_rows if x not in leaders][:2])
     candidates = leaders + [row for row in candidates if row not in leaders]
+    if a.search and a.expand_stores:
+        candidates = spread_stores(candidates)
     requested = list(dict.fromkeys(([book] if book else []) + supplied)) if a.search else []
     checks = identifiers.check(magellan, id_hits, requested, book, book_title, names, ETB if etb else None)
     return dict(identifier_checks=checks, names=names, candidates=candidates, market=market, searched=searched, report=report, issues=issues, rows=[])
@@ -542,7 +589,11 @@ def research(svc, a):
                 gap = Decimal(str(best["total"])) - Decimal(str(row.get("with_protection", row["observed_price"])))
                 if gap > 0 and Decimal(str(row.get("shipping_from", 0))) < gap:
                     row["extra_cost_to_tie"] = float(gap)
-    return dict(identifier_checks=snapshot.get("identifier_checks", []), budget=budget, over_budget_count=sum(row.get("budget_status")=="above" for row in verified),
+    coverage = dict(expanded=a.search and a.expand_stores,
+                    additional_candidates=sum(row["source"] == "store_search" for row in candidates),
+                    candidate_hosts=len({shop_host(row) for row in candidates}),
+                    checked_hosts=len({shop_host(row) for row in rows}))
+    return dict(store_coverage=coverage, identifier_checks=snapshot.get("identifier_checks", []), budget=budget, over_budget_count=sum(row.get("budget_status")=="above" for row in verified),
                 below_budget_count=sum(row.get("budget_status")=="below" for row in verified),
                 market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,

@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+With search enabled, set `expand_stores=true` in `offer_research` for up to three short Spanish searches. Supplied links stay first. Additional sites precede repeat visits. Repeat the flag on continuation. `store_coverage` counts candidate and checked hosts (ignoring www), including failed attempts. `additional_candidates` counts retained links attributed to the extra search. None of these counts confirms a price.
+
 For a supplied GTIN or an ISBN in `offer_research`, check `identifier_checks`. Each observation requires the code in the URL path and a literal match in a readable Magellan snapshot. `start` and `end` locate the identifier in Unicode characters. Check `matched_pages`, `attempted` and up to three sources per code. `terms_present`, `terms_missing` and `mixed_titles` compare words only. `code_seen` means an ISBN without title terms. `unconfirmed` has no usable page match. No substitution or price is inferred.
 
 For `web_search` and `search_space_scan` with channels, `web_evidence` and `search_space_evidence`, pass optional `include_domains` (1–6) and `exclude_domains` (up to 32) as ASCII host names. Omit unused lists. Subdomains match and exclusions win. Repeat filters for each call. Check `outside_domains` after redirects. These rules restrict evidence, not network access.
