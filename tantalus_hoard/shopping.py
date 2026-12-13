@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
-from . import markets, resale
+from . import markets, product_query, resale
 from .compare import CompareArgs, _fold, _link, _site, compare
 from .extract import extract
 from .errors import TantalusError
@@ -67,6 +67,9 @@ def gtin(value):
 
 def intent(a):
     raw = a.query
+    book = product_query.isbn(raw)
+    if book:
+        return [book], False, set(x.lower() for x in a.languages), plan_queries([book], False)
     folded = _fold(raw)
     etb = bool(ETB.search(folded))
     if etb:
@@ -88,6 +91,8 @@ def intent(a):
         part = re.sub(r"^(?:(?:donde|puedo|encontrar|comprar|la|el|una?|busco|quiero|buscar|mejor|cheap|buy|the) )+", "", part)
         part = re.sub(r"^(?:de |del )", "", ETB.sub(" ", part).strip())
         part = re.sub(r"\bpokemon(?: tcg)?\b", "", part).strip() if etb else part
+        if not etb:
+            part = product_query.clean_term(part)
         part = " ".join(part.split())
         if len(part) >= 2 and part not in terms and not re.fullmatch(rf"(?:{LANG_WORDS}|en|es|o|y| )+", part):
             terms.append(part)
@@ -100,10 +105,14 @@ def intent(a):
 def plan_queries(terms, etb):
     first = terms[0]
     last = terms[-1]
-    queries = ([first + " Elite Trainer Box", last + " ETB precio", first + " Elite Trainer Box site:tcgping.com",
+    if not etb:
+        if re.fullmatch(r"97[89]\d{10}",first):
+            return [f'"{first}" comprar precio libro', f'"{first}" librería España', f'"{first}" editorial']
+        core = product_query.core(first)
+        return list(dict.fromkeys([first+" precio tienda España", core+" comprar online España",
+            core+" site:idealo.es/precios",last+" site:es.wallapop.com", core+" site:klarna.com/es"]))
+    queries = [first + " Elite Trainer Box", last + " ETB precio", first + " Elite Trainer Box site:tcgping.com",
                 last + " caja entrenador elite site:es.wallapop.com", first + " ETB English Spain shipping"]
-               if etb else [first + " comprar precio", last + " en stock", first + " buy Spain shipping",
-                            last + " site:es.wallapop.com", first + " comparar precios"])
     return list(dict.fromkeys(queries))
 
 
@@ -117,7 +126,7 @@ def compatible_format(text, names):
 
 def matches(title, names, etb):
     text = _fold(title)
-    if not any(set(n.split()) <= set(text.split()) for n in names):
+    if not any(set(n.split()) <= set(text.split()) if etb else product_query.contains(title, n) for n in names):
         return False
     if not compatible_format(text, names):
         return False
@@ -153,10 +162,12 @@ def check_quote(row, q, a, criteria):
     title = q.get("title", "")
     if a.variant and q.get("variant") != a.variant:
         return dict(row, reason="different_variant")
-    if not matches(title, names, etb):
-        return dict(row, state="excluded", reason="wrong_product", title=title)
     row["title"] = title
     variant = next((v["name"] for v in q.get("variants", []) if v["id"] == q.get("variant")), "")
+    if not matches(title if etb else title+" "+variant, names, etb):
+        if not etb and re.fullmatch(r"97[89]\d{10}", names[0]):
+            return dict(row, reason="identifier_unconfirmed")
+        return dict(row, state="excluded", reason="wrong_product", title=title)
     if not compatible_format(_fold(variant), names) or (etb and OTHER.search(_fold(variant))):
         return dict(row, state="excluded", reason="wrong_product")
     label = " ".join([title, variant, q.get("language_badge", "")])
@@ -176,6 +187,10 @@ def check_quote(row, q, a, criteria):
             or sum(amounts[:3]) != amounts[3] or not q.get("method")):
         return dict(row, reason="inconsistent_total")
     row["cart"] = {k: q[k] for k in (*keys, "currency", "method")}
+    if not etb:
+        restriction = product_query.requirements(a.query, title+" "+variant, strict=True)
+        if restriction:
+            return dict(row, reason=restriction, state="excluded" if restriction.startswith("wrong_") else "pending")
     if accepted and not langs:
         return dict(row, reason="language_unconfirmed")
     if accepted and langs.isdisjoint(accepted):
@@ -211,6 +226,8 @@ def research(svc, a):
     if "" in codes:
         raise TantalusError("invalid", "Check the UPC/EAN length and check digit.")
     links = {}
+    floors = {}
+    book = product_query.isbn(a.query)
     report = []
     issues = []
     destination = dict(postcode=a.postcode, province=a.province, city=a.city)
@@ -230,7 +247,9 @@ def research(svc, a):
             return
         title = title or ""
         # Listing IDs before a slug are not quantities (e.g. /items/12345-etb-...).
-        path = re.sub(r"/\d{6,}(?=[-/])", "/", urlsplit(url).path)
+        if not etb and product_query.requirements(a.query, title, strict=False):
+            return
+        path = urlsplit(url).path if book else re.sub(r"/\d{6,}(?=[-/])", "/", urlsplit(url).path)
         if priority and not matches(title + " " + path, names, etb):
             return
         if url not in links or links[url]["priority"] > priority:
@@ -262,9 +281,23 @@ def research(svc, a):
                 report.append(dict(query=query, count=len(results), errors=errors))
         for hit in hits:
             url = hit["url"]
-            add(url, hit.get("title") or "", "web", 2 if "/item/" in url else 3)
+            title = hit.get("title") or ""
+            if a.market and not etb and matches(title, names, False):
+                floor = product_query.indexed(hit)
+                if floor and not product_query.requirements(a.query, title, strict=bool(product_query.BASIC.search(_fold(a.query)))):
+                    floors[url] = floor
+            # A checksum-valid barcode in an exact matching product path is a discovery hint only.
+            if (not etb and not book and matches(title, names, False)
+                    and not product_query.requirements(a.query,title,strict=True)):
+                path = urlsplit(_link(url) or "").path
+                for candidate in re.findall(r"(?<!\d)\d{12,14}(?!\d)",path):
+                    if gtin(candidate):
+                        codes.add(candidate)
+            add(url, title, "web", 2 if "/item/" in url else 3)
 
     market = markets.inspect_markets(magellan, a, criteria, matches, language, add, report, issues, preview) if a.market else []
+
+    market.extend(list(floors.values())[:6])
 
     def comparison(row):
         return host_of(row["url"]).removeprefix("www.") in {
@@ -307,8 +340,12 @@ def research(svc, a):
                         continue
                     add(url, title, source, 6)
 
-    candidates = sorted((x for x in links.values() if not comparison(x)),
-                        key=lambda x: (x["priority"], x["observed_price"] or float("inf")))
+    def priority_key(x):
+        host = host_of(x["url"]).removeprefix("www.")
+        aggregator = host in ("idealo.es", "klarna.com", "kelkoo.es", "google.es")
+        option_missing = not etb and product_query.requirements(a.query, x["title"], strict=True)
+        return (x["priority"], aggregator, bool(option_missing), x["observed_price"] or float("inf"))
+    candidates = sorted((x for x in links.values() if not comparison(x)), key=priority_key)
     # Reserve room for direct shops and marketplaces even with a long price index.
     leaders = [row for row in candidates if row["priority"] == 0]
     # Prefer listings explicitly naming a requested language and a sealed unit.
@@ -326,7 +363,7 @@ def research(svc, a):
     leaders.extend([x for x in resale_rows if x not in leaders][:2])
     candidates = leaders + [row for row in candidates if row not in leaders]
     # Quotes must be fresh. A comparison site or a cached price is never a substitute.
-    def verify(row):
+    def inspect_candidate(row):
         row = dict(row)
         row.pop("priority")
         url = row["url"]
@@ -349,19 +386,47 @@ def research(svc, a):
         except Exception as exc:
             return dict(row, reason=type(exc).__name__)
         result = check_quote(row, q, a, criteria)
-        if q.get("reason") == "unsupported_store":
+        if q.get("reason") == "unsupported_store" or (
+                not etb and result["state"] == "pending" and q.get("reason") in (
+                    "check_currency_tax_or_cart","check_currency_tax","incomplete_cart","missing_charges")):
             page, error = inspect(svc, url)
+            if page and not error and len(page.offers) > 1 and not etb:
+                options = {o.price for o in page.offers if o.currency == "EUR" and o.price and o.price > 0
+                           and matches(o.title or "", names, False)
+                           and not product_query.requirements(a.query, o.title or "", strict=False)
+                           and o.availability == "IN_STOCK"}
+                if options:
+                    result.update(price_options=sorted(options)[:6], reason="multiple_prices")
             if page and not error and len(page.offers) == 1:
                 offer = page.offers[0]
                 result.update(title=offer.title or page.title, observed_price=offer.price, currency=offer.currency)
+                evidence = result["title"] or ""
+                if book:
+                    code = gtin(getattr(offer, "ean", "")) or gtin(getattr(offer, "sku", ""))
+                    if code and code != book:
+                        return dict(result, state="excluded", reason="wrong_identifier")
+                    if code == book:
+                        evidence += " " + book
+                        result["gtin"] = book
+                restriction = "" if etb else product_query.requirements(a.query,evidence,strict=True)
                 if offer.availability in ("OUT_OF_STOCK", "PREORDER", "LOCAL_PICKUP"):
                     result.update(state="excluded", reason=offer.availability.lower())
-                elif not matches(result["title"] or "", names, etb):
-                    result.update(state="excluded", reason="wrong_product")
+                elif not matches(evidence, names, etb):
+                    result.update(state="pending" if book else "excluded", reason="identifier_unconfirmed" if book else "wrong_product")
+                elif restriction:
+                    result.update(state="excluded" if restriction.startswith("wrong_") else "pending", reason=restriction)
                 else:
                     result["reason"] = "shipping_pending"
             elif error:
                 result["reason"] = error
+        return result
+
+    def verify(row):
+        result = inspect_candidate(row)
+        if not etb and result["state"] == "pending" and result.get("observed_price") and not result.get("cart"):
+            restriction = product_query.requirements(a.query, result.get("title") or "", strict=True)
+            if restriction:
+                result.update(reason=restriction, state="excluded" if restriction.startswith("wrong_") else "pending")
         return result
 
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -375,11 +440,11 @@ def research(svc, a):
             for ref in source.get("references", []):
                 ref["max_charges_to_beat"] = cost_ceiling(best["total"], ref["price"])
         for row in rows:
-            if row["state"] == "pending" and not row.get("cart") and row.get("currency") == "EUR" and row.get("observed_price"):
+            if row["state"] == "pending" and not row["reason"].endswith("_unconfirmed") and not row.get("cart") and row.get("currency") == "EUR" and row.get("observed_price"):
                 gap = Decimal(str(best["total"])) - Decimal(str(row.get("with_protection", row["observed_price"])))
                 if gap > 0 and Decimal(str(row.get("shipping_from", 0))) < gap:
                     row["extra_cost_to_tie"] = float(gap)
     return dict(market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
                 remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
-                note="Market observations never rank. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
+                note="Market observations never rank. Indexed comparison floors may cover other variants and are not verified offers. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
