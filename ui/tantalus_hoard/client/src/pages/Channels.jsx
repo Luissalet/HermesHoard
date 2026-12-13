@@ -45,7 +45,7 @@ export function Channels({space, t, refresh, busy, wait}) {
     <summary className="cursor-pointer font-semibold">{t("Buscar por canales","Search by channel")}</summary>
     <p>{t("Magellan recibe la consulta pública y las opciones de esta búsqueda. Las pistas nuevas quedan pendientes de revisión. La búsqueda diaria sigue igual.",
       "Magellan receives the public query and these search options. New leads await review. Daily search is unchanged.")}</p>
-    <form onSubmit={submit}>
+    <form onSubmit={submit} onChange={()=>{show(null);fail(null);}}>
       <fieldset disabled={busy} className="space-y-3">
         <legend className="sr-only">{t("Canales","Channels")}</legend>
         <div className="ss-actions">{Object.entries(names).map(([v, name])=>
