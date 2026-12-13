@@ -116,3 +116,24 @@ def test_decimal_weight_and_intervals():
     assert sh.matches("Acme grano 1500g", names, False)
     assert not sh.matches("Acme grano 1,5 kg", ["Acme grano 5 kg"], False)
     assert pq.requirements("Acme talla 42", "Acme tallA 42-45", strict=True)
+
+
+@pytest.mark.parametrize(
+    "wording", ["no menos de 50 euros", "no inferior a 50 €", "not under €50", "at least €50"]
+)
+def test_minimum(wording):
+    term, limit = purchase.spending("Acme " + wording)
+    assert term.strip() == "Acme" and limit == dict(currency="EUR", minimum=50)
+    assert not purchase.within_budget(49.99, limit)
+    assert purchase.within_budget(50, limit)
+    assert purchase.within_budget(60, limit)
+
+
+def test_ranges_and_model_suffixes():
+    _, limit = purchase.spending("Acme no más de 50 €")
+    assert purchase.within_budget(50, limit) and not purchase.within_budget(51, limit)
+    with pytest.raises(sh.TantalusError):
+        purchase.spending("Acme no menos de 50 €", 45)
+    assert pq.requirements("Acme OG talla 42", "Acme OG talla 42 o 43", strict=True)
+    assert sh.matches("Acme Q8 Max+", ["Acme Q8 Max Plus"], False)
+    assert not pq.requirements("Acme Q8 Max Plus", "Acme Q8 Max+", strict=True)

@@ -83,8 +83,8 @@ export function Delivery({ query, tr, language }) {
     </form>
     {err && <p role="alert">{err}</p>}
     {results && <div aria-live="polite" className="space-y-2">
-      <h3>{results.best ? tr("Menor total comprobado","Lowest verified total")+" · "+money(results.best.total) :results.over_budget_count?tr("Sin total confirmado dentro del presupuesto","No verified total within budget"):tr("Sin total confirmado","No confirmed total")}</h3>
-      {results.budget && <p>{tr("Presupuesto con envío", "Delivered budget")} {results.budget.inclusive?"≤":"<"} {money(results.budget.amount)}</p>}
+      <h3>{results.best ? tr("Menor total comprobado","Lowest verified total")+" · "+money(results.best.total) :(results.over_budget_count||results.below_budget_count)?tr("Sin total confirmado dentro del presupuesto","No verified total within budget"):tr("Sin total confirmado","No confirmed total")}</h3>
+      {results.budget && <p>{tr("Presupuesto con envío", "Delivered budget")} {results.budget.minimum!=null && " ≥ "+money(results.budget.minimum)} {results.budget.amount!=null && (results.budget.inclusive?" ≤ ":" < ")+money(results.budget.amount)}</p>}
       {results.issues.includes("isbn_title_match_unconfirmed") && <p>{tr("No se pudo confirmar que el título coincida con el ISBN.", "Could not confirm a match between title and ISBN.")}</p>}
       <p className="help">{results.destination.postcode} · {results.names.join(" / ")}{results.candidate_count>0 && <> · {results.checked} / {results.candidate_count} {tr("ofertas revisadas para envío","delivery offers checked")}</>}</p>
       {results.market?.length>0 && <section className="space-y-2">
@@ -114,7 +114,7 @@ export function Delivery({ query, tr, language }) {
       </section>}
       {results.offers.map(row=><article key={row.url} className="compare-lead space-y-1">
         <ExtLink href={row.url} className="font-semibold">{new URL(row.url).hostname} · {row.title || row.url} ↗</ExtLink>
-        {row.within_budget===false && <strong className="block">{tr("Supera el presupuesto", "Over budget")}</strong>}
+        {row.within_budget===false && <strong className="block">{row.budget_status==="below"?tr("Por debajo del mínimo", "Below minimum"):tr("Supera el presupuesto", "Over budget")}</strong>}
         {row.state==="quoted" ? <div>{money(row.price)} + {money(row.shipping)} {row.fees>0 && "+ "+money(row.fees)} = <strong>{money(row.total)}</strong> · {row.method}</div> :
           <div>{row.state==="excluded"?tr("Descartado","Excluded"):tr("Pendiente","Pending")} · {reasons[row.reason]?tr(...reasons[row.reason]):row.reason}
             {!row.cart && !row.advertised && !row.with_protection && row.observed_price && row.currency==="EUR" ? " · "+money(row.observed_price)+tr(" sin portes"," before shipping") : ""}

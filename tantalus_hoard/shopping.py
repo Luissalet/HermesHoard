@@ -488,6 +488,8 @@ def research(svc, a):
     if budget:
         for row in verified:
             row["within_budget"] = purchase.within_budget(row["total"], budget)
+            if not row["within_budget"]:
+                row["budget_status"] = "below" if row["total"] < budget.get("minimum", 0) else "above"
     best = next((row for row in verified if row.get("within_budget", True)), None)
     if best:
         for source in market:
@@ -500,7 +502,8 @@ def research(svc, a):
                 gap = Decimal(str(best["total"])) - Decimal(str(row.get("with_protection", row["observed_price"])))
                 if gap > 0 and Decimal(str(row.get("shipping_from", 0))) < gap:
                     row["extra_cost_to_tie"] = float(gap)
-    return dict(budget=budget, over_budget_count=sum(row.get("within_budget") is False for row in verified),
+    return dict(budget=budget, over_budget_count=sum(row.get("budget_status")=="above" for row in verified),
+                below_budget_count=sum(row.get("budget_status")=="below" for row in verified),
                 market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
                 remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
