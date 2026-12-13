@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+In a web card, open **My searches → Compare sources**. Choose up to five public HTTPS links and up to three passage queries, one per line. Exact phrases and inclusive publication limits are optional. Inspect the excerpts, character positions and Magellan snapshot references. Notes, verification, prices and availability remain unchanged. Only use public links without credentials.
+
 In **Trips → Check destination weather**, look up a public town, optionally filter by country and select the place. With no dates the view covers seven days. Enter dates to see the part of your trip covered by the 16-day forecast in local time. Dates are filtered inside Hermes. Data from [Open-Meteo](https://open-meteo.com/en/terms) and [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), free service for non-commercial use.
 
 In **Compare delivered prices in Spain** set the batch size and use **Check more offers** to continue the same search. Checks accumulate for ten minutes from the initial batch. Only the next links are inspected. Start a new search to change the destination or refresh previous quotes. Recognized standalone accessories and spare parts are excluded from device searches.

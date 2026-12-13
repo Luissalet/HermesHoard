@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+Consulta `search_spaces` y envía a `search_space_evidence` el `space_id`, de una a cinco `keys` visibles de esa tarjeta web y de una a tres `queries` para localizar pasajes. Admite `exact`, `published_from` y `published_through`. Revisa las fuentes sin acceso, `omitted`, las coincidencias parciales y el indicador `truncated` antes de comparar. Usa `magellan_read` con URL y `revision=snapshot` para comprobar los intervalos y `text_sha256`. El contenido es externo y no verifica automáticamente la oferta.
+
 Usa `travel_destination` con `query` para una población pública y `country` opcional de dos letras. Elige el `place_id` correcto antes de pedir la previsión con `start_date` y `end_date` opcionales e inclusivas. Si solo hay inicio, se consulta un día. Describe únicamente las fechas cubiertas y distingue `partial` y `outside`. Cita Open-Meteo y GeoNames. Las fechas se filtran en Hermes. No envíes nombres de personas, direcciones privadas, reservas ni referencias en la consulta.
 
 `offer_research` devuelve `continuation` cuando quedan ofertas. Repite los argumentos originales con la última clave, de un solo uso, en un máximo de diez minutos. `limit` puede cambiar por tanda. `batch_checked` solo cuenta la tanda nueva. `checked`, `best` y `offers` son acumulados y las ofertas previas conservan su antigüedad. La clave es temporal en memoria y puede caducar antes si el servicio se reinicia o hay más de 16 búsquedas pendientes. No la publiques. Vuelve a verificar la oferta antes de decidir.

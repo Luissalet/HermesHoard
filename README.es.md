@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+Abre una tarjeta web en **Mis búsquedas → Contrastar fuentes**, elige hasta cinco enlaces HTTPS públicos e indica hasta tres consultas, una por línea. Puedes exigir frases exactas y fechas de publicación. Hermes muestra los pasajes, su posición y la referencia de lectura de Magellan. Las notas y los campos de verificación, precio y disponibilidad se conservan. Usa solo enlaces públicos sin credenciales.
+
 En **Viajes → Consultar el tiempo en destino**, busca una localidad pública, indica el país si hace falta y elige el lugar. Sin fechas se muestran siete días. Con fechas se muestran los días del viaje que cubre la previsión de 16 días en hora local. Hermes indica si la cobertura es parcial o si el viaje está fuera del intervalo. Las fechas se filtran localmente. Datos de [Open-Meteo](https://open-meteo.com/en/terms) y [GeoNames](https://www.geonames.org/) bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), servicio gratuito para uso no comercial.
 
 En **Comparar con envío a España** elige cuántas ofertas comprobar en cada tanda y pulsa **Comprobar más ofertas** para continuar. Las comprobaciones se acumulan durante diez minutos desde la primera tanda y se conserva la búsqueda original. Se revisan solo los enlaces siguientes. Para cambiar el destino o actualizar ofertas anteriores inicia otra búsqueda. Los accesorios y repuestos reconocidos se excluyen al buscar un dispositivo.
