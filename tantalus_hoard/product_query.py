@@ -132,6 +132,8 @@ def contains(text, name):
         ) <= set(_fold(text).split())
     key = core(name)
     words = set(canonical(text).split())
+    if re.search(r"\w\+(?=\s|$|[,.)])", text):
+        words.add("plus")
     if "sdxc" in key.split() and any(x.startswith("microsd") for x in words):
         return False
     return set(key.split()) <= words
@@ -160,7 +162,9 @@ def requirements(query, text, *, strict):
         if strict and not NO_GAME.search(evidence):
             return "variant_unconfirmed"
     if SIZE.search(request):
-        if strict and re.search(r"\b(?:talla|eu|size)\s+\d{2}\s+(?:a |to |y |and )?[2-5]\d\b", evidence):
+        if strict and re.search(
+            r"\b(?:talla|eu|size)\s+\d{2}\s+(?:a |to |y |and |o |or |hasta )?[2-5]\d\b", evidence
+        ):
             return "variant_unconfirmed"
         want = {m.groups() for m in SIZE.finditer(request)}
         sizes = {m.groups() for m in SIZE.finditer(evidence)}
