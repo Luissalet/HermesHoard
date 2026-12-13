@@ -32,13 +32,20 @@ ETB = re.compile(r"\b(?:etb|elite trainer box|caja (?:de )?entrenador (?:de )?el
 OTHER = re.compile(r"\b(?:pokemon center|booster bundle|sleeves|fundas|protector|empty|vacia|abierta|opened|"
                    r"replica|rip (?:and )?ship|precinto roto|sin sobres|lote|case of|pack de [2-9]|[2-9] etb|"
                    r"x[2-9]|[2-9]x|caja de sobres|booster box|preorder|preventa|reserva)\b")
+LANG_CODE = re.compile(r"(?:\(|\[)\s*(EN|ES|FR|DE|IT|PT|JA|JP|ZH|CH|ENG|ESP)\s*(?:\)|\])", re.I)
+ACCESSORY = re.compile(r"\b(?:fundas?|carcasas?|protectores?|protectoras?|protective cases?|sleeves?|"
+                       r"estuches?|covers?|accesorios?|accessories|screen protectors?|repuestos?|compatibles? con)\b")
+MULTIPLE = re.compile(r"\b(?:(?:lote|pack|display|case|set|caja)\s+(?:(?:de|of)\s+)?(?:[2-9]|\d{2,})|"
+                      r"(?:[2-9]|\d{2,})\s*(?:unidades|units|boxes|cajas|etbs?|pack)|x(?:[2-9]|\d{2,}))\b")
 LANGS = {"es": "espanol|castellano|spanish|esp", "en": "ingles|english|eng|englisch",
          "fr": "frances|french|francais", "de": "aleman|deutsch|german", "it": "italiano|italian",
-         "pt": "portugues|portuguese", "ja": "japones|japanese|jp|jpn"}
+         "pt": "portugues|portuguese", "ja": "japones|japanese|jp|jpn", "zh": "chino|chinese|chn"}
 
 
 def language(text):
-    return {k for k, pattern in LANGS.items() if re.search(r"\b(" + pattern + r")\b", _fold(text))}
+    aliases = {"jp": "ja", "ch": "zh", "eng": "en", "esp": "es"}
+    codes = {aliases.get(x.lower(), x.lower()) for x in LANG_CODE.findall(text)}
+    return codes | {k for k, pattern in LANGS.items() if re.search(r"\b(" + pattern + r")\b", _fold(text))}
 
 
 def intent(a):
@@ -46,7 +53,7 @@ def intent(a):
     folded = _fold(raw)
     etb = bool(ETB.search(folded))
     # Keep translated names in parentheses as separate alternatives.
-    names = re.split(r"[()]|\s+/\s+", raw)
+    names = re.split(r"[()]|\s+/\s+", LANG_CODE.sub(" ", raw))
     names.extend(a.aliases)
     terms = []
     for name in names:
@@ -70,9 +77,16 @@ def intent(a):
     return terms, etb, langs, list(dict.fromkeys(queries))
 
 
+def compatible_format(text, names):
+    return not MULTIPLE.search(text) and (
+        not ACCESSORY.search(text) or any(ACCESSORY.search(name) for name in names))
+
+
 def matches(title, names, etb):
     text = _fold(title)
     if not any(set(n.split()) <= set(text.split()) for n in names):
+        return False
+    if not compatible_format(text, names):
         return False
     if etb and (not ETB.search(text) or OTHER.search(text) or
                 re.search(r"\b(?:y|and) (?:llama blanca|white flare)\b", text)):
@@ -110,7 +124,7 @@ def check_quote(row, q, a, criteria):
         return dict(row, state="excluded", reason="wrong_product", title=title)
     row["title"] = title
     variant = next((v["name"] for v in q.get("variants", []) if v["id"] == q.get("variant")), "")
-    if etb and OTHER.search(_fold(variant)):
+    if not compatible_format(_fold(variant), names) or (etb and OTHER.search(_fold(variant))):
         return dict(row, state="excluded", reason="wrong_product")
     label = " ".join([title, variant, q.get("language_badge", "")])
     langs = language(label)
