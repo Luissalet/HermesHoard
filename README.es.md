@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En **Comparar**, el formulario de envío separa Google Shopping, la recogida por provincia en GAME y las referencias europeas por idioma de TCGGO o Cardmarket. Si Shopping está bloqueado, se pueden comprobar enlaces de la búsqueda web. Para añadir referencias públicas introduce por línea la fecha (AAAA-MM-DD), código de idioma, precio en euros y enlace del producto. Solo se usan en esa consulta y quedan sin verificar.
+
 Vigilancia de productos, avisos de compra, seguimiento de envíos y planificación de viajes en un único proceso local.
 
 [English](README.md) · [Referencia de herramientas nativas](provenance/CAPABILITIES.md) · [Procedencia del código](provenance/sources.json)

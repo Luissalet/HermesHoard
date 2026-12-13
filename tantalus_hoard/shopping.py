@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import re
 from concurrent.futures import ThreadPoolExecutor
-from decimal import Decimal
+from decimal import Decimal, ROUND_CEILING
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
-from . import resale
+from . import markets, resale
 from .compare import CompareArgs, _fold, _link, _site, compare
 from .extract import extract
 from .errors import TantalusError
@@ -25,6 +25,9 @@ class ResearchArgs(BaseModel):
     languages: list[str] = Field(default_factory=list, max_length=8, description="Accepted product languages (ISO codes)")
     urls: list[str] = Field(default_factory=list, max_length=12, description="Optional product or comparison links")
     search: bool = True
+    market: bool = Field(True, description="Check Shopping, store pickup and language price references separately")
+    market_references: list[markets.Reference] = Field(default_factory=list, max_length=8,
+        description="Optional external EU by-language observations up to two days old, never used as cart quotes")
     resale: bool = Field(True, description="Include public resale listings, with separate fees and condition")
     gtins: list[str] = Field(default_factory=list, max_length=4, description="Optional exact UPC/EAN codes for extra searches")
     limit: int = Field(10, ge=1, le=20, description="Maximum shops to verify")
@@ -177,6 +180,14 @@ def inspect(svc, url):
         return None, type(exc).__name__
 
 
+def cost_ceiling(total, subtotal):
+    """Largest nonnegative cent amount that still beats the delivered total."""
+    cents = (Decimal(str(total)) - Decimal(str(subtotal))) * 100
+    if not cents.is_finite() or cents <= 0:
+        return None
+    return float((cents.to_integral_value(rounding=ROUND_CEILING) - 1) / 100)
+
+
 def research(svc, a):
     names, etb, langs, queries = criteria = intent(a)
     supplied = list(dict.fromkeys(gtin(x) for x in a.gtins))
@@ -194,6 +205,8 @@ def research(svc, a):
         url = _link(url or "")
         url = resale.item_url(url) or url
         if not url or len(url) > 1800 or not url.startswith("https://") or _site(host_of(url)) == "flagged":
+            return
+        if a.market and markets.provider(url):
             return
         if not a.resale and host_of(url) in {"vinted.es", "wallapop.com", "es.wallapop.com"}:
             return
@@ -229,6 +242,8 @@ def research(svc, a):
         for hit in hits:
             url = hit["url"]
             add(url, hit.get("title") or "", "web", 2 if "/item/" in url else 3)
+
+    market = markets.inspect_markets(magellan, a, criteria, matches, add, report, issues) if a.market else []
 
     def comparison(row):
         return host_of(row["url"]).removeprefix("www.") in {
@@ -331,12 +346,15 @@ def research(svc, a):
     rows.sort(key=lambda x: ({"quoted": 0, "pending": 1, "excluded": 2}[x["state"]], x.get("total", x.get("minimum_total", float("inf")))))
     best = next((r for r in rows if r["state"] == "quoted"), None)
     if best:
+        for source in market:
+            for ref in source.get("references", []):
+                ref["max_charges_to_beat"] = cost_ceiling(best["total"], ref["price"])
         for row in rows:
             if row["state"] == "pending" and not row.get("cart") and row.get("currency") == "EUR" and row.get("observed_price"):
                 gap = Decimal(str(best["total"])) - Decimal(str(row.get("with_protection", row["observed_price"])))
-                if gap > 0:
+                if gap > 0 and Decimal(str(row.get("shipping_from", 0))) < gap:
                     row["extra_cost_to_tie"] = float(gap)
-    return dict(gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
+    return dict(market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
                 remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
-                note="Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
+                note="Market observations never rank. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")

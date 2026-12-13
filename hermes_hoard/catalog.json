@@ -3201,7 +3201,7 @@
   },
   {
     "name": "offer_research",
-    "description": "Comparar precios con envío en España. Find the lowest verified delivered price for one item.\nProvide product query, postcode, province, optional aliases, languages, gtins and URLs. Public resale listings show shipping floors, protection fees and condition separately. Sends destination to shops and uses disposable guest carts, never places orders. Check pending offers, exclusions, source links and provider errors before recommending.",
+    "description": "Comparar precios con envío en España. Find the lowest verified delivered price for one item.\nProvide product query, postcode, province, optional aliases, languages, gtins and URLs. Market data is separate from delivered totals. External market_references are unverified. Public resale listings show shipping floors, protection fees and condition separately. Sends destination to shops and uses disposable guest carts, never places orders. Check pending offers, exclusions, source links and provider errors before recommending.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -3209,6 +3209,43 @@
       "openWorldHint": true
     },
     "inputSchema": {
+      "$defs": {
+        "Reference": {
+          "properties": {
+            "url": {
+              "description": "Clean TCGGO or Cardmarket product URL",
+              "maxLength": 1000,
+              "title": "Url",
+              "type": "string"
+            },
+            "language": {
+              "pattern": "^[a-z]{2}$",
+              "title": "Language",
+              "type": "string"
+            },
+            "price_eur": {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000,
+              "title": "Price Eur",
+              "type": "number"
+            },
+            "observed_on": {
+              "description": "Date the external European price was read, YYYY-MM-DD",
+              "format": "date",
+              "title": "Observed On",
+              "type": "string"
+            }
+          },
+          "required": [
+            "url",
+            "language",
+            "price_eur",
+            "observed_on"
+          ],
+          "title": "Reference",
+          "type": "object"
+        }
+      },
       "properties": {
         "query": {
           "maxLength": 300,
@@ -3264,6 +3301,21 @@
           "default": true,
           "title": "Search",
           "type": "boolean"
+        },
+        "market": {
+          "default": true,
+          "description": "Check Shopping, store pickup and language price references separately",
+          "title": "Market",
+          "type": "boolean"
+        },
+        "market_references": {
+          "description": "Optional external EU by-language observations up to two days old, never used as cart quotes",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "maxItems": 8,
+          "title": "Market References",
+          "type": "array"
         },
         "resale": {
           "default": true,

@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+In **Compare**, the delivery form separates Spanish Google Shopping results, GAME store availability by province and European TCGGO or Cardmarket references by language. When Shopping is blocked, links from regular search can still be checked. Enter optional public observations as one date (YYYY-MM-DD), language code, price in euros and product URL per line. They remain unverified and apply to this request only.
+
 Product watching, shopping alerts, shipment tracking and trip planning in one local process.
 
 [Castellano](README.es.md) · [Native tool reference](provenance/CAPABILITIES.md) · [Source provenance](provenance/sources.json)
