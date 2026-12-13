@@ -52,6 +52,7 @@ export function Delivery({ query, tr, language }) {
     }) : [];
     const args = {query, urls, market:form.has("market"), market_references, resale:form.has("resale"), gtins:form.get("gtins").trim().split(/[,;\s]+/).filter(Boolean), postcode:form.get("postcode"), province:form.get("province"), city:form.get("city"),
       languages:language.toLowerCase().split(/[, /]+/).filter(Boolean), search:!form.has("only"), variant:form.get("variant")};
+    if(form.get("max_total_eur")) args.max_total_eur=Number(form.get("max_total_eur"));
     if (!args.search && !urls.length) {setErr(tr("Añade un enlace.", "Add a link."));return;}
     setErr("");setResults(null);setBusy(true);
     try {setResults(await api.call("offer_research", args));}
@@ -67,6 +68,7 @@ export function Delivery({ query, tr, language }) {
         <Field label={tr("Provincia", "Province")}><input name="province" className="field" required/></Field>
         <Field label={tr("Municipio", "Town")}><input name="city" className="field"/></Field>
       </div>
+      <Field label={tr("Máximo con envío y gastos (€)", "Maximum including shipping and fees (€)")}><input type="number" step="0.01" min="0.01" max="1000000" inputMode="decimal" name="max_total_eur" className="field"/></Field>
       <label className="flex items-center gap-2"><input name="resale" type="checkbox" defaultChecked/>{tr("Incluir reventa y comprobar protección y estado", "Include resale, buyer fees and condition")}</label>
       <label className="flex items-center gap-2"><input name="market" type="checkbox" defaultChecked/>{tr("Consultar Shopping, recogida, referencias por idioma y eBay si incluyes reventa","Check Shopping, pickup, language prices and eBay when resale is enabled")}</label>
       <details>
@@ -81,7 +83,9 @@ export function Delivery({ query, tr, language }) {
     </form>
     {err && <p role="alert">{err}</p>}
     {results && <div aria-live="polite" className="space-y-2">
-      <h3>{results.best ? tr("Menor total comprobado","Lowest verified total")+" · "+money(results.best.total) : tr("Sin total confirmado","No confirmed total")}</h3>
+      <h3>{results.best ? tr("Menor total comprobado","Lowest verified total")+" · "+money(results.best.total) :results.over_budget_count?tr("Sin total confirmado dentro del presupuesto","No verified total within budget"):tr("Sin total confirmado","No confirmed total")}</h3>
+      {results.budget && <p>{tr("Presupuesto con envío", "Delivered budget")} {results.budget.inclusive?"≤":"<"} {money(results.budget.amount)}</p>}
+      {results.issues.includes("isbn_title_match_unconfirmed") && <p>{tr("No se pudo confirmar que el título coincida con el ISBN.", "Could not confirm a match between title and ISBN.")}</p>}
       <p className="help">{results.destination.postcode} · {results.names.join(" / ")}{results.candidate_count>0 && <> · {results.checked} / {results.candidate_count} {tr("ofertas revisadas para envío","delivery offers checked")}</>}</p>
       {results.market?.length>0 && <section className="space-y-2">
         <h4 className="font-semibold">{tr("Recogida y referencias sin envío","Pickup and references before shipping")}</h4>
@@ -110,6 +114,7 @@ export function Delivery({ query, tr, language }) {
       </section>}
       {results.offers.map(row=><article key={row.url} className="compare-lead space-y-1">
         <ExtLink href={row.url} className="font-semibold">{new URL(row.url).hostname} · {row.title || row.url} ↗</ExtLink>
+        {row.within_budget===false && <strong className="block">{tr("Supera el presupuesto", "Over budget")}</strong>}
         {row.state==="quoted" ? <div>{money(row.price)} + {money(row.shipping)} {row.fees>0 && "+ "+money(row.fees)} = <strong>{money(row.total)}</strong> · {row.method}</div> :
           <div>{row.state==="excluded"?tr("Descartado","Excluded"):tr("Pendiente","Pending")} · {reasons[row.reason]?tr(...reasons[row.reason]):row.reason}
             {!row.cart && !row.advertised && !row.with_protection && row.observed_price && row.currency==="EUR" ? " · "+money(row.observed_price)+tr(" sin portes"," before shipping") : ""}

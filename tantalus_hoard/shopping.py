@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
-from . import markets, product_query, resale
+from . import markets, product_query, resale, purchase
 from .compare import CompareArgs, _fold, _link, _site, compare
 from .extract import extract
 from .errors import TantalusError
@@ -18,6 +18,8 @@ from .store import host_of
 
 class ResearchArgs(BaseModel):
     query: str = Field(min_length=2, max_length=300)
+    max_total_eur: float | None = Field(None, gt=0, le=1_000_000, allow_inf_nan=False, strict=True,
+        description="Inclusive maximum delivered total in EUR including all charges. Also understands stricter limits in query.")
     postcode: str = Field(pattern=r"^[0-9]{5}$", description="Spanish reference postcode")
     province: str = Field(min_length=1, max_length=70)
     city: str = Field("", max_length=90)
@@ -66,10 +68,11 @@ def gtin(value):
 
 
 def intent(a):
-    raw = a.query
-    book = product_query.isbn(raw)
+    raw, _ = purchase.spending(a.query, a.max_total_eur)
+    book, title = product_query.book_identity(purchase.product_part(raw))
     if book:
-        return [book], False, set(x.lower() for x in a.languages), plan_queries([book], False)
+        name = (title+" "+book).strip()
+        return [name], False, set(x.lower() for x in a.languages) or language(raw), plan_queries([name], False)
     folded = _fold(raw)
     etb = bool(ETB.search(folded))
     if etb:
@@ -82,12 +85,13 @@ def intent(a):
         if re.search(rf"\ben {LANG_WORDS} o (?!(?:en )?{LANG_WORDS}\b)\w", folded):
             raise TantalusError("invalid", "Specify one edition per comparison.")
     # Keep translated names in parentheses as separate alternatives.
-    names = re.split(r"[()]|\s+/\s+", LANG_CODE.sub(" ", raw))
+    names = (re.split(r"[()]|\s+/\s+", LANG_CODE.sub(" ", raw)) if etb
+             else [purchase.product_part(LANG_CODE.sub(" ", raw))])
     names.extend(a.aliases)
     terms = []
     for name in names:
         part = re.split(rf"\b(?:en (?:{LANG_WORDS}|stock)|con envio|lo mas |precio|"
-                        r"shipping to|in english|delivered to|comprar online|para enviar)\b", _fold(name))[0]
+                        r"shipping to|in english|delivered to|comprar online|para enviar)\b", _fold(product_query.normalize_weight(name)))[0]
         part = re.sub(r"^(?:(?:donde|puedo|encontrar|comprar|la|el|una?|busco|quiero|buscar|mejor|cheap|buy|the) )+", "", part)
         part = re.sub(r"^(?:de |del )", "", ETB.sub(" ", part).strip())
         part = re.sub(r"\bpokemon(?: tcg)?\b", "", part).strip() if etb else part
@@ -106,7 +110,8 @@ def plan_queries(terms, etb):
     first = terms[0]
     last = terms[-1]
     if not etb:
-        if re.fullmatch(r"97[89]\d{10}",first):
+        if re.search(r"\b97[89]\d{10}$",first):
+            first=first.split()[-1]
             return [f'"{first}" comprar precio libro', f'"{first}" librería España', f'"{first}" editorial']
         core = product_query.core(first)
         return list(dict.fromkeys([first+" precio tienda España", core+" comprar online España",
@@ -208,7 +213,7 @@ def check_quote(row, q, a, criteria):
     row["title"] = title
     variant = next((v["name"] for v in q.get("variants", []) if v["id"] == q.get("variant")), "")
     if not matches(title if etb else title+" "+variant, names, etb):
-        if not etb and re.fullmatch(r"97[89]\d{10}", names[0]):
+        if not etb and re.search(r"\b97[89]\d{10}$", names[0]):
             return dict(row, reason="identifier_unconfirmed")
         return dict(row, state="excluded", reason="wrong_product", title=title)
     if not compatible_format(_fold(variant), names) or (etb and OTHER.search(_fold(variant))):
@@ -226,7 +231,7 @@ def check_quote(row, q, a, criteria):
     if q.get("currency") != "EUR" or any(type(q.get(k)) not in (int, float) for k in keys):
         return dict(row, reason="missing_charges")
     amounts = [Decimal(str(q[k])) for k in keys]
-    if (any(not x.is_finite() or x < 0 for x in amounts) or not amounts[0]
+    if (any(not x.is_finite() or x < 0 or x > 10000000 or x != x.quantize(Decimal("0.01")) for x in amounts) or not amounts[0]
             or sum(amounts[:3]) != amounts[3] or not q.get("method")):
         return dict(row, reason="inconsistent_total")
     row["cart"] = {k: q[k] for k in (*keys, "currency", "method")}
@@ -263,6 +268,8 @@ def cost_ceiling(total, subtotal):
 
 
 def research(svc, a):
+    raw, budget = purchase.spending(a.query, a.max_total_eur)
+    a = a.model_copy(update={"query":raw})
     names, etb, langs, _ = intent(a)
     supplied = list(dict.fromkeys(gtin(x) for x in a.gtins))
     codes = set(supplied)
@@ -270,7 +277,7 @@ def research(svc, a):
         raise TantalusError("invalid", "Check the UPC/EAN length and check digit.")
     links = {}
     floors = {}
-    book = product_query.isbn(a.query)
+    book, book_title = product_query.book_identity(purchase.product_part(a.query))
     report = []
     issues = []
     destination = dict(postcode=a.postcode, province=a.province, city=a.city)
@@ -341,6 +348,8 @@ def research(svc, a):
     market = markets.inspect_markets(magellan, a, criteria, matches, language, add, report, issues, preview) if a.market else []
 
     market.extend(list(floors.values())[:6])
+    if a.search and book and book_title and not links:
+        issues.append("isbn_title_match_unconfirmed")
 
     def comparison(row):
         return host_of(row["url"]).removeprefix("www.") in {
@@ -475,7 +484,11 @@ def research(svc, a):
     with ThreadPoolExecutor(max_workers=3) as pool:
         rows = list(pool.map(verify, candidates[:a.limit]))
     rows.sort(key=lambda x: ({"quoted": 0, "pending": 1, "excluded": 2}[x["state"]], x.get("total", x.get("minimum_total", float("inf")))))
-    best = next((r for r in rows if r["state"] == "quoted"), None)
+    verified = [row for row in rows if row["state"] == "quoted"]
+    if budget:
+        for row in verified:
+            row["within_budget"] = purchase.within_budget(row["total"], budget)
+    best = next((row for row in verified if row.get("within_budget", True)), None)
     if best:
         for source in market:
             if source.get("stale"):
@@ -487,7 +500,8 @@ def research(svc, a):
                 gap = Decimal(str(best["total"])) - Decimal(str(row.get("with_protection", row["observed_price"])))
                 if gap > 0 and Decimal(str(row.get("shipping_from", 0))) < gap:
                     row["extra_cost_to_tie"] = float(gap)
-    return dict(market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
+    return dict(budget=budget, over_budget_count=sum(row.get("within_budget") is False for row in verified),
+                market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
                 remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
-                note="Advertised seller prices and shipping are listing claims only. advertised.subtotal does not include unconfirmed checkout fees. Market observations never rank. Indexed comparison floors may cover other variants and are not verified offers. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
+                note="Only verified delivered totals within budget can win. Advertised seller prices and shipping are listing claims only. advertised.subtotal does not include unconfirmed checkout fees. Market observations never rank. Indexed comparison floors may cover other variants and are not verified offers. Slabr references are read automatically by language, dated price_date. Confirm stock and delivery at market_url. Ignore stale references for decisions. max_charges_to_beat is the maximum combined fees and shipping in EUR for a reference to beat best, only if available. Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
