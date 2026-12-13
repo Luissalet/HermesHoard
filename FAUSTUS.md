@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+Usa `travel_destination` con `query` para una población pública y `country` opcional de dos letras. Elige el `place_id` correcto antes de pedir la previsión con `start_date` y `end_date` opcionales e inclusivas. Si solo hay inicio, se consulta un día. Describe únicamente las fechas cubiertas y distingue `partial` y `outside`. Cita Open-Meteo y GeoNames. Las fechas se filtran en Hermes. No envíes nombres de personas, direcciones privadas, reservas ni referencias en la consulta.
+
 `offer_research` devuelve `continuation` cuando quedan ofertas. Repite los argumentos originales con la última clave, de un solo uso, en un máximo de diez minutos. `limit` puede cambiar por tanda. `batch_checked` solo cuenta la tanda nueva. `checked`, `best` y `offers` son acumulados y las ofertas previas conservan su antigüedad. La clave es temporal en memoria y puede caducar antes si el servicio se reinicia o hay más de 16 búsquedas pendientes. No la publiques. Vuelve a verificar la oferta antes de decidir.
 
 En offer_research, max_total_eur es el límite inclusivo de una cesta con gastos. Consulta budget.amount y budget.inclusive si existe máximo, budget.minimum si existe mínimo inclusivo, y los contadores over_budget_count y below_budget_count. Los importes de ficha pendientes no determinan within_budget. Si el título y el ISBN aportados no coinciden, revisa issues y pide confirmar la edición. Para una talla o una variante sin confirmar, comprueba los datos de la ficha antes de recomendarla.

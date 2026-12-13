@@ -5580,6 +5580,94 @@
     "module": "shipments"
   },
   {
+    "name": "travel_destination",
+    "description": "Buscar destinos y consultar previsiones por fechas locales. Search by public town name in query and optional two-letter country. Never supply booking data, private addresses or identifiers. Select one returned place_id in a separate call. Optional start_date and inclusive end_date are filtered locally. No dates gives seven days. Check state, available_from and available_to before describing your trip. Weather model from Open-Meteo and GeoNames for non-commercial use.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "anyOf": [
+            {
+              "maxLength": 90,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Public town name only. Never send private addresses, travel records or references.",
+          "title": "Query"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z]{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO country code",
+          "title": "Country"
+        },
+        "place_id": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Choose a returned place identifier.",
+          "title": "Place Id"
+        },
+        "start_date": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Date"
+        },
+        "end_date": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Date"
+        }
+      },
+      "title": "DestinationArgs",
+      "type": "object"
+    },
+    "module": "shipments"
+  },
+  {
     "name": "travel_overview",
     "description": "Trips on now, next trip, check-ins to do, mails to review. Mis viajes de un vistazo.\nWhat is happening today on a trip in progress, the next trip with days to go, flights whose online check-in is open or about to open, bookings from mail waiting for review and counts. Sinónimos: viajes, qué viaje tengo, mi próximo viaje, qué hago hoy de viaje, check-in pendiente.",
     "annotations": {
