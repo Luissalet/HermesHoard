@@ -58,7 +58,7 @@ export function Delivery({ query, tr, language }) {
         <Field label={tr("Municipio", "Town")}><input name="city" className="field"/></Field>
       </div>
       <label className="flex items-center gap-2"><input name="resale" type="checkbox" defaultChecked/>{tr("Incluir reventa y comprobar protección y estado", "Include resale, buyer fees and condition")}</label>
-      <label className="flex items-center gap-2"><input name="market" type="checkbox" defaultChecked/>{tr("Consultar Shopping, recogida en GAME y referencias por idioma","Check Shopping, GAME pickup and prices by language")}</label>
+      <label className="flex items-center gap-2"><input name="market" type="checkbox" defaultChecked/>{tr("Consultar Shopping, recogida, referencias por idioma y eBay si incluyes reventa","Check Shopping, pickup, language prices and eBay when resale is enabled")}</label>
       <details>
         <summary className="cursor-pointer">{tr("Añadir enlaces o elegir variante", "Add links or choose a variant")}</summary>
         <Field label={tr("Códigos EAN o UPC separados por comas", "EAN or UPC codes separated by commas")}><input name="gtins" className="field"/></Field>
@@ -72,12 +72,13 @@ export function Delivery({ query, tr, language }) {
     {err && <p role="alert">{err}</p>}
     {results && <div aria-live="polite" className="space-y-2">
       <h3>{results.best ? tr("Menor total comprobado","Lowest verified total")+" · "+money(results.best.total) : tr("Sin total confirmado","No confirmed total")}</h3>
-      <p className="help">{results.destination.postcode} · {results.names.join(" / ")} · {results.checked} / {results.candidate_count} {tr("enlaces revisados","listings checked")}</p>
+      <p className="help">{results.destination.postcode} · {results.names.join(" / ")}{results.candidate_count>0 && <> · {results.checked} / {results.candidate_count} {tr("ofertas revisadas para envío","delivery offers checked")}</>}</p>
       {results.market?.length>0 && <section className="space-y-2">
         <h4 className="font-semibold">{tr("Recogida y referencias sin envío","Pickup and references before shipping")}</h4>
         {results.market.map((m,i)=><div key={i} className="text-sm break-words">
           {m.url?<ExtLink href={m.url}>{m.provider} ↗</ExtLink>:m.provider}
           {m.state==="blocked" && tr(" · Acceso restringido"," · Restricted access")}
+          {m.provider==="ebay" && <>{m.title && " · "+m.title} · {tr("Comprobar vigencia, modalidad y portes","Check availability, sale type and shipping")}</>}
           {m.state==="unknown" && tr(" · Sin confirmar"," · Unconfirmed")}
           {m.state==="external" && tr(" · Referencia aportada, sin verificar"," · Supplied reference, unverified")}
           {m.web_alternatives>0 && <span> · {m.web_alternatives} {tr("alternativas web","web alternatives")}</span>}

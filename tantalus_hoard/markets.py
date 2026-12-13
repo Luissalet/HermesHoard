@@ -1,12 +1,13 @@
 """Supplementary market evidence. No observation here is a cart quote."""
 import re
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 
+from . import resale
 from .compare import _fold, _link
 
 
@@ -28,11 +29,30 @@ def provider(url):
         return None
 
 
-def inspect_markets(call, a, criteria, matches, add, report, issues):
+def auction_site(url):
+    try:
+        host = urlsplit(url).hostname or ""
+        return bool(re.fullmatch(r"(?:[a-z0-9-]+\.)*ebay\.(?:es|com|de|fr|it|co\.uk|ie)", host))
+    except ValueError:
+        return False
+
+
+def ebay_item(url):
+    if not auction_site(url):
+        return ""
+    parsed = urlsplit(url)
+    item = re.fullmatch(r"/itm/(?:[^/]+/)?(\d{9,14})/?", parsed.path)
+    if parsed.scheme != "https" or parsed.netloc not in ("www.ebay.es", "ebay.es") or not item or parsed.query:
+        return ""
+    return "https://www.ebay.es/itm/" + item[1]
+
+
+def inspect_markets(call, a, criteria, matches, language, add, report, issues):
     names, etb, langs, _ = criteria
     output = []
     targets = {}
     counts = {}
+    ebay = {}
 
     term = names[0] + (" Elite Trainer Box" if etb else "")
 
@@ -55,18 +75,30 @@ def inspect_markets(call, a, criteria, matches, add, report, issues):
 
     for url in a.urls:
         add_target(_link(url), True)
+        if a.resale and (item := ebay_item(_link(url))):
+            ebay[item] = ""
+    explicit_ebay = len(ebay)
     if a.search:
         targets[""] = "google_shopping"
         queries = ['site:game.es "' + names[-1] + '"' + (' "Caja de Entrenador"' if etb else "")]
         if etb:
             queries.extend(f'site:{site} "{names[0]}" "Elite Trainer Box"' for site in ("tcggo.com", "cardmarket.com"))
+        if a.resale:
+            queries.extend(f'site:ebay.es "{name}"' + (" ETB" if etb else "") for name in dict.fromkeys((names[-1], names[0])))
         try:
             discovered = call("discover", {"queries": queries, "limit": 16})
             report.extend(discovered.get("searches", []))
             if discovered.get("error"):
                 issues.append(discovered["error"])
             for hit in discovered.get("hits", []):
-                add_target(_link(hit["url"]))
+                url = _link(hit["url"])
+                add_target(url)
+                item = ebay_item(url)
+                title = hit.get("title") or ""
+                if (a.resale and item and matches(title, names, etb)
+                        and not resale.INCOMPLETE.search(_fold(title))
+                        and not (langs and language(title) and language(title).isdisjoint(langs))):
+                    ebay[item] = title[:160]
         except Exception as exc:
             issues.append("market_discovery " + type(exc).__name__)
 
@@ -116,6 +148,34 @@ def inspect_markets(call, a, criteria, matches, add, report, issues):
                 else:
                     continue
             output.append(row)
+
+    # Search hits can be expired, auction-only or inaccessible. Read the actual
+    # listing in a public session, without a bid, a cart or a destination.
+    def ebay_read(item):
+        row = dict(provider="ebay", url=item, title=ebay[item], state="unknown",
+                   reason="listing_unverified", checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        page = resale.browse(call, item)
+        if ebay_item(page.get("url") or "") != item:
+            return row
+        products = page.get("data", {}).get("products") or []
+        if len(products) != 1:
+            return row
+        product = products[0]
+        title = product.get("name") or ""
+        if (not matches(title, names, etb) or resale.INCOMPLETE.search(_fold(title))
+                or (langs and language(title) and language(title).isdisjoint(langs))):
+            return None
+        offers = product.get("offers") or []
+        if len(offers) != 1:
+            return row
+        state = str(offers[0].get("availability") or "").split("/")[-1].lower()
+        if state in ("soldout", "outofstock", "discontinued"):
+            return None
+        return dict(row, title=title[:160], reason="terms_and_shipping_pending")
+
+    if ebay:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            output.extend(row for row in pool.map(ebay_read, list(ebay)[:explicit_ebay+2]) if row)
 
     # External evidence supplied for this request only. Never fetch a URL from a reference.
     if not a.market_references:

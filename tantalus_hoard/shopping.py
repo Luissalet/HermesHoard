@@ -206,6 +206,8 @@ def research(svc, a):
         url = resale.item_url(url) or url
         if not url or len(url) > 1800 or not url.startswith("https://") or _site(host_of(url)) == "flagged":
             return
+        if markets.auction_site(url) and (not a.resale or (a.market and (priority or markets.ebay_item(url)))):
+            return
         if a.market and markets.provider(url):
             return
         if not a.resale and host_of(url) in {"vinted.es", "wallapop.com", "es.wallapop.com"}:
@@ -243,7 +245,7 @@ def research(svc, a):
             url = hit["url"]
             add(url, hit.get("title") or "", "web", 2 if "/item/" in url else 3)
 
-    market = markets.inspect_markets(magellan, a, criteria, matches, add, report, issues) if a.market else []
+    market = markets.inspect_markets(magellan, a, criteria, matches, language, add, report, issues) if a.market else []
 
     def comparison(row):
         return host_of(row["url"]).removeprefix("www.") in {
@@ -311,6 +313,8 @@ def research(svc, a):
         url = row["url"]
         if resale.item_url(url):
             return resale.listing(row, resale.browse(magellan, url), names, etb, langs, matches, language)
+        if markets.auction_site(url):
+            return dict(row, reason="listing_unverified")
         if host_of(url) in {"wallapop.com", "es.wallapop.com"}:
             page, error = inspect(svc, url)
             if page and not error and page.offers:
