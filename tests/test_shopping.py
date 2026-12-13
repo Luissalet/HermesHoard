@@ -68,3 +68,23 @@ def test_research(monkeypatch):
     out = sh.research(None, ARGS.model_copy(update={"search": True, "urls": []}))
     assert out["candidate_count"] == 2 and out["best"]["total"] == 23.99
     assert out["best"]["source"] == index
+
+
+@pytest.mark.parametrize("query, title", [
+    ("ETB Blue Cloud (EN)", "Blue Cloud ETB Español"),
+    ("Collectible Box [EN]", "Collectible Box(CH)"),
+    ("ETB Blue Cloud", "ETB Blue Cloud Funda protectora (ES)"),
+    ("ETB Blue Cloud", "ETB Blue Cloud (EN) - Display de 10 unidades"),
+    ("Phone 15", "Funda de silicona para Phone 15"),
+])
+def test_requested_format_and_language(query, title):
+    a = ARGS.model_copy(update={"query": query})
+    q = sh.check_quote(dict(url=URL), dict(BASE, title=title, language_badge=""), a, sh.intent(a))
+    assert q["state"] != "quoted"
+
+
+def test_accessories_as_target_and_variant_exclusion():
+    assert sh.matches("Funda para Phone 15", ["funda phone 15"], False)
+    q = dict(BASE, variants=[dict(id="7", name="Pack de 10")], variant="7")
+    assert sh.check_quote(dict(url=URL), q, ARGS, sh.intent(ARGS))["reason"] == "wrong_product"
+    assert sh.intent(ARGS.model_copy(update={"query":"ETB Blue Cloud (EN)"}))[2] == {"en"}
