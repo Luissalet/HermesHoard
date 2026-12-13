@@ -97,7 +97,22 @@ export function Delivery({ query, tr, language }) {
     {results && <div aria-live="polite" className="space-y-2">
       <h3>{results.best ? tr("Menor total comprobado","Lowest verified total")+" · "+money(results.best.total) :(results.over_budget_count||results.below_budget_count)?tr("Sin total confirmado dentro del presupuesto","No verified total within budget"):tr("Sin total confirmado","No confirmed total")}</h3>
       {results.budget && <p>{tr("Presupuesto con envío", "Delivered budget")} {results.budget.minimum!=null && " ≥ "+money(results.budget.minimum)} {results.budget.amount!=null && (results.budget.inclusive?" ≤ ":" < ")+money(results.budget.amount)}</p>}
-      {results.issues.includes("isbn_title_match_unconfirmed") && <p>{tr("No se pudo confirmar que el título coincida con el ISBN.", "Could not confirm a match between title and ISBN.")}</p>}
+      {results.identifier_checks?.map(c=><section className="panel space-y-1 identifier-sources" key={c.code}>
+        <strong>{c.kind} · {c.code}</strong>
+        <p>{({
+          unconfirmed:tr("Sin coincidencias literales comprobadas.","No verified literal matches."),
+          terms_missing:tr("El código aparece en fichas cuyos títulos no contienen todos los términos solicitados. Revisa el producto antes de comparar precios.","Pages with this code lack requested title terms. Check the product before comparing prices."),
+          terms_present:tr("Los títulos contienen los términos buscados. Comprueba la edición o variante.","Page titles contain the search terms. Check the edition or variant."),
+          mixed_titles:tr("Solo algunos títulos contienen todos los términos solicitados.","Only some titles contain all requested terms."),
+          code_seen:tr("Código localizado en las fichas.","Code found on product pages.")
+        })[c.state]}</p>
+        <small>{c.matched_pages} / {c.attempted} {tr("fichas con el código en la dirección y el texto","pages with this code in the URL and text")}</small>
+        {c.sources.map(s=><div key={s.url} className="help">
+          <ExtLink href={s.url}>{s.title}</ExtLink> · [{s.start}, {s.end}){s.partial && tr(" · lectura parcial"," · partial read")}
+        </div>)}
+        <small>{tr("Estas referencias no confirman precio ni disponibilidad.","These references do not establish price or stock.")}</small>
+      </section>)}
+      {!results.identifier_checks?.some(c=>c.kind==="ISBN" && c.matched_pages) && results.issues.includes("isbn_title_match_unconfirmed") && <p>{tr("No se pudo confirmar que el título coincida con el ISBN.", "Could not confirm a match between title and ISBN.")}</p>}
       <p className="help">{results.destination.postcode} · {results.names.join(" / ")}{results.candidate_count>0 && <> · {results.checked} / {results.candidate_count} {tr("ofertas revisadas para envío","delivery offers checked")}</>}</p>
       {results.continuation && original && <div>
         <button type="button" className="btn" disabled={busy}

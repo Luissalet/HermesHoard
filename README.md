@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+In **Compare delivered prices in Spain**, include an ISBN in the query or add EAN or UPC codes in the options. When discovery is enabled, Hermes checks up to six links found by Magellan. It shows page titles where the identifier appears in both the URL path and the page text. Check discrepancies before comparing variants. These observations do not rank as delivered offers.
+
 In **Search → Web**, select Magellan channels for a one-off search. Depending on the channels you can set an index locale, page or freshness. In **Compare sources** select results or enter up to five public HTTPS links and up to three passage queries. Check page states, matching passages and reading references. WebVTT excerpts include cue times in milliseconds. Leave channels unselected for ordinary search.
 
 In **My searches**, open a web card and select **Search by channel**. Combine web, news, papers, code, images and videos through Magellan. Set a web index locale or page through web, images and videos. Only public search terms and search controls are sent. Local filters apply before new public leads are saved with source details for review. Channels can overlap. The daily refresh schedule is unchanged.
