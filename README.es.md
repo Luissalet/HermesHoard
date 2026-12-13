@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En **Comparar con envío a España** elige cuántas ofertas comprobar en cada tanda y pulsa **Comprobar más ofertas** para continuar. Las comprobaciones se acumulan durante diez minutos desde la primera tanda y se conserva la búsqueda original. Se revisan solo los enlaces siguientes. Para cambiar el destino o actualizar ofertas anteriores inicia otra búsqueda. Los accesorios y repuestos reconocidos se excluyen al buscar un dispositivo.
+
 En **Comparar con envío a España** puedes fijar un máximo en euros, incluidos portes y comisiones. Si la pregunta contiene otro límite explícito en euros se aplica el más estricto. «Menos de» excluye la cantidad indicada. Las ofertas verificadas que lo superan siguen visibles, fuera de la selección. Los paréntesis conservan opciones como la capacidad del producto. Para indicar otros nombres usa aliases en la API.
 
 En la comparación con envío, algunas fichas indican precio, vendedor, existencias y entrega al código postal. El subtotal anunciado se muestra cuando la tienda indica el coste de entrega ordinaria. Permanece pendiente y fuera de la clasificación de cestas verificadas.

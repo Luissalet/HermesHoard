@@ -70,6 +70,8 @@ class Services:
         self.config = config
         self.clock = clock_fn
         self.started_at = time.time()
+        from .offer_batches import OfferBatches
+        self.offer_batches = OfferBatches()
         for d in (config.data_dir, config.cache_dir, config.logs_dir):
             d.mkdir(parents=True, exist_ok=True)
         self.token = read_or_create_token(config.token_path)       # stable across restarts: the bridge reads the same file

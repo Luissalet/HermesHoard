@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+`offer_research` devuelve `continuation` cuando quedan ofertas. Repite los argumentos originales con la última clave, de un solo uso, en un máximo de diez minutos. `limit` puede cambiar por tanda. `batch_checked` solo cuenta la tanda nueva. `checked`, `best` y `offers` son acumulados y las ofertas previas conservan su antigüedad. La clave es temporal en memoria y puede caducar antes si el servicio se reinicia o hay más de 16 búsquedas pendientes. No la publiques. Vuelve a verificar la oferta antes de decidir.
+
 En offer_research, max_total_eur es el límite inclusivo de una cesta con gastos. Consulta budget.amount y budget.inclusive si existe máximo, budget.minimum si existe mínimo inclusivo, y los contadores over_budget_count y below_budget_count. Los importes de ficha pendientes no determinan within_budget. Si el título y el ISBN aportados no coinciden, revisa issues y pide confirmar la edición. Para una talla o una variante sin confirmar, comprueba los datos de la ficha antes de recomendarla.
 
 En offer_research, una fila pendiente puede contener advertised con seller, availability, price, postcode y delivery. Si aparece subtotal, comprueba el motivo de la fila y el producto exacto. Los importes de ficha no participan en best ni confirman todos los gastos de la cesta.
