@@ -137,3 +137,10 @@ def test_ranges_and_model_suffixes():
     assert pq.requirements("Acme OG talla 42", "Acme OG talla 42 o 43", strict=True)
     assert sh.matches("Acme Q8 Max+", ["Acme Q8 Max Plus"], False)
     assert not pq.requirements("Acme Q8 Max Plus", "Acme Q8 Max+", strict=True)
+
+
+@pytest.mark.parametrize("wording", ["under €1,099.99", "menos de 1.099,99 €", "under EUR 1099.99"])
+def test_grouping(wording):
+    term, limit = purchase.spending("Acme " + wording)
+    assert term.strip() == "Acme" and limit == dict(currency="EUR", amount=1099.99, inclusive=False)
+    assert not purchase.within_budget(1099.99, limit)
