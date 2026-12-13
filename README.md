@@ -101,6 +101,8 @@ Open **Products → Compare** (`/products/#/compare`). Search by keywords, shop 
 
 Use **Compare delivered prices in Spain** with a postcode and province. Include translated names in parentheses, product languages or individual links. Hermes combines catalog matches and web searches, follows comparison listings and sends the destination to compatible shops for temporary one-unit cart estimates. No orders are placed. Only verified totals including delivery and mandatory charges compete. Check pending candidates separately for missing costs, stock or language evidence. Use one Shopify link to select a variant by ID.
 
+**Include resale** checks public listings. Vinted prices separate buyer protection and advertised shipping floors. Starting prices are pending estimates and never compete with confirmed destination totals. Condition warnings, listing age and review counts describe the listing without certifying the seller. Supply complete EAN or UPC codes for extra searches by identifier.
+
 Site profiles come from the shop catalog. Successful and failed reads measure page access. Check the actual seller before purchasing. Stock is unknown after 24 hours without confirmation. Historical radar availability can include preorders. The radar recognizes equivalent Hipercor and El Corte Inglés category links. An interruption in observations or a missing Amazon search result does not rearm the alert.
 
 **Search other shops** finds new pages to inspect individually. When results are scarce it also checks saved suggestions and up to two matching StockTCG product tables. **Watch search daily** creates or opens a watcher by name. Review suggested pages in Watchers before adding them.

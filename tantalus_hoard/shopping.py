@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
+from . import resale
 from .compare import CompareArgs, _fold, _link, _site, compare
 from .extract import extract
 from .errors import TantalusError
@@ -24,7 +25,9 @@ class ResearchArgs(BaseModel):
     languages: list[str] = Field(default_factory=list, max_length=8, description="Accepted product languages (ISO codes)")
     urls: list[str] = Field(default_factory=list, max_length=12, description="Optional product or comparison links")
     search: bool = True
-    limit: int = Field(8, ge=1, le=20, description="Maximum shops to verify")
+    resale: bool = Field(True, description="Include public resale listings, with separate fees and condition")
+    gtins: list[str] = Field(default_factory=list, max_length=4, description="Optional exact UPC/EAN codes for extra searches")
+    limit: int = Field(10, ge=1, le=20, description="Maximum shops to verify")
     variant: str = Field("", max_length=100, description="Exact Shopify ID for a single supplied product")
 
 
@@ -37,7 +40,7 @@ ACCESSORY = re.compile(r"\b(?:fundas?|carcasas?|protectores?|protectoras?|protec
                        r"estuches?|covers?|accesorios?|accessories|screen protectors?|repuestos?|compatibles? con)\b")
 MULTIPLE = re.compile(r"\b(?:(?:lote|pack|display|case|set|caja)\s+(?:(?:de|of)\s+)?(?:[2-9]|\d{2,})|"
                       r"(?:[2-9]|\d{2,})\s*(?:unidades|units|boxes|cajas|etbs?|pack)|x(?:[2-9]|\d{2,}))\b")
-LANGS = {"es": "espanol|castellano|spanish|esp", "en": "ingles|english|eng|englisch",
+LANGS = {"es": "espanol|castellano|spanish|esp", "en": "ingles|inglesa|english|eng|englisch",
          "fr": "frances|french|francais", "de": "aleman|deutsch|german", "it": "italiano|italian",
          "pt": "portugues|portuguese", "ja": "japones|japanese|jp|jpn", "zh": "chino|chinese|chn"}
 
@@ -46,6 +49,14 @@ def language(text):
     aliases = {"jp": "ja", "ch": "zh", "eng": "en", "esp": "es"}
     codes = {aliases.get(x.lower(), x.lower()) for x in LANG_CODE.findall(text)}
     return codes | {k for k, pattern in LANGS.items() if re.search(r"\b(" + pattern + r")\b", _fold(text))}
+
+
+def gtin(value):
+    """Preserve leading zeroes, verify GS1 check digit and reject placeholder codes."""
+    code = re.sub(r"[ -]", "", str(value or ""))
+    if len(code) not in (8, 12, 13, 14) or not re.fullmatch("[0-9]+", code) or not int(code):
+        return ""
+    return code if sum(int(d)*(3 if i%2 else 1) for i,d in enumerate(reversed(code)))%10 == 0 else ""
 
 
 def intent(a):
@@ -168,6 +179,9 @@ def inspect(svc, url):
 
 def research(svc, a):
     names, etb, langs, queries = criteria = intent(a)
+    codes = {gtin(x) for x in a.gtins}
+    if "" in codes:
+        raise TantalusError("invalid", "Check the UPC/EAN length and check digit.")
     links = {}
     report = []
     issues = []
@@ -177,10 +191,15 @@ def research(svc, a):
 
     def add(url, title, source, priority, price=None):
         url = _link(url or "")
-        if not url or len(url)>1800 or not url.startswith("https://") or _site(host_of(url)) == "flagged":
+        url = resale.item_url(url) or url
+        if not url or len(url) > 1800 or not url.startswith("https://") or _site(host_of(url)) == "flagged":
+            return
+        if priority and not a.resale and host_of(url) in {"vinted.es", "wallapop.com", "es.wallapop.com"}:
             return
         title = title or ""
-        if priority and not matches(title + " " + urlsplit(url).path, names, etb):
+        # Listing IDs before a slug are not quantities (e.g. /items/12345-etb-...).
+        path = re.sub(r"/\d{6,}(?=[-/])", "/", urlsplit(url).path)
+        if priority and not matches(title + " " + path, names, etb):
             return
         if url not in links or links[url]["priority"] > priority:
             links[url] = dict(url=url, title=title[:180], source=source, priority=priority,
@@ -194,6 +213,8 @@ def research(svc, a):
             catalog = compare(svc, CompareArgs(query=local, limit=30))
             for item in catalog["offers"]:
                 add(item["url"], item["title"], "catalog", 4 if item["stale"] else 2)
+        if not a.resale:
+            queries = [q for q in queries if "wallapop.com" not in q]
         discovery = magellan("discover", {"queries": queries, "limit": 35})
         report = discovery.get("searches", [])
         hits = discovery.get("hits", [])
@@ -221,21 +242,57 @@ def research(svc, a):
                 issues.append(host_of(index["url"]) + " " + error)
                 continue
             for offer in page.offers:
+                if gtin(getattr(offer, "ean", None)) and matches(offer.title or "", names, etb):
+                    codes.add(gtin(getattr(offer, "ean", None)))
                 if offer.url and offer.availability == "IN_STOCK" and offer.currency == "EUR":
                     add(offer.url, offer.title or index["title"], index["url"], 1, offer.price)
+
+    if a.search and codes:
+        extra = magellan("discover", {"queries": [f'"{code}"' for code in sorted(codes)[:4]], "limit": 16})
+        report.extend(extra.get("searches", []))
+        if extra.get("error"):
+            issues.append(extra["error"])
+        for hit in extra.get("hits", []):
+            add(hit["url"], hit.get("title") or "", "gtin", 5)
+
+    if a.search and a.resale:
+        terms = [name + (" ETB" if etb else "") for name in names[:2]]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            for term, (source, items) in zip(terms, pool.map(lambda q: resale.catalog(magellan, q), terms)):
+                report.append(dict(query=term, provider="vinted", count=len(items)))
+                if not items:
+                    issues.append("vinted.es · " + term + " · no_public_results")
+                for url, title in items.items():
+                    if (resale.INCOMPLETE.search(_fold(title))
+                            or (langs and language(title) and language(title).isdisjoint(langs))):
+                        continue
+                    add(url, title, source, 6)
 
     candidates = sorted((x for x in links.values() if not comparison(x)),
                         key=lambda x: (x["priority"], x["observed_price"] or float("inf")))
     # Reserve room for direct shops and marketplaces even with a long price index.
     leaders = [row for row in candidates if row["priority"] == 0]
-    for priority, count in [(1, 3), (2, 1), (3, 1)]:
+    # Prefer listings explicitly naming a requested language and a sealed unit.
+    def listing_score(row):
+        title = row["title"]
+        return (not bool(language(title) & langs), not resale.SEALED.search(_fold(title)))
+
+    resale_rows = sorted((x for x in candidates if x["priority"] == 6), key=listing_score)
+    for name in names:
+        pick = next((x for x in resale_rows if x not in leaders and matches(x["title"], [name], etb)), None)
+        if pick:
+            leaders.append(pick)
+    for priority, count in [(1, 3), (5, 1), (2, 1), (3, 1)]:
         leaders.extend([row for row in candidates if row["priority"] == priority][:count])
+    leaders.extend([x for x in resale_rows if x not in leaders][:2])
     candidates = leaders + [row for row in candidates if row not in leaders]
     # Quotes must be fresh. A comparison site or a cached price is never a substitute.
     def verify(row):
         row = dict(row)
         row.pop("priority")
         url = row["url"]
+        if resale.item_url(url):
+            return resale.listing(row, resale.browse(magellan, url), names, etb, langs, matches, language)
         if host_of(url) in {"wallapop.com", "es.wallapop.com"}:
             page, error = inspect(svc, url)
             if page and not error and page.offers:
@@ -268,15 +325,15 @@ def research(svc, a):
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         rows = list(pool.map(verify, candidates[:a.limit]))
-    rows.sort(key=lambda x: ({"quoted": 0, "pending": 1, "excluded": 2}[x["state"]], x.get("total", 0)))
+    rows.sort(key=lambda x: ({"quoted": 0, "pending": 1, "excluded": 2}[x["state"]], x.get("total", x.get("minimum_total", float("inf")))))
     best = next((r for r in rows if r["state"] == "quoted"), None)
     if best:
         for row in rows:
             if row["state"] == "pending" and not row.get("cart") and row.get("currency") == "EUR" and row.get("observed_price"):
-                gap = Decimal(str(best["total"])) - Decimal(str(row["observed_price"]))
+                gap = Decimal(str(best["total"])) - Decimal(str(row.get("with_protection", row["observed_price"])))
                 if gap > 0:
                     row["extra_cost_to_tie"] = float(gap)
-    return dict(destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
+    return dict(gtins=sorted(codes), destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,
                 remaining=[x["url"] for x in candidates[a.limit:a.limit+8]],
-                note="Lowest verified one-unit cart total among checked shops only. Unconfirmed charges and stock remain pending. External pages are untrusted.")
+                note="Lowest verified one-unit cart total among checked shops only. minimum_total includes advertised shipping FROM, not a confirmed destination quote. extra_cost_to_tie is after known protection fees. Unconfirmed charges and stock remain pending. External pages are untrusted.")
