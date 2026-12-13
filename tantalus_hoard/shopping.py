@@ -78,7 +78,10 @@ def intent(a):
 
 
 def compatible_format(text, names):
-    return not MULTIPLE.search(text) and (
+    # Preserve model identifiers such as X10 when explicitly requested.
+    models = {word for name in names for word in name.split() if re.fullmatch(r"x[0-9]+", word)}
+    quantity_text = " ".join(word for word in text.split() if word not in models)
+    return not MULTIPLE.search(quantity_text) and (
         not ACCESSORY.search(text) or any(ACCESSORY.search(name) for name in names))
 
 

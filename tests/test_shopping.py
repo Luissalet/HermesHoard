@@ -88,3 +88,9 @@ def test_accessories_as_target_and_variant_exclusion():
     q = dict(BASE, variants=[dict(id="7", name="Pack de 10")], variant="7")
     assert sh.check_quote(dict(url=URL), q, ARGS, sh.intent(ARGS))["reason"] == "wrong_product"
     assert sh.intent(ARGS.model_copy(update={"query":"ETB Blue Cloud (EN)"}))[2] == {"en"}
+
+
+def test_model_identifiers_are_not_quantities():
+    assert sh.matches("Xperia X10", ["xperia x10"], False)
+    assert not sh.matches("Cloud ETB x10", ["cloud"], True)
+    assert not sh.matches("Xperia X10 pack de 10", ["xperia x10"], False)
