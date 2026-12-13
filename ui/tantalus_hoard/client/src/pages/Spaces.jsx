@@ -1,3 +1,4 @@
+import { Evidence } from "./Evidence.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
@@ -237,6 +238,7 @@ export default function Spaces({param}) {
         {!!data.counts.inbox && <button className="btn" disabled={busy} onClick={()=>act("read")}>{t("Leer todas las novedades","Mark all updates read")}</button>}
       </div>
       {!loading && !data.items.length && <p className="help">{t("No hay resultados para esta vista.","No results in this view.")}</p>}
+      {!shop && section!=="hidden" && !loading && data.items.length>0 && <Evidence key={s.space_id+":"+data.items.map(x=>x.key).join(",")} space={s} rows={data.items} t={t}/>}
       <div className={"ss-cards " + (shop ? "ss-products":"")}>
         {data.items.map(row=><Result key={row.key} row={row} space={s} act={act} edit={()=>show({mode:"entry",entry:row})} busy={busy || loading}/>)}
       </div>

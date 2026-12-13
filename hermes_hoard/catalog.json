@@ -2650,6 +2650,72 @@
     "module": "products"
   },
   {
+    "name": "search_space_evidence",
+    "description": "Contrastar pistas web. Read selected public HTTPS leads from one web search.\nCall search_spaces for space_id and keys. Read up to five links via Magellan using up to three passage queries. Provide optional inclusive published_from and published_through in YYYY-MM-DD. Check omissions and source dates. Does not change saved verification or price. Use only public URLs.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "space_id": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Space Id",
+          "type": "string"
+        },
+        "keys": {
+          "description": "Keys of selected public web leads in this space",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Keys",
+          "type": "array"
+        },
+        "queries": {
+          "description": "Passage selectors, up to 180 characters each",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Queries",
+          "type": "array"
+        },
+        "exact": {
+          "default": false,
+          "title": "Exact",
+          "type": "boolean"
+        },
+        "published_from": {
+          "default": "",
+          "maxLength": 10,
+          "title": "Published From",
+          "type": "string"
+        },
+        "published_through": {
+          "default": "",
+          "maxLength": 10,
+          "title": "Published Through",
+          "type": "string"
+        }
+      },
+      "required": [
+        "space_id",
+        "keys",
+        "queries"
+      ],
+      "title": "EvidenceArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "search_space_scan",
     "description": "Refresh one space. For web spaces sends only the public search terms to search providers now.",
     "annotations": {

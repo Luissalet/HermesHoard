@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from .errors import TantalusError
 from .compare import CompareArgs, DiscoverArgs, ReferenceArgs, compare, discover, set_reference
 from .presence import PageListArgs, PageTrackArgs, pages, track
-from . import market, spaces
+from . import market, spaces, space_sources
 from .extract import adapter_for, extract
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
 from .model import BUYABLE, EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
@@ -1250,6 +1250,11 @@ TOOLS: list[Tool] = [
          "Only confirmed entries within the limits qualify. No external requests.", spaces.ListArgs, _ann(True), spaces.read),
     Tool("search_space_save", "Crear o editar búsqueda. Create a catalog or web space, or change settings by space_id.\n"
          "Daily external web search requires explicit opt-in. Amounts in EUR.", spaces.SaveArgs, _ann(False, open_world=True), spaces.save),
+    Tool("search_space_evidence", "Contrastar pistas web. Read selected public HTTPS leads from one web search.\n"
+         "Call search_spaces for space_id and keys. Read up to five links via Magellan using up to three passage queries. "
+         "Provide optional inclusive published_from and published_through in YYYY-MM-DD. Check omissions and source dates. "
+         "Does not change saved verification or price. Use only public URLs.",
+         space_sources.EvidenceArgs, _ann(True, open_world=True), space_sources.compare),
     Tool("search_space_scan", "Refresh one space. For web spaces sends only the public search terms to search providers now.",
          spaces.SpaceArgs, _ann(False, open_world=True), spaces.scan),
     Tool("search_space_entry", "Añadir o editar pista. Add or update one external lead by URL.\nVerify origin, current availability and limits "
