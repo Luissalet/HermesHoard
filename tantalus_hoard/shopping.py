@@ -48,6 +48,9 @@ LANGS = {"es": "espanol|castellano|spanish|esp", "en": "ingles|inglesa|english|e
          "pt": "portugues|portuguese", "ja": "japones|japanese|jp|jpn", "zh": "chino|chinese|chn"}
 
 
+LANG_WORDS = "(?:" + "|".join(LANGS.values()) + ")"
+
+
 def language(text):
     aliases = {"jp": "ja", "ch": "zh", "eng": "en", "esp": "es"}
     codes = {aliases.get(x.lower(), x.lower()) for x in LANG_CODE.findall(text)}
@@ -67,23 +70,26 @@ def intent(a):
     folded = _fold(raw)
     etb = bool(ETB.search(folded))
     if etb:
+        raw = re.sub(r"\b(?:sin|excepto|excluyendo|excluding|without|not)\s+(?:la\s+)?(?:edici[oó]n\s+)?pok[eé]mon\s+center\b", " ", raw, flags=re.I)
+        folded = _fold(raw)
         # Keep variants after a language clause from selecting the ordinary edition.
-        if OTHER.search(folded) or MULTIPLE.search(folded):
+        if (OTHER.search(folded) or MULTIPLE.search(folded) or
+                re.search(r"\b(?:edicion (?:especial|limitada)|(?:special|limited) edition)\b", folded)):
             raise TantalusError("invalid", "A standard ETB search cannot confirm a special edition, lot or open box.")
-        if re.search(r"\ben (?:espanol|ingles|castellano) o (?!(?:en )?(?:espanol|ingles|castellano)\b)\w", folded):
+        if re.search(rf"\ben {LANG_WORDS} o (?!(?:en )?{LANG_WORDS}\b)\w", folded):
             raise TantalusError("invalid", "Specify one edition per comparison.")
     # Keep translated names in parentheses as separate alternatives.
     names = re.split(r"[()]|\s+/\s+", LANG_CODE.sub(" ", raw))
     names.extend(a.aliases)
     terms = []
     for name in names:
-        part = re.split(r"\b(?:en (?:espanol|ingles|castellano|stock)|con envio|lo mas |precio|"
+        part = re.split(rf"\b(?:en (?:{LANG_WORDS}|stock)|con envio|lo mas |precio|"
                         r"shipping to|in english|delivered to|comprar online|para enviar)\b", _fold(name))[0]
         part = re.sub(r"^(?:(?:donde|puedo|encontrar|comprar|la|el|una?|busco|quiero|buscar|mejor|cheap|buy|the) )+", "", part)
         part = re.sub(r"^(?:de |del )", "", ETB.sub(" ", part).strip())
         part = re.sub(r"\bpokemon(?: tcg)?\b", "", part).strip() if etb else part
         part = " ".join(part.split())
-        if len(part) >= 2 and part not in terms and not re.fullmatch(r"(?:espanol|english|ingles|en|es|o|y| )+", part):
+        if len(part) >= 2 and part not in terms and not re.fullmatch(rf"(?:{LANG_WORDS}|en|es|o|y| )+", part):
             terms.append(part)
     langs = set(x.lower() for x in a.languages) or language(raw)
     if not terms:

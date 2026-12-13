@@ -91,7 +91,7 @@ export function Delivery({ query, tr, language }) {
           {m.stores?.map((s,j)=><div key={j}>{s.name} · {s.city} {s.price && money(s.price)}</div>)}
           {m.references?.map(r=><span key={r.language}> · {r.market_url?<ExtLink href={r.market_url}>{r.language.toUpperCase()} ↗</ExtLink>:r.language.toUpperCase()} {money(r.price)}{r.max_charges_to_beat!=null && tr(" · Si hay stock, mejora el total con portes y tasas de hasta "," · If available, beats the verified total with shipping and fees up to ")+money(r.max_charges_to_beat)}</span>)}
           {m.items?.map((item,j)=><div key={j}>{item.title} · {money(item.price)}</div>)}
-          <small> · {m.checked_at && tr("Consultado ","Checked ")}{m.observed_on||m.checked_at && new Date(m.checked_at).toLocaleString()}</small>
+          {(m.checked_at||m.observed_on) && <small> · {m.checked_at && tr("Consultado ","Checked ")}{m.observed_on||new Date(m.checked_at).toLocaleString()}</small>}
         </div>)}
       </section>}
       {results.offers.map(row=><article key={row.url} className="compare-lead space-y-1">
