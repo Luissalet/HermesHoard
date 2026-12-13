@@ -72,7 +72,7 @@ def occurrence(code, index, url, p):
     return None
 
 
-def check(search, hits, codes, book, book_title, names):
+def check(search, hits, codes, book, book_title, names, format_pattern=None):
     if not codes:
         return []
     chosen = candidates(hits, codes)
@@ -101,7 +101,12 @@ def check(search, hits, codes, book, book_title, names):
                     terms = set(_fold(book_title).split())
                     matched = terms <= set(_fold(row["title"]).split()) if terms else None
                 else:
-                    matched = any(product_query.contains(row["title"], name) for name in names)
+                    # Discovery can omit options. Here every requested term matters.
+                    title = product_query.canonical(row["title"])
+                    words = set(title.split())
+                    matched = (format_pattern is None or bool(format_pattern.search(title))) and any(
+                        set(product_query.canonical(name).split()) <= words for name in names
+                    )
                 row["title_terms_present"] = matched
                 sources.append(row)
         labels = {s["title_terms_present"] for s in sources}

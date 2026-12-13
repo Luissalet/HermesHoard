@@ -112,3 +112,21 @@ def test_no_repeated_lookup(monkeypatch):
     second=sh.research(svc,a.model_copy(update={"continuation":first["continuation"]}))
     assert calls.count("research")==1 and first["identifier_checks"]==second["identifier_checks"]
     assert not second["best"]
+
+
+@pytest.mark.parametrize("query,other,correct", [
+    ("Sony WH1000XM5 negro", "Sony WH1000XM5 blanco", "Sony WH-1000XM5 negro"),
+    ("Zapatillas Nike X10 talla 42", "Zapatillas Nike X10 talla 38", "Nike X10 Zapatillas talla 42"),
+    ("ETB Fulgor Negro", "Fulgor Negro Sobre Individual", "Caja de Entrenador Élite Fulgor Negro"),
+    ("Disco X1 512GB", "Disco X1 256GB", "Disco X1 512 GB"),
+])
+def test_gtin_title_includes_requested_options(query, other, correct):
+    a = sh.ResearchArgs(query=query, postcode="28001", province="Madrid", resale=False, market=False)
+    names, etb, *_ = sh.intent(a)
+    url = "https://shop.example/" + GTIN
+    for title, expected in ((other, False), (correct, True)):
+        def call(tool, args):
+            return dict(queries=[GTIN], pages=[page(url, GTIN, title)])
+        c, = ids.check(call, [dict(url=url)], [GTIN], "", "", names, sh.ETB if etb else None)
+        assert c["sources"][0]["title_terms_present"] is expected
+        assert c["state"] == ("terms_present" if expected else "terms_missing")
