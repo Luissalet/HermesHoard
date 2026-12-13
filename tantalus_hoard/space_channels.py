@@ -89,28 +89,10 @@ def scan(svc, args):
     if svc.config.offline:
         raise TantalusError("invalid", "Sin conexión.")
     s = spaces._get(svc, args.space_id, True)
-    channels = set(args.channels)
-    if s["kind"] != "web" or len(channels) != len(args.channels):
-        raise TantalusError("invalid", "Choose distinct channels for a web search.")
-    if args.page > 1 and channels - {"web", "images", "videos"}:
-        raise TantalusError("invalid", "Page through web, images and videos only.")
-    request = dict(query=" ".join(filter(None, (s["query"], s["context"]))),
-                   channels=args.channels, limit=50, page=args.page, fresh=True)
-    if args.language:
-        if not channels.intersection({"web", "videos"}) or not re.fullmatch(r"all|[a-z]{2}(-[A-Z]{2})?", args.language):
-            raise TantalusError("invalid", "Use a locale like es-ES or en for web or videos.")
-        request["languages"] = [args.language]
-    fail = TantalusError("unavailable", "No se pudo consultar Magellan.", status=502)
-    try:
-        reply = family.call("magellan", "magellan_search", request, timeout=30)
-    except Exception as exc:
-        raise fail from exc
-    result = reply.get("result") if isinstance(reply, dict) and reply.get("ok") else None
-    if not isinstance(result, dict) or not isinstance(result.get("hits"), list):
-        raise fail
-    hits, errors = result["hits"], result.get("errors", {})
-    if len(hits) > 50 or not isinstance(errors, dict):
-        raise fail
+    if s["kind"] != "web":
+        raise TantalusError("invalid", "Choose a web space.")
+    query = " ".join(filter(None, (s["query"], s["context"])))
+    hits, errors = request_hits(args, query, 50, fresh=True)
     counts, keys = Counter(), []
     skipped = duplicates = 0
     # Keep the ordinary daily refresh clock separate. Discard in-flight
@@ -134,3 +116,56 @@ def scan(svc, args):
     return dict(added=len(keys), keys=keys, retrieved=len(hits), skipped=skipped, duplicates=duplicates,
                 added_by_channel={ch: counts[ch] for ch in args.channels},
                 provider_issues=len(errors), issue=issue)
+
+
+def request_hits(args, query, limit, *, fresh=False, days=None):
+    channels = set(args.channels)
+    if not channels or len(channels) != len(args.channels):
+        raise TantalusError("invalid", "Choose distinct channels for a web search.")
+    if args.page > 1 and channels - {"web", "images", "videos"}:
+        raise TantalusError("invalid", "Page through web, images and videos only.")
+    request = dict(query=query,
+                   channels=args.channels, limit=limit, page=args.page, fresh=fresh)
+    if args.language:
+        if not channels.intersection({"web", "videos"}) or not re.fullmatch(r"all|[a-z]{2}(-[A-Z]{2})?", args.language):
+            raise TantalusError("invalid", "Use a locale like es-ES or en for web or videos.")
+        request["languages"] = [args.language]
+    if days:
+        request["freshness_days"] = days
+    fail = TantalusError("unavailable", "No se pudo consultar Magellan.", status=502)
+    try:
+        reply = family.call("magellan", "magellan_search", request, timeout=30)
+    except Exception as exc:
+        raise fail from exc
+    result = reply.get("result") if isinstance(reply, dict) and reply.get("ok") else None
+    if not isinstance(result, dict) or not isinstance(result.get("hits"), list):
+        raise fail
+    hits, errors = result["hits"], result.get("errors", {})
+    if len(hits) > limit or not isinstance(errors, dict):
+        raise fail
+    return hits, errors
+
+
+def instant(svc, args):
+    if svc.config.offline:
+        raise TantalusError("invalid", "Sin conexión.")
+    query = args.query.strip()
+    if args.news or len(query) < 2:
+        raise TantalusError("invalid", "Use a public query and choose news in channels.")
+    hits, errors = request_hits(args, query, args.limit, fresh=args.fresh, days=args.freshness_days)
+    rows = []
+    for h in hits:
+        if not isinstance(h, dict) or not isinstance(h.get("url"), str) or len(h["url"]) > 1500:
+            continue
+        try:
+            url = public_link(spaces._url(h["url"]))
+        except TantalusError:
+            continue
+        data = provenance(h, args)
+        if not data:
+            continue
+        rows.append(dict(title=text(h.get("title"), 240), url=url, snippet=text(h.get("snippet"), 500),
+                         rank=len(rows)+1, engine=data["engine"], published=text(h.get("published"), 40),
+                         discovery=data))
+    return dict(hits=rows, errors={text(k, 90):text(v, 120) for k,v in list(errors.items())[:24]},
+                skipped=len(hits)-len(rows), via="magellan", channels=args.channels)

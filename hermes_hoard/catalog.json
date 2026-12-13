@@ -1560,8 +1560,67 @@
     "module": "products"
   },
   {
+    "name": "web_evidence",
+    "description": "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\nUse up to five distinct URLs and up to three short passage queries. No web discovery or saved space. Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "queries": {
+          "description": "Passage selectors, up to 180 characters each",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Queries",
+          "type": "array"
+        },
+        "exact": {
+          "default": false,
+          "title": "Exact",
+          "type": "boolean"
+        },
+        "published_from": {
+          "default": "",
+          "maxLength": 10,
+          "title": "Published From",
+          "type": "string"
+        },
+        "published_through": {
+          "default": "",
+          "maxLength": 10,
+          "title": "Published Through",
+          "type": "string"
+        },
+        "urls": {
+          "description": "Distinct public HTTPS sources without credentials",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Urls",
+          "type": "array"
+        }
+      },
+      "required": [
+        "queries",
+        "urls"
+      ],
+      "title": "DirectArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "web_search",
-    "description": "Web or news search (DuckDuckGo, Bing, Google News, Bing News, SearXNG, Brave). Buscar en web o noticias.",
+    "description": "Buscar en web, noticias, estudios, código, imágenes y vídeos. Search public sources without saving.\nSet channels for Magellan and inspect discovery metadata, errors, skipped results and truncation. Web and videos accept language. Use page with web, videos and images only. Omit channels for the ordinary search or news=true for legacy feeds. Do not mix news=true and channels.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1570,6 +1629,40 @@
     },
     "inputSchema": {
       "properties": {
+        "channels": {
+          "items": {
+            "enum": [
+              "web",
+              "news",
+              "papers",
+              "code",
+              "images",
+              "videos"
+            ],
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Channels",
+          "type": "array"
+        },
+        "language": {
+          "default": "",
+          "maxLength": 5,
+          "title": "Language",
+          "type": "string"
+        },
+        "page": {
+          "default": 1,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "fresh": {
+          "default": false,
+          "title": "Fresh",
+          "type": "boolean"
+        },
         "query": {
           "maxLength": 300,
           "minLength": 2,
@@ -2661,22 +2754,6 @@
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
-        "space_id": {
-          "maxLength": 32,
-          "minLength": 1,
-          "title": "Space Id",
-          "type": "string"
-        },
-        "keys": {
-          "description": "Keys of selected public web leads in this space",
-          "items": {
-            "type": "string"
-          },
-          "maxItems": 5,
-          "minItems": 1,
-          "title": "Keys",
-          "type": "array"
-        },
         "queries": {
           "description": "Passage selectors, up to 180 characters each",
           "items": {
@@ -2703,12 +2780,28 @@
           "maxLength": 10,
           "title": "Published Through",
           "type": "string"
+        },
+        "space_id": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Space Id",
+          "type": "string"
+        },
+        "keys": {
+          "description": "Keys of selected public web leads in this space",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Keys",
+          "type": "array"
         }
       },
       "required": [
+        "queries",
         "space_id",
-        "keys",
-        "queries"
+        "keys"
       ],
       "title": "EvidenceArgs",
       "type": "object"

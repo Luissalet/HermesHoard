@@ -200,6 +200,10 @@ class CandidateIdArgs(BaseModel):
 
 
 class WebSearchArgs(BaseModel):
+    channels: list[space_channels.Channel] = Field(default_factory=list, max_length=6)
+    language: str = Field("", max_length=5)
+    page: int = Field(1, ge=1, le=10)
+    fresh: bool = False
     query: str = Field(..., min_length=2, max_length=300)
     limit: int = Field(10, ge=1, le=30)
     freshness_days: Optional[int] = Field(None, ge=1, le=365)
@@ -580,6 +584,10 @@ def run_discovery(svc: Services, a: WatcherIdArgs) -> dict[str, Any]:
 
 
 def run_web_search(svc: Services, a: WebSearchArgs) -> dict[str, Any]:
+    if a.channels:
+        return dict(space_channels.instant(svc, a), note=UNTRUSTED_NOTE)
+    if a.page != 1 or a.language or a.fresh:
+        raise TantalusError("invalid", "Choose Magellan channels for language, paging or fresh searches.")
     engines = ["gnews", "bingnews"] if a.news else None
     hits, errors = svc.websearch.search(a.query, a.limit, freshness_days=a.freshness_days, engines=engines)
     return cap_result({"hits": [asdict(h) for h in hits], "errors": errors, "note": UNTRUSTED_NOTE})
@@ -1168,7 +1176,14 @@ TOOLS: list[Tool] = [
     Tool("candidate_reject", "Reject a proposed URL. Rechazar propuesta.", CandidateIdArgs, _ann(False), run_candidate_reject),
     Tool("discovery_run", "Search the web for new product / retailer URLs for an availability watcher. Descubrir nuevas URLs.",
          WatcherIdArgs, _ann(False, idempotent=False, open_world=True), run_discovery),
-    Tool("web_search", "Web or news search (DuckDuckGo, Bing, Google News, Bing News, SearXNG, Brave). Buscar en web o noticias.",
+    Tool("web_evidence", "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\n"
+         "Use up to five distinct URLs and up to three short passage queries. No web discovery or saved space. "
+         "Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
+         space_sources.DirectArgs, _ann(True, open_world=True), space_sources.compare),
+    Tool("web_search", "Buscar en web, noticias, estudios, código, imágenes y vídeos. Search public sources without saving.\n"
+         "Set channels for Magellan and inspect discovery metadata, errors, skipped results and truncation. "
+         "Web and videos accept language. Use page with web, videos and images only. "
+         "Omit channels for the ordinary search or news=true for legacy feeds. Do not mix news=true and channels.",
          WebSearchArgs, _ann(True, open_world=True), run_web_search),
     Tool("secondhand_search",
          "One-off Wallapop or Facebook search scored by a pack, near a town, without saving. Buscar de segunda mano.\n"
