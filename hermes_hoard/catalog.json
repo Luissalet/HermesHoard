@@ -1560,6 +1560,130 @@
     "module": "products"
   },
   {
+    "name": "web_research",
+    "description": "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\nSet channels, optional domain filters, dates, exact, resolve_doi and read_budget (limit through 12). Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
+        "queries": {
+          "description": "Passage selectors, up to 180 characters each",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Queries",
+          "type": "array"
+        },
+        "exact": {
+          "default": false,
+          "title": "Exact",
+          "type": "boolean"
+        },
+        "resolve_doi": {
+          "default": false,
+          "description": "Allow DOI destinations declaring the requested DOI in page metadata",
+          "title": "Resolve Doi",
+          "type": "boolean"
+        },
+        "published_from": {
+          "default": "",
+          "maxLength": 10,
+          "title": "Published From",
+          "type": "string"
+        },
+        "published_through": {
+          "default": "",
+          "maxLength": 10,
+          "title": "Published Through",
+          "type": "string"
+        },
+        "channels": {
+          "items": {
+            "enum": [
+              "web",
+              "news",
+              "papers",
+              "code",
+              "images",
+              "videos"
+            ],
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Channels",
+          "type": "array"
+        },
+        "language": {
+          "default": "",
+          "maxLength": 5,
+          "title": "Language",
+          "type": "string"
+        },
+        "page": {
+          "default": 1,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 4,
+          "description": "Maximum returned sources",
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "read_budget": {
+          "default": 8,
+          "description": "Maximum candidates to read, at least limit",
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Read Budget",
+          "type": "integer"
+        },
+        "fresh": {
+          "default": false,
+          "title": "Fresh",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "queries"
+      ],
+      "title": "ResearchArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "web_evidence",
     "description": "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\nUse up to five distinct URLs and up to three short passage queries. Supply domain filters again to restrict evidence after redirects. No web discovery or saved space. Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
     "annotations": {
@@ -1603,6 +1727,12 @@
         "exact": {
           "default": false,
           "title": "Exact",
+          "type": "boolean"
+        },
+        "resolve_doi": {
+          "default": false,
+          "description": "Allow DOI destinations declaring the requested DOI in page metadata",
+          "title": "Resolve Doi",
           "type": "boolean"
         },
         "published_from": {
@@ -2824,6 +2954,12 @@
         "exact": {
           "default": false,
           "title": "Exact",
+          "type": "boolean"
+        },
+        "resolve_doi": {
+          "default": false,
+          "description": "Allow DOI destinations declaring the requested DOI in page metadata",
+          "title": "Resolve Doi",
           "type": "boolean"
         },
         "published_from": {

@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from . import spaces
+from . import spaces, space_sources
 from .compare import _fold
 from .errors import TantalusError
 from .hoard_link import family
@@ -121,18 +121,22 @@ def scan(svc, args):
                 provider_issues=len(errors), issue=issue)
 
 
-def request_hits(args, query, limit, *, fresh=False, days=None):
+def channel_options(args):
     channels = set(args.channels)
     if not channels or len(channels) != len(args.channels):
         raise TantalusError("invalid", "Choose distinct channels for a web search.")
     if args.page > 1 and channels - {"web", "images", "videos"}:
         raise TantalusError("invalid", "Page through web, images and videos only.")
-    request = dict(query=query, **args.filters(),
-                   channels=args.channels, limit=limit, page=args.page, fresh=fresh)
+    request = dict(**args.filters(), channels=args.channels, page=args.page)
     if args.language:
         if not channels.intersection({"web", "videos"}) or not re.fullmatch(r"all|[a-z]{2}(-[A-Z]{2})?", args.language):
             raise TantalusError("invalid", "Use a locale like es-ES or en for web or videos.")
         request["languages"] = [args.language]
+    return request
+
+
+def request_hits(args, query, limit, *, fresh=False, days=None):
+    request = dict(channel_options(args), query=query, limit=limit, fresh=fresh)
     if days:
         request["freshness_days"] = days
     fail = TantalusError("unavailable", "No se pudo consultar Magellan.", status=502)
@@ -174,3 +178,76 @@ def instant(svc, args):
                          discovery=data))
     return dict(hits=rows, errors={text(k, 90):text(v, 120) for k,v in list(errors.items())[:24]},
                 skipped=len(hits)-len(rows), via="magellan", channels=args.channels)
+
+
+class ResearchArgs(space_sources.Selectors):
+    channels: list[Channel] = Field(default_factory=lambda: ["web"], min_length=1, max_length=6)
+    language: str = Field("", max_length=5)
+    page: int = Field(1, ge=1, le=10)
+    limit: int = Field(4, ge=1, le=5, description="Maximum returned sources")
+    read_budget: int = Field(8, ge=1, le=12, description="Maximum candidates to read, at least limit")
+    fresh: bool = False
+
+
+def research(svc, args):
+    queries = space_sources.selectors(svc, args)
+    if args.read_budget < args.limit or len(set(queries)) != len(queries):
+        raise TantalusError("invalid", "Use distinct questions and a read budget at least as large as the result limit.")
+    request = channel_options(args)
+    request.update(queries=queries, limit=args.limit, read_budget=args.read_budget, cover_queries=True,
+                   fresh=args.fresh, context_chars=4000, exact=args.exact, resolve_doi=args.resolve_doi,
+                   published_from=args.published_from, published_through=args.published_through)
+    result = space_sources.fetch_research(request, timeout=115)
+    fail = TantalusError("unavailable", "Could not verify the research selection.", status=502)
+    selection, hits, pages = result.get("selection"), result.get("hits"), result.get("pages")
+    if (not isinstance(selection, dict) or not isinstance(hits, list) or not isinstance(pages, list)
+            or len(hits) != len(pages) or len(hits) > args.limit or result.get("queries") != queries):
+        raise fail
+    attempts = selection.get("attempts")
+    reason = selection.get("stop_reason")
+    if (not isinstance(attempts, list) or not len(hits) <= len(attempts) <= args.read_budget
+            or reason not in ("target", "exhausted", "budget", "cancelled")):
+        raise fail
+    ranks = {}
+    for attempt in attempts:
+        if not isinstance(attempt, dict):
+            raise fail
+        rank = attempt.get("selected_rank")
+        if rank is not None:
+            if type(rank) is not int or rank in ranks or not 1 <= rank <= len(hits):
+                raise fail
+            ranks[rank] = attempt
+    # Keep original ranks when an HTTP-only or otherwise ineligible source is skipped.
+    urls, keys, selected, origins = [], [], [], []
+    for rank, (hit, page) in enumerate(zip(hits, pages), 1):
+        trace = ranks.get(rank)
+        if (not isinstance(hit, dict) or not isinstance(page, dict) or not trace
+                or not isinstance(hit.get("url"), str) or hit["url"] != page.get("url")
+                or hit["url"] != trace.get("url") or page.get("state") != trace.get("state")):
+            raise fail
+        try:
+            url = public_link(hit["url"])
+            if page.get("state") == "readable":
+                public_link(page.get("final_url") or "")
+        except TantalusError:
+            continue
+        if not args.accepts(url) or len(url) > 1500:
+            continue
+        urls.append(url)
+        keys.append(str(rank))
+        selected.append(page)
+        origins.append(provenance(hit, args))
+    report = space_sources.reading_report(args, dict(result, pages=selected), queries, urls, keys)
+    coverage = [[] for _ in queries]
+    for row, origin in zip(report["rows"], origins):
+        if origin and row["state"] != "outside_domains":
+            row["discovery"] = origin
+        for quote in row["passages"]:
+            if quote.get("match") != "partial":
+                coverage[quote["query_index"] - 1].append(int(row["key"]))
+    errors = result.get("errors") or {}
+    if not isinstance(errors, dict):
+        raise fail
+    return dict(report, attempted=len(attempts), stop_reason=reason, provider_issues=len(errors),
+                skipped=len(hits) - len(selected), citation_ranks=coverage,
+                missing_indices=[i for i, cited in enumerate(coverage, 1) if not cited])

@@ -1,10 +1,11 @@
+import { Provenance } from "./Channels.jsx";
 import { DomainFields, DomainSummary, domainOptions } from "./Domains.jsx";
 import React, { useState } from "react";
 import "./Spaces.css";
 import { api } from "../api.js";
 import { ErrorBox, ExtLink } from "../components/ui.jsx";
 
-export function Evidence({space, rows, t, query="", rules={}}){
+export function Evidence({space, rows, t, query="", rules={}, research=false, channels}){
   const scoped=Object.keys(rules).length>0;
   const [manual,write]=useState("");
   const typed=manual.split("\n").map(v=>v.trim()).filter(Boolean);
@@ -22,43 +23,65 @@ export function Evidence({space, rows, t, query="", rules={}}){
     const queries=f.get("questions").split("\n").map(x=>x.trim()).filter(Boolean);
     wait(true);warn(null);set(null);
     try {
-      const selection=space ? {space_id:space.space_id,keys} : {urls:[...keys.map(k=>rows.find(r=>r.key===k).url),...typed]};
-      const result=await api.call(space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
-        exact:f.has("exact"),published_from:f.get("published_from"),published_through:f.get("published_through")});
+      const selection=research ? {
+        channels:f.getAll("channel"),language:f.get("language").trim(),limit:Number(f.get("limit")),
+        read_budget:Number(f.get("read_budget")),fresh:f.has("fresh")
+      } : space ? {space_id:space.space_id,keys} : {urls:[...keys.map(k=>rows.find(r=>r.key===k).url),...typed]};
+      if(research&&!selection.channels.length) throw new Error(t("Selecciona al menos un canal.","Select at least one channel."));
+      const result=await api.call(research?"web_research":space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
+        exact:f.has("exact"),resolve_doi:f.has("resolve_doi"),published_from:f.get("published_from"),published_through:f.get("published_through")});
       set(result);
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-3 ss-evidence">
-    <summary className="cursor-pointer font-semibold">{t("Contrastar fuentes","Compare sources")}</summary>
-    <p className="help">{t("Selecciona hasta cinco enlaces HTTPS públicos sin credenciales. Magellan abre las páginas y busca los pasajes. No se envían las notas ni se modifican las fichas.", "Select up to five public HTTPS links without credentials. Magellan reads the pages and locates passages. Notes stay private and entries are unchanged.")}</p>
+    <summary className="cursor-pointer font-semibold">{research?t("Investigar por preguntas","Research by question"):t("Contrastar fuentes","Compare sources")}</summary>
+    <p className="help">{research?t("Busca fuentes públicas y lee más páginas si faltan coincidencias. Se priorizan las preguntas pendientes. No se guarda ninguna ficha.","Search public sources and read more pages when matches are missing. Uncovered questions take priority. No card is saved."):t("Selecciona hasta cinco enlaces HTTPS públicos sin credenciales. Magellan abre las páginas y busca los pasajes. No se envían las notas ni se modifican las fichas.", "Select up to five public HTTPS links without credentials. Magellan reads the pages and locates passages. Notes stay private and entries are unchanged.")}</p>
     <form className="space-y-2" onSubmit={submit} onChange={()=>{set(null);warn(null)}}>
       <fieldset disabled={busy} className="space-y-2">
+        {research && <>
+          <div className="ss-actions">{Object.entries({web:"Web", news:t("Noticias","News"), papers:t("Estudios","Papers"), code:t("Código","Code"),images:t("Imágenes","Images"),videos:t("Vídeos","Videos")}).map(([value,label])=>
+            <label key={value} className="ss-check"><input type="checkbox" name="channel" value={value}
+              defaultChecked={(channels?.length?channels:["web"]).includes(value)}/>{label}</label>)}</div>
+          <div className="ss-pair">
+            <label>{t("Fuentes que mostrar","Sources to display")}<input className="field" type="number" name="limit" min="1" max="5" defaultValue="4" required/></label>
+            <label>{t("Páginas que comprobar","Pages to check")}<input className="field" type="number" name="read_budget" min="1" max="12" defaultValue="8" required/></label>
+          </div>
+          <label>{t("Idioma del índice web o de vídeos","Web or video index locale")}<input className="field" name="language" placeholder="es-ES" maxLength={5}/></label>
+          <label className="ss-check"><input type="checkbox" name="fresh"/>{t("Renovar resultados","Refresh results")}</label>
+        </>}
         {scoped ? <DomainSummary t={t} rules={rules}/> : <DomainFields t={t}/>}
         {rows.map(x=><label key={x.key} className="ss-check">
           <input type="checkbox" checked={keys.includes(x.key)} disabled={!x.url.startsWith("https://") || (count>=5&&!keys.includes(x.key))}
             onChange={e=>choose(e.target.checked?[...keys,x.key]:keys.filter(k=>k!==x.key))}/>
           <span>{x.title}<small className="block help">{x.url}</small></span>
         </label>)}
-        {!space && <label>{t("Enlaces públicos adicionales, uno por línea","Additional public links, one per line")}
+        {!space && !research && <label>{t("Enlaces públicos adicionales, uno por línea","Additional public links, one per line")}
           <textarea className="field" rows={2} name="urls" value={manual} maxLength={7504} onChange={e=>write(e.target.value)} placeholder="https://…"/>
         </label>}
         {count>5 && <p role="alert">{t("Selecciona como máximo cinco fuentes.","Choose at most five sources.")}</p>}
         <label>{t("Hasta tres consultas, una por línea","Up to three passage queries, one per line")}
           <textarea className="field" rows={3} name="questions" defaultValue={(space?.query||query).slice(0,180)} maxLength={542} required/>
         </label>
+        <label className="ss-check"><input type="checkbox" name="resolve_doi"/>{t("Leer destinos que declaren el mismo DOI","Read destinations declaring the same DOI")}</label>
         <label className="ss-check"><input type="checkbox" name="exact"/>{t("Frases exactas","Exact phrases")}</label>
         <div className="ss-pair">
           <label>{t("Publicado desde","Published from")}<input className="field" type="date" name="published_from"/></label>
           <label>{t("Publicado hasta","Published through")}<input className="field" type="date" name="published_through"/></label>
         </div>
-        <button className="btn btn-primary" disabled={!count||count>5}>{busy?t("Leyendo…","Reading…"):t("Leer selección","Read selection")} · {count}</button>
+        <button className="btn btn-primary" disabled={!research&&(!count||count>5)}>{busy?t("Leyendo…","Reading…"):research?t("Investigar","Research"):t("Leer selección","Read selection")+" · "+count}</button>
       </fieldset>
     </form>
     <ErrorBox error={error}/>
     {results && <section aria-live="polite" className="space-y-3">
       <p>{results.read_count} / {results.rows.length} {t("fuentes leídas","sources read")} · {results.omitted} {t("pasajes omitidos","omitted passages")}</p>
+      {research && <>
+        <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
+        <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>
+      </>}
       {results.rows.map(row=><article className="panel space-y-2" key={row.key}>
-        <strong>{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
+        <strong>{research&&row.key+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
+        {row.discovery&&<Provenance source={row.discovery} t={t}/>}
+        {row.resolved_doi&&<p><ExtLink href={row.final_url}>DOI · {row.resolved_doi} ↗</ExtLink></p>}
         <p>{states[row.state]||row.state}
           {row.published&&" · "+t("Publicación","Published")+" "+row.published}
           {row.modified&&" · "+t("Actualización","Updated")+" "+row.modified}

@@ -1176,6 +1176,10 @@ TOOLS: list[Tool] = [
     Tool("candidate_reject", "Reject a proposed URL. Rechazar propuesta.", CandidateIdArgs, _ann(False), run_candidate_reject),
     Tool("discovery_run", "Search the web for new product / retailer URLs for an availability watcher. Descubrir nuevas URLs.",
          WatcherIdArgs, _ann(False, idempotent=False, open_world=True), run_discovery),
+    Tool("web_research", "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\n"
+         "Set channels, optional domain filters, dates, exact, resolve_doi and read_budget (limit through 12). "
+         "Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
+         space_channels.ResearchArgs, _ann(True, open_world=True), space_channels.research),
     Tool("web_evidence", "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\n"
          "Use up to five distinct URLs and up to three short passage queries. Supply domain filters again to restrict evidence after redirects. No web discovery or saved space. "
          "Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
