@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+In **My searches**, open a web card and select **Search by channel**. Combine web, news, papers, code, images and videos through Magellan. Set a web index locale or page through web, images and videos. Only public search terms and search controls are sent. Local filters apply before new public leads are saved with source details for review. Channels can overlap. The daily refresh schedule is unchanged.
+
 In a web card, open **My searches → Compare sources**. Choose up to five public HTTPS links and up to three passage queries, one per line. Exact phrases and inclusive publication limits are optional. Inspect the excerpts, character positions and Magellan snapshot references. Notes, verification, prices and availability remain unchanged. Only use public links without credentials.
 
 In **Trips → Check destination weather**, look up a public town, optionally filter by country and select the place. With no dates the view covers seven days. Enter dates to see the part of your trip covered by the 16-day forecast in local time. Dates are filtered inside Hermes. Data from [Open-Meteo](https://open-meteo.com/en/terms) and [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), free service for non-commercial use.
