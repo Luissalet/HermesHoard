@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En la comparación con envío, activa **Buscar el producto en Amazon.es** para incluir fichas de una página de resultados pública. El contador indica cuántas ha comprobado Hermes. Un anuncio por sí solo no puede ganar. Si usas solo tus enlaces se omite esta búsqueda.
+
 Activa **Buscar fichas por ruta de producto** en la comparación con envío para buscar rutas habituales de tienda. Puedes combinarlo con la búsqueda ampliada. Tus enlaces mantienen la prioridad. En juegos de mesa, las palabras añadidas al título en la cesta pueden indicar otra edición. Un título ambiguo queda pendiente. Revisa cuántas rutas se comprobaron y si la tienda confirmó el producto y los portes.
 
 Para un juego de mesa indica si buscas el juego base y en qué idioma. Para café en grano incluye el peso del paquete. Comprueba los criterios que aparecen sobre las ofertas. Una edición básica sin confirmar o un peso contradictorio impiden que una oferta gane.

@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+In `offer_research`, set `amazon_catalog=true` to send the product term to Amazon.es and read one public results window. Repeat it with the continuation. Inspect `store_coverage.amazon_catalog`, `checked_amazon` and `issues`. Links and advertised prices cannot confirm delivery. Links-only mode skips this search.
+
 In `offer_research`, set `product_paths=true` to add a store path search. It can be combined with `expand_stores` and is ignored with `search=false`. Inspect `store_coverage.product_paths`, `checked_paths` and `issues`. A path is a discovery hint, never a quote.
 
 For games, specify the base edition and language in the query. For whole beans include weight. In `offer_research`, inspect `product_criteria` and `languages`. Search terms can be shorter than the requirements verified on an offer.

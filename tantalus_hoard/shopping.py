@@ -6,7 +6,7 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_CEILING
-from urllib.parse import urlsplit
+from urllib.parse import quote_plus, urlsplit
 
 from pydantic import BaseModel, Field
 
@@ -30,6 +30,7 @@ class ResearchArgs(BaseModel):
     urls: list[str] = Field(default_factory=list, max_length=12, description="Optional product or comparison links")
     search: bool = True
     expand_stores: bool = Field(False, description="With search, add short Spanish searches and check different hosts first")
+    amazon_catalog: bool = Field(False, description="With search, look up the product on Amazon.es and check public product links")
     product_paths: bool = Field(False, description="With search, look for product page paths and check distinct stores first")
     market: bool = Field(True, description="Check Shopping, store pickup and language price references separately")
     market_references: list[markets.Reference] = Field(default_factory=list, max_length=8,
@@ -210,6 +211,57 @@ def magellan(tool, args):
     if not reply.get("ok") or not isinstance(reply.get("result"), dict):
         return {"error": "magellan_unavailable", "status": reply.get("status")}
     return reply["result"]
+
+
+AMAZON_ES = {"www.amazon.es", "amazon.es"}
+
+
+def amazon_item(url):
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ""
+    if parts.scheme != "https" or parts.netloc.lower() not in AMAZON_ES:
+        return ""
+    match = re.fullmatch(r"/(?:[^/]+/)?dp/([A-Z0-9]{10})(?:/ref=[^/]*)?/?", parts.path)
+    return "https://www.amazon.es/dp/" + match[1] if match else ""
+
+
+def amazon_links(term, issues):
+    """Read one public window. Retain product links and labels only."""
+    url = "https://www.amazon.es/s?k=" + quote_plus(term)
+    sid = None
+    try:
+        page = magellan("browser", dict(op="open", url=url))
+        sid = page.get("session")
+        if not sid or page.get("url") != url or page.get("error"):
+            issues.append("amazon_catalog_unavailable")
+            return {}
+        seen = magellan("browser", dict(op="observe", session=sid, query="/dp/"))
+        if seen.get("error") or seen.get("url") != url or seen.get("session") != sid:
+            issues.append("amazon_catalog_unavailable")
+            return {}
+        titles = {}
+        for item in seen.get("items") or []:
+            if not isinstance(item, dict) or item.get("role") != "link":
+                continue
+            link = amazon_item(item.get("href") or "")
+            title = (item.get("name") or "").strip()
+            if link and len(title) > len(titles.get(link, "")) and "€" not in title:
+                titles[link] = title
+        if not titles:
+            issues.append("amazon_catalog_empty")
+        return titles
+    except Exception:
+        issues.append("amazon_catalog_unavailable")
+        return {}
+    finally:
+        if sid:
+            try:
+                if magellan("browser", dict(op="close", session=sid)).get("error"):
+                    issues.append("amazon_catalog_close_failed")
+            except Exception:
+                issues.append("amazon_catalog_close_failed")
 
 
 def advertised_listing(row, q, a, criteria):
@@ -457,6 +509,16 @@ def _discover(svc, a, names, etb, langs):
                     if link in links:
                         links[link]["product_path"] = segment
 
+        if a.amazon_catalog:
+            term = path_query(names, etb, book)
+            products = amazon_links(term, issues)
+            report.append(dict(query=term, source="amazon_catalog", count=len(products)))
+            for url, title in products.items():
+                if matches(title, names, etb):
+                    add(url, title, "amazon_catalog", 3)
+                    if url in links:
+                        links[url]["amazon_catalog"] = True
+
     def market_matches(title, terms, is_etb):
         return matches(title, terms, is_etb) and (
             is_etb or not product_query.requirements(a.query, title, strict=False))
@@ -516,6 +578,20 @@ def _discover(svc, a, names, etb, langs):
         option_missing = not etb and product_query.requirements(a.query, x["title"], strict=True)
         return (x["priority"], aggregator, bool(option_missing), x["observed_price"] or float("inf"))
     candidates = sorted((x for x in links.values() if not comparison(x)), key=priority_key)
+    if a.search and a.amazon_catalog:
+        # Keep submitted URLs verbatim. Collapse referral URLs for the same product.
+        retained = []
+        seen = set()
+        for row in sorted(candidates, key=lambda x: (x["priority"] > 1, not x.get("amazon_catalog"))):
+            url = row["url"]
+            key = amazon_item(url)
+            if row["priority"] and shop_host(row) == "amazon.es":
+                if key in seen or re.fullmatch(r"/(?:[^/]+/)?s/?", urlsplit(url).path):
+                    continue
+            if key:
+                seen.add(key)
+            retained.append(row)
+        candidates = sorted(retained, key=priority_key)
     # Reserve room for direct shops and marketplaces even with a long price index.
     leaders = [row for row in candidates if row["priority"] == 0]
     # Prefer listings explicitly naming a requested language and a sealed unit.
@@ -548,7 +624,20 @@ def _discover(svc, a, names, etb, langs):
                     return 2
             return 1
         candidates.sort(key=path_order)
-    if a.search and (a.expand_stores or a.product_paths):
+    if a.search and a.amazon_catalog:
+        def catalog_order(row):
+            if row["priority"] <= 1:
+                return 0
+            if not row.get("amazon_catalog"):
+                return 3
+            # Prefer the requested game name at a title boundary over sequels.
+            if not etb and product_query.BOARD.search(_fold(a.query)):
+                parts = re.split(r"[,|:–—-]", row["title"])
+                if not any(_fold(part).endswith(product_query.core(name)) for name in names for part in parts[:2]):
+                    return 2
+            return 1
+        candidates.sort(key=catalog_order)
+    if a.search and (a.expand_stores or a.product_paths or a.amazon_catalog):
         candidates = spread_stores(candidates)
     requested = list(dict.fromkeys(([book] if book else []) + supplied)) if a.search else []
     checks = identifiers.check(magellan, id_hits, requested, book, book_title, names, ETB if etb else None)
@@ -677,6 +766,9 @@ def research(svc, a):
     if a.search and a.product_paths:
         coverage["product_paths"] = sum(bool(row.get("product_path")) for row in candidates)
         coverage["checked_paths"] = sum(bool(row.get("product_path")) for row in rows)
+    if a.search and a.amazon_catalog:
+        coverage["amazon_catalog"] = sum(bool(row.get("amazon_catalog")) for row in candidates)
+        coverage["checked_amazon"] = sum(bool(row.get("amazon_catalog")) for row in rows)
     criteria_summary = dict(base_game=bool(not etb and not book and product_query.BASIC.search(_fold(a.query))),
                             whole_beans=bool(not etb and not book and product_query.BEANS.search(_fold(a.query))),
                             quantities=sorted(set(re.findall(r"\b\d+(?:g|ml)\b", product_query.canonical(purchase.product_part(a.query))))) if not book else [])
