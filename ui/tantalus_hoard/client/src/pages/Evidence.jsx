@@ -302,6 +302,7 @@ function Comparison({report,results,extras,add,t}){
 
 function Synthesis({results,extras,add,t,continueWith}){
   const [draft,suggest]=useState(null);
+  const [matrix,compare]=useState(false);
   const [report,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const items=[];
   for(const row of results.rows){
@@ -337,7 +338,7 @@ function Synthesis({results,extras,add,t,continueWith}){
         suggest({...result,passages});
         return;
       }
-      set(await api.call("web_synthesis",{...results.filters,question:form.get("question"),passages,...(criteria.length?{criteria}:{})}));
+      set(await api.call("web_synthesis",{...results.filters,question:form.get("question"),passages,...(criteria.length?{criteria}:{numbered:form.has("numbered")})}));
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-2">
@@ -347,9 +348,15 @@ function Synthesis({results,extras,add,t,continueWith}){
       <fieldset disabled={busy} className="space-y-2">
         <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={results.question||(results.search_queries||results.queries).join(" · ")}/></label>
         <label>{t("Criterios de comparación opcionales","Optional comparison criteria")}
-          <textarea className="field" rows={2} name="criteria" maxLength={420} placeholder={t("Un criterio por línea","One per line")}/>
+          <textarea className="field" rows={2} name="criteria" maxLength={420} onChange={event=>compare(!!event.target.value.trim())} placeholder={t("Un criterio por línea","One per line")}/>
           <small className="block help">{t("Para ver citas por criterio, usa de 1 a 4 criterios y de 2 a 5 capturas, hasta 12 celdas. Déjalo vacío para una síntesis.","Use 1–4 criteria and 2–5 snapshots for up to 12 cells. Leave blank for a synthesis.")}</small>
         </label>
+        {!matrix&&<label className="ss-check">
+          <input type="checkbox" name="numbered"/>
+          <span>{t("Elegir citas numeradas","Select numbered quotes")}
+            <small className="block help">{t("El modelo elige números. Hermes recupera el texto y su posición de los pasajes cotejados.","The model selects numbers. Hermes retrieves the original text and position from checked passages.")}</small>
+          </span>
+        </label>}
         {items.map((item,i)=><label className="ss-check" key={i}>
           <input type="checkbox" name="passage" value={i} defaultChecked={i<12}/>
           <span>{extras.includes(item)&&t("Añadido · ","Added · ")}{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
@@ -385,7 +392,7 @@ function Synthesis({results,extras,add,t,continueWith}){
         {item.citations.map((q,j)=><div key={j} className="space-y-1">
           <ExtLink href={q.final_url}>{new URL(q.final_url).hostname} ↗</ExtLink>
           <blockquote>{q.text}</blockquote>
-          <small>{q.page&&t("Página ","Page ")+q.page+" · "}[{q.start}, {q.end})</small>
+          <small>{q.quote_id&&t("Cita ","Quote ")+q.quote_id+" · "}{q.page&&t("Página ","Page ")+q.page+" · "}[{q.start}, {q.end})</small>
           <Citation key={q.snapshot+"-"+q.start+"-"+q.end} extras={extras} add={add} row={results.rows.find(row=>row.snapshot===q.snapshot)||{...q,passages:[]}} passage={q} filters={results.filters} t={t}/>
         </div>)}
       </article>)}

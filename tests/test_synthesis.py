@@ -125,3 +125,38 @@ def test_comparison_dimensions():
     labels, index = synthesis.comparison_request(list("abcd"), docs[:3])
     report = synthesis.compare_cells([], labels, docs[:3], index)
     assert report["status"] == "insufficient" and report["missing"] == 12
+
+def test_numbered_synthesis(radar_svc, monkeypatch):
+    def ask(messages, **kwargs):
+        data = json.loads(messages[1]["content"])
+        assert data["quotes"] == [dict(id=1, passage=1, text=FIRST["text"]), dict(id=2, passage=2, text=SECOND["text"])]
+        assert "example" not in messages[1]["content"]
+        return dict(ok=True, json=dict(findings=[
+            dict(kind="agreement", claim="Dos observaciones", citations=[1, 2]),
+            dict(kind="conflict", claim="Una fuente", citations=[1, 1]),
+            dict(kind="observation", claim="Sin cita", citations=[0]),
+            dict(kind="observation", claim="Cita alterada", citations=PAIR),
+            dict(kind="observation", claim="Booleano", citations=[True]),
+        ]))
+    monkeypatch.setattr(synthesis.family, "call", read)
+    monkeypatch.setattr(synthesis.family, "chat", ask)
+    r = tool(radar_svc,"web_synthesis",question="¿Qué observan?", passages=[FIRST,SECOND], numbered=True)
+    assert r["numbered"] and r["discarded"] == 4 and len(r["findings"]) == 1
+    q = r["findings"][0]["citations"][0]
+    assert q["quote_id"] == 1 and q["text"] == FIRST["text"] and q["start"] == FIRST["start"]
+
+
+def test_numbered_unicode_spans():
+    text = "  🌐 海抜634m。  海抜634m。\n1.60 °C.  Hola!\n"+("x"*530)
+    rows = synthesis.numbered_quotes([dict(FIRST,text=text,end=41+len(text),page=8)])
+    assert [r["text"] for r in rows[:4]] == ["🌐 海抜634m。","海抜634m。","1.60 °C.","Hola!"]
+    for i, row in enumerate(rows,1):
+        assert row["text"] == text[row["start"]-41:row["end"]-41]
+        assert row["page"] == 8 and row["quote_id"] == i and 0 < len(row["text"]) <= 480
+
+
+def test_numbered_criteria_not_combined(radar_svc,monkeypatch):
+    monkeypatch.setattr(synthesis.family, "call", lambda *a, **k: pytest.fail("unexpected call"))
+    with pytest.raises(TantalusError):
+        synthesis.synthesize(radar_svc,synthesis.SynthesisArgs(
+            question="what?",passages=[FIRST,SECOND],criteria=["one"],numbered=True))
