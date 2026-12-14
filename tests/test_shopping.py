@@ -208,3 +208,19 @@ def test_unrequested_game_titles(title, expected):
     assert result["state"] == expected
     if expected == "pending":
         assert result["reason"] == "variant_unconfirmed" and "cart" in result
+
+
+
+@pytest.mark.parametrize("language,code", [
+    ("francés","FR"), ("italiano","IT"), ("portugués","PT"), ("japonés","JA"),
+])
+@pytest.mark.parametrize("fmt", ["({})", "[{}]"])
+def test_board_game_title_codes(language, code, fmt):
+    a = sh.ResearchArgs(query=f"Island juego de mesa {language}", postcode="28001", province="Madrid")
+    for title, expected in [("Island", "quoted"), ("Island Stella", "pending")]:
+        quote = dict(BASE, title=title+" "+fmt.format(code), language_badge="", variant="12",
+                     variants=[dict(id="12", name="Default Title")])
+        result = sh.check_quote(dict(url=URL), quote, a, sh.intent(a))
+        assert result["state"] == expected
+        if expected == "pending":
+            assert result["reason"] == "variant_unconfirmed"

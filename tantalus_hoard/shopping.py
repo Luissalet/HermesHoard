@@ -257,10 +257,9 @@ def game_title_confirmed(label, names):
     # A game name can occur in sequels, crossovers or themed editions.
     # Preserve the title words and order. Unknown additions need review.
     def key(text):
-        s = _fold(html.unescape(text))
+        s = _fold(LANG_CODE.sub(" ", html.unescape(text)))
         s = product_query.BASIC.sub(" ", s)
         s = product_query.BOARD.sub(" ", s)
-        s = LANG_CODE.sub(" ", s)
         s = re.sub(rf"\b(?:(?:en|in|idioma|language) )?{LANG_WORDS}\b", " ", s)
         s = re.sub(r"\b(?:default title|juego|basico|basica|edicion|version|es|en|de|el|la)\b", " ", s)
         return " ".join(s.split())
