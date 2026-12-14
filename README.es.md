@@ -28,7 +28,9 @@ Abre **Buscar en estas capturas** para probar hasta tres frases nuevas en las fu
 
 En cada fuente leída, abre **Buscar en la captura** para localizar una frase por número de aparición sin volver a descargarla. Revisa la coincidencia resaltada y añade el pasaje cotejado a la lista para la síntesis. El recuento cubre solo el texto de la captura.
 
-En **Buscar → Web → Consultar una tabla CSV o TSV**, introduce un enlace público HTTPS directo y elige su separador. Marca la primera fila como cabecera si procede. Las columnas empiezan en uno. Puedes filtrar por texto exacto y elegir una columna para obtener la suma, media y extremos de todas las coincidencias. Usa punto decimal y comprueba que las unidades sean comparables. Coteja registros en la captura o suéltala para volver a descargar el archivo.
+Para JSON, elige una lista de objetos con una ruta JSON Pointer como `/items` o `/1`. Déjala vacía si la lista está en la raíz. Los campos se ordenan y la cabecera se excluye de los cálculos. Filtra los textos con sus comillas y escapes JSON. Un campo ausente queda vacío y se distingue de `null` y de `""`.
+
+En **Buscar → Web → Consultar una tabla CSV, TSV o JSON**, introduce un enlace público HTTPS directo y elige su separador. Marca la primera fila como cabecera si procede. Las columnas empiezan en uno. Puedes filtrar por texto exacto y elegir una columna para obtener la suma, media y extremos de todas las coincidencias. Usa punto decimal y comprueba que las unidades sean comparables. Coteja registros en la captura o suéltala para volver a descargar el archivo.
 
 Para comparar fuentes por tema, introduce de uno a cuatro criterios en líneas separadas en **Sintetizar y contrastar citas**. Selecciona pasajes de dos a cinco capturas con un máximo de doce combinaciones. Cada celda muestra una cita literal o indica que no se seleccionó una cita verificable. Comprueba la pertinencia y el contexto de la cita antes de sacar conclusiones.
 

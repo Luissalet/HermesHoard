@@ -18,7 +18,8 @@ from .space_sources import public_link
 class TableArgs(SourceRules):
     model_config = ConfigDict(extra="forbid", strict=True)
     url: str = Field(min_length=1, max_length=1500)
-    separator: Literal["csv", "semicolon", "tsv"] | None = None
+    separator: Literal["csv", "semicolon", "tsv", "json"] | None = None
+    json_pointer: str | None = Field(None, max_length=512, description="For a new JSON read, path to an array of objects. Omit for root.")
     snapshot: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
     header: bool = Field(False, description="Exclude the first record as a header")
     measure_column: int | None = Field(None, ge=1, le=100000, description="One-based numeric column")
@@ -49,6 +50,12 @@ def read_table(svc, args):
     args.verify_sources([url])
     options = dict(url=url, **args.filters())
     initial = dict(revision=args.snapshot) if args.snapshot else dict(value=args.separator)
+    if args.json_pointer is not None:
+        path = args.json_pointer
+        if (args.separator != "json" or path and not path.startswith("/") or path.count("/")>20
+                or len(path.encode("utf-8"))>512 or re.search(r"~(?![01])",path)):
+            raise TantalusError("invalid", "Revisa la ruta JSON Pointer y úsala solo al abrir el archivo JSON.")
+        initial["target"] = path
     p = fetch("magellan_table", **options, **initial).get("capture")
     if not isinstance(p, dict):
         raise unavailable()
@@ -56,15 +63,22 @@ def read_table(svc, args):
     meta = p.get("table")
     if (p.get("url") != url or p.get("final_url") != url or p.get("state") != "readable"
             or p.get("source_truncated") or not isinstance(meta, dict) or meta.get("partial")
-            or p.get("document_format") not in ("csv","tsv","semicolon")
+            or p.get("document_format") not in ("csv","tsv","semicolon","json")
             or args.separator and args.separator != p["document_format"]
             or args.snapshot and snapshot != args.snapshot
             or any(not isinstance(p.get(k),str) or not re.fullmatch("[a-f0-9]{64}",p[k])
                    for k in ("snapshot","file_sha256","text_sha256"))
-            or any(type(meta.get(k)) is not int or meta[k]<2 for k in ("count","columns"))
+            or type(meta.get("count")) is not int or meta["count"]<2
+            or type(meta.get("columns")) is not int or meta["columns"]<(1 if p["document_format"]=="json" else 2)
             or meta["count"]*meta["columns"]>100000
             or type(p.get("text_length")) is not int or not 1<=p["text_length"]<=600000):
         raise unavailable()
+    if p["document_format"] == "json":
+        pointer = meta.get("json_pointer","")
+        if (not isinstance(pointer,str) or type(meta.get("header_rows")) is not int or meta["header_rows"]!=1
+                or args.separator and pointer != (args.json_pointer or "")):
+            raise unavailable()
+        args = args.model_copy(update={"header": True})
     if max(args.column, args.filter_column or 1, args.measure_column or 1)>meta["columns"]:
         raise TantalusError("invalid", "La columna no existe en la tabla.")
     blocks, offset = [], 0
@@ -82,6 +96,8 @@ def read_table(svc, args):
     if hashlib.sha256(text.encode()).hexdigest()!=p["text_sha256"]:
         raise unavailable()
     result = summarize(args, text, meta["count"], meta["columns"])
+    if p["document_format"] == "json":
+        result["json_pointer"] = pointer
     result.update({k:p[k] for k in ("url","snapshot","file_sha256","text_sha256","document_format")})
     return result
 

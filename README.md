@@ -28,7 +28,9 @@ Open **Search these snapshots** to try up to three new phrases across readable s
 
 Open **Find in snapshot** on a read source to locate a phrase by occurrence without fetching it again. Inspect the highlighted match, add the checked passage to the synthesis list and review its selection. Counts cover only the captured text.
 
-Under **Search → Web → Query a CSV or TSV table**, enter a direct public HTTPS data file and choose its delimiter. Mark the first row as the header if appropriate. Column numbers start at one. Optionally filter by an exact value and select a numeric column for the sum, mean and extremes across all matching rows. Use plain decimal points with consistent units. Check individual records against the snapshot or release it to fetch again.
+For JSON, choose an array of objects using a JSON Pointer like `/items` or `/1`. Leave the path blank for a root array. Field names are sorted and excluded from the calculations. Filter text values with their JSON quotes and escapes. A missing field is blank, distinct from `null` and `""`.
+
+Under **Search → Web → Query a CSV, TSV or JSON table**, enter a direct public HTTPS data file and choose its delimiter. Mark the first row as the header if appropriate. Column numbers start at one. Optionally filter by an exact value and select a numeric column for the sum, mean and extremes across all matching rows. Use plain decimal points with consistent units. Check individual records against the snapshot or release it to fetch again.
 
 To compare sources by topic, enter one to four criteria on separate lines under **Synthesize and compare quotes**. Select passages from two to five snapshots, with up to twelve combinations. Each cell shows a literal quote or a gap. A gap means that no checked quote was selected. Check relevance and context before relying on the comparison.
 
