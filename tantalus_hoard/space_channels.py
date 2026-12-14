@@ -181,6 +181,8 @@ def instant(svc, args):
 
 
 class ResearchArgs(space_sources.Selectors):
+    passage_queries: list[str] | None = Field(None, min_length=1, max_length=3,
+        description="Optional distinct phrases to locate in the readings, separate from public searches")
     prefer_open_pdf: bool = Field(False, description="Prioritize indexed open papers with an opening title check")
     channels: list[Channel] = Field(default_factory=lambda: ["web"], min_length=1, max_length=6)
     language: str = Field("", max_length=5)
@@ -198,6 +200,12 @@ def research(svc, args):
     request.update(queries=queries, limit=args.limit, read_budget=args.read_budget, cover_queries=True,
                    fresh=args.fresh, context_chars=4000, exact=args.exact, resolve_doi=args.resolve_doi,
                    published_from=args.published_from, published_through=args.published_through)
+    phrases = queries
+    if args.passage_queries is not None:
+        phrases = space_sources.selectors(svc, args.model_copy(update={"queries": args.passage_queries}))
+        if len({" ".join(q.casefold().split()) for q in phrases}) != len(phrases):
+            raise TantalusError("invalid", "Use distinct passage queries.")
+        request["passage_queries"] = phrases
     if args.prefer_open_pdf:
         if "papers" not in args.channels:
             raise TantalusError("invalid", "Selecciona Estudios para priorizar documentos abiertos.")
@@ -206,7 +214,8 @@ def research(svc, args):
     fail = TantalusError("unavailable", "Could not verify the research selection.", status=502)
     selection, hits, pages = result.get("selection"), result.get("hits"), result.get("pages")
     if (not isinstance(selection, dict) or not isinstance(hits, list) or not isinstance(pages, list)
-            or len(hits) != len(pages) or len(hits) > args.limit or result.get("queries") != queries):
+            or len(hits) != len(pages) or len(hits) > args.limit or result.get("queries") != phrases
+            or result.get("search_queries") != (queries if args.passage_queries is not None else None)):
         raise fail
     attempts = selection.get("attempts")
     reason = selection.get("stop_reason")
@@ -248,7 +257,9 @@ def research(svc, args):
             if origin:
                 origin["open_pdf"] = {k: text(hit["open_pdf"].get(k), 80) for k in ("index", "version", "license")}
         origins.append(origin)
-    report = space_sources.reading_report(args, dict(result, pages=selected), queries, urls, keys)
+    report = space_sources.reading_report(args, dict(result, pages=selected), phrases, urls, keys)
+    if args.passage_queries is not None:
+        report["search_queries"] = queries
     space_sources.citation_coverage(report, discovery=True)
     for row, origin in zip(report["rows"], origins):
         if origin and row["state"] != "outside_domains":

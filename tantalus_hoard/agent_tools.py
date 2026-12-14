@@ -1191,7 +1191,8 @@ TOOLS: list[Tool] = [
          "Repeat domain filters if used. Returns context without refetching the source. Check the claim separately.",
          space_sources.CitationArgs, _ann(True), space_sources.citation),
     Tool("web_research", "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\n"
-         "Set channels, optional domain filters, dates, exact, resolve_doi, prefer_open_pdf for papers and read_budget (limit through 12). "
+         "Optional passage_queries (one to three phrases) select passages locally. In that case search_queries records public queries "
+         "and returned queries and coverage refer to the phrases. Set channels, optional domain filters, dates, exact, resolve_doi, prefer_open_pdf for papers and read_budget (limit through 12). "
          "Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
          space_channels.ResearchArgs, _ann(True, open_world=True), space_channels.research),
     Tool("web_evidence", "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\n"
