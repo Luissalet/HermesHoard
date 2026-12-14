@@ -346,3 +346,44 @@ def test_direct_links(radar_svc, monkeypatch, change):
         r = run()
         assert r["linked_count"] == 1 and r["rows"][1]["via"]["anchor"] == "Más luz"
         assert r["citation_ranks"] == [[2],[]] and r["missing_indices"] == [2]
+
+
+@pytest.mark.parametrize("change", ["ok", "expired", "hash", "location", "quote", "page", "late", "missing", "domain", "index"])
+def test_web_occurrence(radar_svc, monkeypatch, change):
+    url = "https://paper.example/x"
+    requests = []
+    def fetch(app, name, request, timeout):
+        requests.append(request)
+        assert (app, name) == ("magellan", "magellan_read")
+        assert request["revision"] == "a"*64 and request["include_domains"] == ["paper.example"]
+        assert request["url"] == url
+        base = dict(url=url, final_url=url, state="readable", text_sha256="b"*64, snapshot="a"*64)
+        if "text_offset" in request:
+            assert request["text_offset"] == 10
+            return dict(ok=True, result=dict(base, text_offset=10, text_length=30,
+                        text="😀 AxC" if change=="quote" else "😀 AİΣ", units=[dict(number=3, start=0, end=20)]))
+        assert request["exact"] and request["occurrence"] == 2
+        if change == "expired":
+            return dict(ok=False)
+        if change == "domain":
+            base["final_url"] = "https://outside.example/doc"
+        if change == "hash":
+            base["text_sha256"] = "c"*64
+        if change in ("late", "missing"):
+            return dict(ok=True, result=dict(base, occurrence=dict(total=int(change == "late"))))
+        return dict(ok=True, result=dict(base, occurrence=dict(index=1 if change=="index" else 2, total=3,
+                    start=11 if change=="location" else 12, end=15),
+                    passages=[dict(start=10, end=15, text="😀 AİΣ", page=2 if change=="page" else 3)]))
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    args = dict(url=url, snapshot="a"*64, text_sha256="b"*64, query="aiσ", occurrence=2, include_domains=["paper.example"])
+    if change == "ok":
+        result = tool(radar_svc, "web_occurrence", **args)
+        assert result["total"] == 3 and result["match_start"] == 12 and result["page"] == 3
+        assert result["passage"]["text"] == "😀 AİΣ" and len(requests) == 2
+    elif change in ("late", "missing"):
+        result = tool(radar_svc, "web_occurrence", **args)
+        assert result["state"] == ("outside" if change=="late" else "empty") and len(requests) == 1
+        assert "passage" not in result
+    else:
+        with pytest.raises(TantalusError):
+            tool(radar_svc, "web_occurrence", **args)
