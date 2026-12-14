@@ -1207,10 +1207,12 @@ TOOLS: list[Tool] = [
          "Repeat domain filters if used. Returns context without refetching the source. Optional excerpt with absolute excerpt_start for repeated text returns a verified selection for web_synthesis. Check the claim separately.",
          space_sources.CitationArgs, _ann(True), space_sources.citation),
     Tool("web_research_plan", "Proponer búsquedas. Suggest public queries and local passage phrases using the family model.\n"
+         "For initial plans, suggest_sources=true adds languages and preferred_domains within the supplied restrictions. Review before applying. "
          "Start with a question. For follow-up add passages like web_synthesis, domain filters and optional previous_queries. Check leads and literal citation for each suggestion. Review suggestions before web_research. No browsing. Omit empty passage_queries. "
          "Retain the original question for synthesis and keep any domain restrictions.",
          space_channels.ResearchPlanArgs, _ann(True), space_channels.research_plan),
     Tool("web_research", "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\n"
+         "For web, optional preferred_domains prioritizes one or two domains without restricting results. A matching final host does not verify authority. "
          "Optional seed_urls (within limit) are read first. Inspect references for states and seed_index for supplied rows. Optional passage_queries (one to three phrases) select passages locally. In that case search_queries records public queries "
          "and returned queries and coverage refer to the phrases. Set channels, optional domain filters, dates, exact, resolve_doi, prefer_open_pdf for papers and read_budget (limit through 12). "
          "Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
