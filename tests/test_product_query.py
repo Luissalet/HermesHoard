@@ -137,3 +137,42 @@ def test_multiple_page_options(monkeypatch):
     monkeypatch.setattr(sh, "inspect", lambda *_: (SimpleNamespace(offers=offers), ""))
     v = sh.research(None, a)
     assert not v["best"] and v["offers"][0]["price_options"] == [9.99]
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("Island Básico (ES)", "quoted"),
+    ("Island juego base en español", "quoted"),
+    ("Island básico español extensión", "excluded"),
+    ("Island juego base inglés", "excluded"),
+    ("Island juego base", "pending"),
+    ("Island castellano", "pending"),
+    ("Island Junior español", "excluded"),
+])
+def test_board_language_and_edition(title, expected):
+    a = args("Island juego de mesa básico castellano")
+    terms, _, langs, _ = sh.intent(a)
+    assert pq.core(terms[0]) == "island" and langs == {"es"}
+    assert sh.store_queries(terms, False, "")[0] == '"island" juego de mesa'
+    url = "https://shop.example/game"
+    q = dict(url=url, title=title, price=10, shipping=2, fees=0, total=12, method="home",
+             postcode=a.postcode, country="ES", currency="EUR", quantity=1, state="quoted")
+    assert sh.check_quote({"url": url}, q, a, sh.intent(a))["state"] == expected
+
+
+@pytest.mark.parametrize("title,ok", [
+    ("Acme granos de café 1 kilo", True),
+    ("Acme en granos 1000 gramos", True),
+    ("Acme whole beans 1 kg", True),
+    ("Acme grano molido 1000g", False),
+    ("Acme café molido 1 kg", False),
+    ("Acme 2 x 1 kg en grano", False),
+    ("Acme en grano 1 kg x 2", False),
+    ("Acme en grano 500g", False),
+    ("Acme en grano 1kg / 2kg", False),
+])
+def test_weight_and_form(title, ok):
+    a = args("Acme en grano 1 kg")
+    names = sh.intent(a)[0]
+    assert "1 kg" in sh.store_queries(names, False, "")[0]
+    verified = sh.matches(title, names, False) and not pq.requirements(a.query, title, strict=True)
+    assert verified == ok

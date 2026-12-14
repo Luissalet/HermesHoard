@@ -101,6 +101,10 @@ def intent(a):
         part = re.sub(r"\bpokemon(?: tcg)?\b", "", part).strip() if etb else part
         if not etb:
             part = product_query.clean_term(part)
+            # A trailing game language is checked on the actual item, separately
+            # from its title. Retain all other edition and model words.
+            if product_query.BOARD.search(part) or product_query.BASIC.search(part):
+                part = re.sub(rf"\s+(?:en |in )?{LANG_WORDS}$", "", part)
         part = " ".join(part.split())
         if len(part) >= 2 and part not in terms and not re.fullmatch(rf"(?:{LANG_WORDS}|en|es|o|y| )+", part):
             terms.append(part)
@@ -132,6 +136,14 @@ def store_queries(names, etb, book):
     if etb:
         return [f'"{name}" ETB tienda' for name in names[:3]]
     core = product_query.core(names[0])
+    if product_query.BOARD.search(names[0]) or product_query.BASIC.search(names[0]):
+        return [f'"{core}" juego de mesa', f'{core} juego básico comprar', f'"{core}" juego tienda España']
+    if product_query.BEANS.search(names[0]) and re.search(r"\b\d+g\b", core):
+        label = re.sub(r"\b(?:grano|\d+g)\b", "", core).strip()
+        label = " ".join(label.split())
+        grams = int(re.search(r"\b(\d+)g\b", core)[1])
+        weight = f"{grams//1000} kg" if grams and grams%1000==0 else f"{grams} g"
+        return [f'"{label}" en grano {weight}', f'{label} granos {weight} comprar', f'{label} grano {grams}g tienda']
     words = core.split()
     if not words:
         return []
@@ -593,7 +605,10 @@ def research(svc, a):
                     additional_candidates=sum(row["source"] == "store_search" for row in candidates),
                     candidate_hosts=len({shop_host(row) for row in candidates}),
                     checked_hosts=len({shop_host(row) for row in rows}))
-    return dict(store_coverage=coverage, identifier_checks=snapshot.get("identifier_checks", []), budget=budget, over_budget_count=sum(row.get("budget_status")=="above" for row in verified),
+    criteria_summary = dict(base_game=bool(not etb and not book and product_query.BASIC.search(_fold(a.query))),
+                            whole_beans=bool(not etb and not book and product_query.BEANS.search(_fold(a.query))),
+                            quantities=sorted(set(re.findall(r"\b\d+(?:g|ml)\b", product_query.canonical(purchase.product_part(a.query))))) if not book else [])
+    return dict(product_criteria=criteria_summary, store_coverage=coverage, identifier_checks=snapshot.get("identifier_checks", []), budget=budget, over_budget_count=sum(row.get("budget_status")=="above" for row in verified),
                 below_budget_count=sum(row.get("budget_status")=="below" for row in verified),
                 market=market, gtins=searched, destination=destination, names=names, languages=sorted(langs), searches=report, issues=issues,
                 candidate_count=len(candidates), checked=len(rows), best=best, offers=rows,

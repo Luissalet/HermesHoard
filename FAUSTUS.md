@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+For games, specify the base edition and language in the query. For whole beans include weight. In `offer_research`, inspect `product_criteria` and `languages`. Search terms can be shorter than the requirements verified on an offer.
+
 With search enabled, set `expand_stores=true` in `offer_research` for up to three short Spanish searches. Supplied links stay first. Additional sites precede repeat visits. Repeat the flag on continuation. `store_coverage` counts candidate and checked hosts (ignoring www), including failed attempts. `additional_candidates` counts retained links attributed to the extra search. None of these counts confirms a price.
 
 For a supplied GTIN or an ISBN in `offer_research`, check `identifier_checks`. Each observation requires the code in the URL path and a literal match in a readable Magellan snapshot. `start` and `end` locate the identifier in Unicode characters. Check `matched_pages`, `attempted` and up to three sources per code. `terms_present`, `terms_missing` and `mixed_titles` compare words only. `code_seen` means an ISBN without title terms. `unconfirmed` has no usable page match. No substitution or price is inferred.

@@ -97,6 +97,7 @@ export function Delivery({ query, tr, language }) {
     {err && <p role="alert">{err}</p>}
     {results && <div aria-live="polite" className="space-y-2">
       <h3>{results.best ? tr("Menor total comprobado","Lowest verified total")+" · "+money(results.best.total) :(results.over_budget_count||results.below_budget_count)?tr("Sin total confirmado dentro del presupuesto","No verified total within budget"):tr("Sin total confirmado","No confirmed total")}</h3>
+      {results.product_criteria&&<ProductCriteria criteria={results.product_criteria} languages={results.languages} tr={tr}/>}
       {results.store_coverage && <p className="help">{tr("Sitios comprobados", "Sites checked")} {results.store_coverage.checked_hosts} / {results.store_coverage.candidate_hosts}{results.store_coverage.expanded && " · "+tr("Candidatos adicionales", "Additional candidates")+" "+results.store_coverage.additional_candidates}</p>}
       {results.budget && <p>{tr("Presupuesto con envío", "Delivered budget")} {results.budget.minimum!=null && " ≥ "+money(results.budget.minimum)} {results.budget.amount!=null && (results.budget.inclusive?" ≤ ":" < ")+money(results.budget.amount)}</p>}
       {results.identifier_checks?.map(c=><section className="panel space-y-1 identifier-sources" key={c.code}>
@@ -182,4 +183,14 @@ export function Delivery({ query, tr, language }) {
       </details>
     </div>}
   </details>;
+}
+
+function ProductCriteria({criteria,languages,tr}){
+  const values=[
+    criteria.base_game&&tr("Juego base","Base game"),
+    criteria.whole_beans&&tr("En grano","Whole beans"),
+    ...criteria.quantities,
+    ...(languages||[]).map(code=>code.toUpperCase())
+  ].filter(Boolean);
+  return values.length?<p className="help">{tr("Criterios del producto","Product criteria")} · {values.join(" · ")}</p>:null;
 }

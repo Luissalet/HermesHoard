@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+For a board game, specify the base game and its language separately in the query. For whole beans include the pack weight. Check the criteria shown above the offers. An unconfirmed edition or a conflicting weight cannot win.
+
 In **Compare delivered prices in Spain**, turn on short model searches to include additional Spanish results and check different sites first. Your links stay first. Site counts include unsuccessful checks. A search result alone never establishes a delivered price.
 
 In **Compare delivered prices in Spain**, include an ISBN in the query or add EAN or UPC codes in the options. When discovery is enabled, Hermes checks up to six links found by Magellan. It shows page titles where the identifier appears in both the URL path and the page text. Check discrepancies before comparing variants. These observations do not rank as delivered offers.
