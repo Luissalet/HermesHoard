@@ -10,6 +10,8 @@ In **Compare delivered prices in Spain**, turn on short model searches to includ
 
 In **Compare delivered prices in Spain**, include an ISBN in the query or add EAN or UPC codes in the options. When discovery is enabled, Hermes checks up to six links found by Magellan. It shows page titles where the identifier appears in both the URL path and the page text. Check discrepancies before comparing variants. These observations do not rank as delivered offers.
 
+For a long source, check **Exact phrases** and choose up to five passages per phrase and document. The sample shows separated passages with the ordinal of the matching text and the total matches in the captured reading.
+
 Open **Search these snapshots** to try up to three new phrases across readable sources. It uses the versions and publication filters from the reading. No new public query is sent. Check each passage and add useful ones to synthesis. Request a new reading if a snapshot has expired.
 
 Open **Find in snapshot** on a read source to locate a phrase by occurrence without fetching it again. Inspect the highlighted match, add the checked passage to the synthesis list and review its selection. Counts cover only the captured text.

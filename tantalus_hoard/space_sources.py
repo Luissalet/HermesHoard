@@ -289,11 +289,14 @@ class ReadingPin(BaseModel):
 
 
 class RecallArgs(Selectors):
+    passages_per_query: int = Field(1, ge=1, le=5, strict=True, description="Separate windows per phrase and source. Above one requires exact.")
     readings: list[ReadingPin] = Field(min_length=1, max_length=12)
 
 
 def recall(svc, args):
     queries = selectors(svc, args)
+    if args.passages_per_query>1 and not args.exact:
+        raise TantalusError("invalid", "Use exact phrases to sample several passages.")
     urls = [public_link(item.url) for item in args.readings]
     revisions = [item.snapshot for item in args.readings]
     if len(set(revisions)) != len(revisions):
@@ -301,6 +304,8 @@ def recall(svc, args):
     args.verify_sources(urls)
     request = dict(**args.filters(), urls=urls, revisions=revisions, queries=queries, exact=args.exact,
                    published_from=args.published_from, published_through=args.published_through)
+    if args.passages_per_query>1:
+        request["limit"] = args.passages_per_query
     fail = TantalusError("unavailable", "Could not verify the selected snapshots.", status=502)
     try:
         reply = family.call("magellan", "magellan_recall", request, timeout=30)
@@ -310,9 +315,23 @@ def recall(svc, args):
     if not isinstance(result, dict) or result.get("local") is not True:
         raise fail
     report = reading_report(args, result, queries, urls, [str(i+1) for i in range(len(urls))])
-    for pin, row in zip(args.readings, report["rows"]):
+    for pin, row, page in zip(args.readings, report["rows"], result["pages"]):
         if row["state"] == "readable" and (row["snapshot"] != pin.snapshot or row["text_sha256"] != pin.text_sha256):
             raise fail
+        if args.passages_per_query == 1 or row["state"] != "readable":
+            continue
+        seen = {}
+        for span, original in zip(row["passages"], page.get("passages") or []):
+            index, total = original.get("occurrence_index"), original.get("occurrence_total")
+            question = span["query_index"]
+            pos, last, expected, count = seen.get(question, (0, 0, total, 0))
+            if (type(index) is not int or type(total) is not int or not pos < index <= total <= page["text_length"]
+                    or total != expected or span["start"] < last or span.get("match") != "phrase"
+                    or count >= args.passages_per_query
+                    or queries[question-1].replace("İ", "i").casefold() not in span["text"].replace("İ", "i").casefold()):
+                raise fail
+            seen[question] = (index, span["end"], total, count+1)
+            span.update(occurrence_index=index, occurrence_total=total)
     citation_coverage(report)
     return dict(report, local=True)
 

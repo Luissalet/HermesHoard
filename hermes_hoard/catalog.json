@@ -1832,7 +1832,7 @@
   },
   {
     "name": "web_recall",
-    "description": "Buscar en varias capturas. Recheck up to three short phrases in recent readings.\nProvide queries and 1 to 12 readings with url, snapshot and text_sha256. Repeat original domain, date and DOI options. Checks the selected versions without public requests. Expired snapshots remain unavailable.",
+    "description": "Buscar en varias capturas. Recheck up to three short phrases in recent readings.\nProvide queries and 1 to 12 readings with url, snapshot and text_sha256. Repeat original domain, date and DOI options. Set exact=true and passages_per_query=2 to 5 to sample separated matches with occurrence_index and occurrence_total. Checks the selected versions without public requests. Expired snapshots remain unavailable.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1923,6 +1923,14 @@
           "maxLength": 10,
           "title": "Published Through",
           "type": "string"
+        },
+        "passages_per_query": {
+          "default": 1,
+          "description": "Separate windows per phrase and source. Above one requires exact.",
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Passages Per Query",
+          "type": "integer"
         },
         "readings": {
           "items": {

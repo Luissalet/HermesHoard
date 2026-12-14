@@ -1189,6 +1189,7 @@ TOOLS: list[Tool] = [
          web_table.TableArgs, _ann(True, open_world=True), web_table.read_table, capped=False),
     Tool("web_recall", "Buscar en varias capturas. Recheck up to three short phrases in recent readings.\n"
          "Provide queries and 1 to 12 readings with url, snapshot and text_sha256. Repeat original domain, date and DOI options. "
+         "Set exact=true and passages_per_query=2 to 5 to sample separated matches with occurrence_index and occurrence_total. "
          "Checks the selected versions without public requests. Expired snapshots remain unavailable.",
          space_sources.RecallArgs, _ann(True), space_sources.recall, capped=False),
     Tool("web_occurrence", "Buscar en una captura. Locate a literal phrase ignoring case in a pinned reading.\n"
