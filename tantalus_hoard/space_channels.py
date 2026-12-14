@@ -340,6 +340,8 @@ def research_plan(svc, args):
 
 
 class ResearchArgs(space_sources.Selectors, IndexLocales):
+    answer_question: str | None = Field(None, min_length=2, max_length=600,
+        description="After reading, request a numbered synthesis from the family model. Not a public query.")
     preferred_domains: list[str] | None = Field(None, min_length=1, max_length=2,
         description="Web publishers to prioritize within existing domain restrictions")
     seed_urls: list[str] | None = Field(None, min_length=1, max_length=5,
@@ -356,6 +358,8 @@ class ResearchArgs(space_sources.Selectors, IndexLocales):
 
 
 def research(svc, args):
+    if args.answer_question is not None and len(args.answer_question.strip()) < 2:
+        raise TantalusError("invalid", "Indica la pregunta para la síntesis.")
     queries = space_sources.selectors(svc, args)
     if args.read_budget < args.limit or len(set(queries)) != len(queries):
         raise TantalusError("invalid", "Use distinct questions and a read budget at least as large as the result limit.")
@@ -479,5 +483,43 @@ def research(svc, args):
     errors = result.get("errors") or {}
     if not isinstance(errors, dict):
         raise fail
+    if args.answer_question is not None:
+        answer_readings(svc, args, report)
     return dict(report, attempted=len(attempts), stop_reason=reason, provider_issues=len(errors),
                 skipped=len(hits) - len(selected))
+
+
+def answer_readings(svc, args, report):
+    """Use only the returned readings. The question stays out of discovery."""
+    selected = []
+    order = []
+    # Give each reading a turn before taking a second quote from one source.
+    rows = report["rows"]
+    for column in range(max((len(row["passages"]) for row in rows), default=0)):
+        for row in rows:
+            if len(selected) == 8 or column >= len(row["passages"]):
+                continue
+            span = row["passages"][column]
+            if not span["text"].strip() or len(span["text"]) > 480:
+                continue
+            if any(item.snapshot == row["snapshot"] and item.start == span["start"]
+                   and item.end == span["end"] for item in selected):
+                continue
+            selected.append(synthesis.Excerpt(url=row["url"], snapshot=row["snapshot"],
+                text_sha256=row["text_sha256"], start=span["start"], end=span["end"], text=span["text"]))
+            order.append(dict(key=row["key"], start=span["start"], end=span["end"]))
+    report["answer_selection"] = order
+    if not selected:
+        report["answer"] = dict(status="no_passages")
+        return
+    try:
+        request = synthesis.SynthesisArgs(question=args.answer_question, numbered=True,
+                                         passages=selected, **args.filters())
+        report["answer"] = synthesis.synthesize(svc, request, nearby=240)
+    except TantalusError as exc:
+        report["answer"] = dict(status="pending", code=exc.code)
+        if exc.code == "rate_limited" and "retry_after_s" in exc.details:
+            report["answer"]["retry_after_s"] = exc.details["retry_after_s"]
+    except Exception:
+        # Keep the original reading report on a model transport failure.
+        report["answer"] = dict(status="pending", code="unavailable")

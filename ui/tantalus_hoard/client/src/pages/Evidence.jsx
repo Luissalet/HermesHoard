@@ -58,6 +58,10 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         read_budget:Number(f.get("read_budget")),fresh:f.has("fresh"),prefer_open_pdf:f.has("prefer_open_pdf")
       } : space ? {space_id:space.space_id,keys} : {urls:[...keys.map(k=>rows.find(r=>r.key===k).url),...typed]};
       if(research) {
+        if(f.has("auto_answer")&&!carry.length) {
+          selection.answer_question=f.get("plan_question").trim();
+          if(Array.from(selection.answer_question).length<2) throw new Error(t("Indica la pregunta en el plan.","Enter the question in the plan."));
+        }
         const phrases=f.get("passage_queries").split("\n").map(x=>x.trim()).filter(Boolean);
         if(phrases.length) selection.passage_queries=phrases;
         const sites=f.get("preferred_domains").split(/[,\s]+/).filter(Boolean);
@@ -159,6 +163,12 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
           <textarea className="field" rows={2} name="passage_queries" maxLength={542}
             placeholder={t("Hasta tres, una por línea. Solo para elegir citas en las fuentes leídas.","Up to three, one per line. Only used to select passages in the readings.")}/>
         </label>}
+        {research&&!carry.length&&<label className="ss-check">
+          <input type="checkbox" name="auto_answer"/>
+          <span>{t("Responder al terminar la lectura","Answer after reading")}
+            <small className="block help">{t("El modelo del Hub recibe la pregunta del plan y hasta ocho pasajes con 240 caracteres de contexto por lado. Solo se publican las consultas de búsqueda.","The Hub model receives the planning question and up to eight passages with 240 characters of surrounding text on each side. Only the search queries go to public search.")}</small>
+          </span>
+        </label>}
         <button className="btn btn-primary" disabled={!research&&(!count||count>5)}>{busy?t("Leyendo…","Reading…"):research?t("Investigar","Research"):t("Leer selección","Read selection")+" · "+count}</button>
       </fieldset>
     </form>
@@ -175,6 +185,8 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       </>}
       {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
       {results.read_count>0&&<Recall results={results} extras={extras} add={add} t={t}/>}
+      {results.answer?.status==="no_passages"&&<p>{t("No hay pasajes para responder.","No passages available for an answer.")}</p>}
+      {results.answer?.status==="pending"&&<p>{t("Síntesis pendiente. Puedes volver a intentarlo con los pasajes de esta lectura.","Answer pending. Retry using the passages from this reading.")} · {results.answer.code} {results.answer.retry_after_s&&results.answer.retry_after_s+" s"}</p>}
       <Synthesis results={results} extras={extras} add={add} t={t} continueWith={research?continueWith:null}/>
       {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
         <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
@@ -317,7 +329,7 @@ function Comparison({report,results,extras,add,t}){
 function Synthesis({results,extras,add,t,continueWith}){
   const [draft,suggest]=useState(null);
   const [matrix,compare]=useState(false);
-  const [report,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
+  const [report,set]=useState(results.answer?.findings?results.answer:null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const items=[];
   for(const row of results.rows){
     for(const passage of row.passages) {
@@ -355,7 +367,7 @@ function Synthesis({results,extras,add,t,continueWith}){
       set(await api.call("web_synthesis",{...results.filters,report_language:t("es","en"),question:form.get("question"),passages,...(criteria.length?{criteria}:{numbered:form.has("numbered")})}));
     } catch(e){warn(e);} finally {wait(false);}
   }
-  return <details className="panel space-y-2">
+  return <details className="panel space-y-2" open={!!results.answer}>
     <summary className="cursor-pointer font-semibold">{t("Sintetizar y contrastar citas","Synthesize and compare quotes")}</summary>
     <p>{t("Se cotejan los pasajes con sus capturas. El modelo del Hub recibe la pregunta, los criterios y el texto seleccionado.","The excerpts are checked against snapshots. The Hub model receives your question, criteria and selected text.")}</p>
     <form onSubmit={submit} onChange={()=>{set(null);warn(null);suggest(null)}}>
@@ -366,13 +378,13 @@ function Synthesis({results,extras,add,t,continueWith}){
           <small className="block help">{t("Para ver citas por criterio, usa de 1 a 4 criterios y de 2 a 5 capturas, hasta 12 celdas. Déjalo vacío para una síntesis.","Use 1–4 criteria and 2–5 snapshots for up to 12 cells. Leave blank for a synthesis.")}</small>
         </label>
         {!matrix&&<label className="ss-check">
-          <input type="checkbox" name="numbered"/>
+          <input type="checkbox" name="numbered" defaultChecked={!!results.answer}/>
           <span>{t("Elegir citas numeradas","Select numbered quotes")}
             <small className="block help">{t("El modelo elige números. Hermes recupera el texto y su posición de los pasajes cotejados.","The model selects numbers. Hermes retrieves the original text and position from checked passages.")}</small>
           </span>
         </label>}
         {items.map((item,i)=><label className="ss-check" key={i}>
-          <input type="checkbox" name="passage" value={i} defaultChecked={i<12}/>
+          <input type="checkbox" name="passage" value={i} defaultChecked={results.answer_selection?results.answer_selection.some(s=>s.start===item.start&&s.end===item.end&&results.rows.some(row=>row.key===s.key&&row.snapshot===item.snapshot)):i<12}/>
           <span>{extras.includes(item)&&t("Añadido · ","Added · ")}{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
         </label>)}
         <button className="btn">{busy?t("Contrastando…","Comparing…"):t("Generar síntesis","Generate synthesis")}</button>

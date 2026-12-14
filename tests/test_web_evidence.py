@@ -653,3 +653,55 @@ def test_preferred_domains_keep_filters(radar_svc, monkeypatch,opts):
     monkeypatch.setattr(space_channels.family,"call",lambda *a,**k:pytest.fail("unexpected request"))
     with pytest.raises(TantalusError):
         tool(radar_svc,"web_research",queries=["luz"],**dict({"preferred_domains":["paper.example"]},**opts))
+
+
+@pytest.mark.parametrize("mode", ["answer", "empty", "limit", "missing", "transport", "expired"])
+def test_answer_research(radar_svc, monkeypatch, mode):
+    import json
+    def fetch(app, name, request, timeout):
+        assert request["include_domains"] == ["paper.example"]
+        if name == "magellan_research":
+            assert "privada" not in str(request)
+            reply = research_reply(request)
+            for i, p in enumerate(reply["result"]["pages"]):
+                p["snapshot"] = "ab"[i]*64
+                if mode == "empty":
+                    p["passages"] = []
+            return reply
+        assert name == "magellan_read" and request["text_offset"] == 0
+        if mode == "expired":
+            return {"ok":False}
+        text = "luz🌞 del amanecer. secreto"
+        return dict(ok=True, result=dict(url=request["url"], final_url=request["url"],
+            text=text, state="readable", text_length=len(text), snapshot=request["revision"],
+            text_sha256="c"*64, units=[dict(start=0,end=18,number=1),dict(start=18,end=len(text),number=2)]))
+    def ask(messages, **opts):
+        if mode=="transport":
+            raise RuntimeError("private transport")
+        assert mode in ("answer","missing")
+        data=json.loads(messages[1]["content"])
+        assert data["question"]=="Pregunta privada"
+        assert data["quotes"][0]["text"]=="luz🌞 del amanecer."
+        assert "secreto" not in str(data)
+        return dict(ok=True,json=dict(findings=[] if mode=="missing" else [
+            dict(kind="observation",claim="El amanecer.",citations=[1])]))
+    if mode=="limit":
+        monkeypatch.setattr(radar_svc.llm,"reserve_hub_call",lambda:17)
+    monkeypatch.setattr(space_sources.family,"call",fetch)
+    monkeypatch.setattr(space_sources.family,"chat",ask)
+    r=tool(radar_svc,"web_research",queries=["luz"],limit=2,read_budget=3,
+           answer_question="Pregunta privada",include_domains=["paper.example"])
+    assert r["read_count"]==2
+    a = r["answer"]
+    if mode=="answer":
+        assert a["status"]=="review" and a["checked"]==2
+        q=a["findings"][0]["citations"][0]
+        assert q["end"]==18 and q["start"]==0 and q["page"]==1
+    elif mode=="missing":
+        assert a["status"]=="insufficient"
+    elif mode=="empty":
+        assert a["status"]=="no_passages" and not r["answer_selection"]
+    else:
+        assert a["status"]=="pending" and "private transport" not in str(a)
+        if mode=="limit":
+            assert a["retry_after_s"]==17
