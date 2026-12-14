@@ -144,3 +144,31 @@ def test_sample_readings(radar_svc, monkeypatch, change):
     assert report["citation_ranks"] == [[1]] and report["rows"][0]["passages"][1] == second
     with pytest.raises(TantalusError):
         sources.recall(radar_svc, sources.RecallArgs(**dict(args, exact=False)))
+
+
+@pytest.mark.parametrize("change", [{}, dict(start=True), dict(end=14), dict(near_start=3),
+    dict(near_end=6), dict(gap=-1), dict(gap=1), dict(near_start=6,near_end=7,gap=0)])
+def test_proximity_recall(radar_svc, monkeypatch, change):
+    args = recall_args()
+    args["readings"].pop()
+    args["near"] = "🌐"
+    page = response(args["readings"][0]["url"])
+    page["text_length"] = 20
+    pair = dict(start=7, end=12, near_start=4, near_end=5, gap=2)
+    span = page["passages"][0]
+    span.update(start=4,end=12,text="🌐  GUIDE",occurrence_index=1,occurrence_total=2,nearby=dict(pair))
+    span["nearby"].update(change)
+    def call(app, name, request, timeout):
+        assert request["near"]=="🌐" and request["include_domains"]==["paper.example"]
+        return dict(ok=True, result=dict(local=True, queries=["Guide"], pages=[page],
+                    publication_window={"from":"2026-03-15"}))
+    monkeypatch.setattr(sources.family,"call",call)
+    if change:
+        with pytest.raises(TantalusError):
+            sources.recall(radar_svc,sources.RecallArgs(**args))
+        return
+    r=tool(radar_svc,"web_recall",**args)
+    assert r["near"]=="🌐" and r["rows"][0]["passages"][0]["nearby"]==pair
+    for invalid in [dict(exact=False),dict(near=" ")]:
+        with pytest.raises(TantalusError):
+            sources.recall(radar_svc,sources.RecallArgs(**dict(args,**invalid)))
