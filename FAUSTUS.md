@@ -20,6 +20,8 @@ For a synthesis, call `web_synthesis` with `question`, the original domain filte
 
 In `web_evidence` and `search_space_evidence`, optional `follow_links` (0–6) adds one hop to same-origin HTTPS paths without query strings. Check `via.parent_rank`, `query_index` and `anchor` for the one-based origin and reason for selection. Linked row keys are temporary. `citation_ranks` numbers the returned rows from one, in order, for each query with complete passages after trimming. Check `missing_indices` before citing.
 
+On `web_search`, `web_research` and `search_space_scan` with the web channel, use `languages` instead of `language` for up to three index locales. Combine up to six domain and locale pairs. Videos use the first locale. `discovery.index_locales` reports matching index routes when available. It does not identify the language of a page.
+
 Call `web_research_plan` with a `question` to prepare up to three public queries and local phrases without browsing. Review and edit the suggestions before passing `queries` and nonempty `passage_queries` to `web_research`. Preserve domain filters. Use the original question in `web_synthesis`.
 
 In `web_research`, optional `seed_urls` specifies up to five distinct public HTTPS references within `limit`. They share the reading budget and domain and date restrictions with discovered sources. Inspect `references` for the state and optional selected row key of each. `seed_index` is the one-based input position. Use `web_evidence` for links alone.

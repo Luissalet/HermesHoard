@@ -8,12 +8,23 @@ const labels = t => ({
   code:t("Código","Code"), images:t("Imágenes","Images"), videos:t("Vídeos","Videos")
 });
 
+export function indexOptions(f) {
+  const values=(f.get("language")||"").split(/[,\s]+/).filter(Boolean);
+  return values.length>1 ? {languages:values} : {language:values[0]||""};
+}
+
+export function IndexField({t}){
+  return <label>{t("Idiomas del índice web (hasta tres, vídeos solo el primero)","Web index locales (up to three, videos use the first)")}
+    <input className="field" name="language" maxLength={24} placeholder="es-ES, en, ja"/>
+  </label>;
+}
+
 export function Provenance({source, t}) {
   const names = labels(t);
   const d = source.duration_seconds;
   return <small className="ss-origin">
     {source.channels.map(ch => names[ch]).join(" + ")} · {[
-      source.provider || source.engine, source.author || source.creator, source.authors?.join(", "),
+      source.provider || source.engine, (source.index_locales?.length || source.language) && t("Índice ","Index ")+(source.index_locales?.join(", ")||source.language), source.author || source.creator, source.authors?.join(", "),
       source.doi, source.license, d && Math.floor(d/60)+":"+String(d%60).padStart(2,"0")+" min",
       source.metadata_status==="indexed" && t("Solo índice","Index only")
     ].filter(Boolean).join(" · ")}
@@ -36,7 +47,7 @@ export function Channels({space, t, refresh, busy, wait}) {
     try {
       const result = await api.call("search_space_scan", {
         ...domainOptions(f), space_id:space.space_id, channels:selected, page:Number(f.get("page") || 1),
-        language:f.get("language") || ""
+        ...indexOptions(f)
       });
       show(result);
       refresh(n=>n+1);
@@ -57,9 +68,7 @@ export function Channels({space, t, refresh, busy, wait}) {
           </label>)}</div>
         <DomainFields t={t}/>
         <div className="ss-actions">
-          {localized && <label>{t("Idioma del índice web","Web index locale")}
-            <input className="field" name="language" maxLength={5} placeholder="es-ES" pattern="all|[a-z]{2}(-[A-Z]{2})?"/>
-          </label>}
+          {localized && <IndexField t={t}/>}
           {paged && <label>{t("Página","Page")}
             <input className="field" name="page" type="number" defaultValue="1" min="1" max="10"/>
           </label>}

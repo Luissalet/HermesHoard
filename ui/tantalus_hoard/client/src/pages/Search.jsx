@@ -1,6 +1,6 @@
 import { DomainFields, DomainSummary, domainOptions } from "./Domains.jsx";
 import { Evidence } from "./Evidence.jsx";
-import { Provenance } from "./Channels.jsx";
+import { Provenance, IndexField, indexOptions } from "./Channels.jsx";
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
@@ -239,7 +239,7 @@ function WebTab() {
       try {
         const rules=domainOptions(form);
         if(!channels.length && Object.keys(rules).length) throw new Error(tr("Elige un canal para filtrar por dominio.","Choose a channel to filter by domain."));
-        if(channels.length) Object.assign(args,{...rules,channels,language:form.get("language")||"",page:Number(form.get("page")||1),fresh:form.has("fresh")});
+        if(channels.length) Object.assign(args,{...rules,channels,...indexOptions(form),page:Number(form.get("page")||1),fresh:form.has("fresh")});
         const data=await api.call("web_search", args);
         setResult({...data,query:args.query,rules});
       } catch (err) {
@@ -267,7 +267,7 @@ function WebTab() {
           {!channels.length ? <small>{tr("Sin selección se usa la búsqueda habitual.","Leave blank for the ordinary search.")}</small> :
             <div className="ss-actions">
               {channels.some(c=>["web","videos"].includes(c)) &&
-                <Field label={tr("Idioma del índice web","Web index locale")}><input className="field" name="language" maxLength={5} placeholder="es-ES"/></Field>}
+                <IndexField t={tr}/>}
               {channels.every(c=>["web","videos","images"].includes(c)) &&
                 <Field label={tr("Página","Page")}><input className="field" type="number" name="page" min="1" max="10" defaultValue="1"/></Field>}
               <label className="ss-check"><input type="checkbox" name="fresh"/>{tr("Renovar resultados","Refresh results")}</label>

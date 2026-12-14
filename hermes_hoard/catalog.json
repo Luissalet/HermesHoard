@@ -2028,6 +2028,24 @@
           "title": "Exclude Domains",
           "type": "array"
         },
+        "languages": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Web index locales instead of language, up to three. Videos use the first.",
+          "title": "Languages"
+        },
         "queries": {
           "description": "Passage selectors, up to 180 characters each",
           "items": {
@@ -2257,7 +2275,7 @@
   },
   {
     "name": "web_search",
-    "description": "Buscar en web, noticias, estudios, código, imágenes y vídeos. Search public sources without saving.\nSet channels for Magellan and optional include_domains or exclude_domains. Repeat filters in web_evidence. Inspect discovery metadata, errors, skipped results and truncation. Web and videos accept language. Use page with web, videos and images only. Omit channels for the ordinary search or news=true for legacy feeds. Do not mix news=true and channels.",
+    "description": "Buscar en web, noticias, estudios, código, imágenes y vídeos. Search public sources without saving.\nSet channels for Magellan and optional include_domains or exclude_domains. Repeat filters in web_evidence. Inspect discovery metadata, errors, skipped results and truncation. Web and videos accept language. Alternatively pass languages for up to three web locales. Check discovery.index_locales for matching indices. Use page with web, videos and images only. Omit channels for the ordinary search or news=true for legacy feeds. Do not mix news=true and channels.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -2284,6 +2302,24 @@
           "maxItems": 32,
           "title": "Exclude Domains",
           "type": "array"
+        },
+        "languages": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Web index locales instead of language, up to three. Videos use the first.",
+          "title": "Languages"
         },
         "channels": {
           "items": {
@@ -3532,6 +3568,24 @@
           "maxItems": 32,
           "title": "Exclude Domains",
           "type": "array"
+        },
+        "languages": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Web index locales instead of language, up to three. Videos use the first.",
+          "title": "Languages"
         },
         "channels": {
           "description": "Manual web searches only. Omit for the ordinary refresh.",
