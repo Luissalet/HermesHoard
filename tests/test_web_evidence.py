@@ -500,3 +500,42 @@ def test_context_excerpt(radar_svc, monkeypatch, value, pos, ok):
     r = tool(radar_svc, "web_citation", **args)["selection"]
     start = pos if pos is not None else 50000+body.find(value)
     assert r == dict(url=url, snapshot="a"*64, text_sha256="b"*64, start=start, end=start+len(value), text=value)
+
+
+@pytest.mark.parametrize("change", ["none","index","hit","url","trace","engine","extra","missing"])
+def test_known_sources(radar_svc, monkeypatch, change):
+    url = "https://paper.example/a"
+    other = "https://paper.example/unread"
+    def fetch(app, name, request, timeout):
+        assert request["seed_urls"] == [other,url]
+        reply = research_reply(request)
+        hits = reply["result"]["hits"]
+        attempts = reply["result"]["selection"]["attempts"]
+        attempts[0].update(seed_index=1, url=other)
+        attempts[1].update(seed_index=2)
+        hits[0].update(seed_index=2, engine="direct")
+        if change == "index": attempts[0]["seed_index"] = True
+        if change == "hit": hits[0]["seed_index"] = 1
+        if change == "url": attempts[0]["url"] = url
+        if change == "trace": attempts[1].pop("seed_index")
+        if change == "engine": hits[0]["engine"] = "web"
+        if change == "extra": attempts[-1]["seed_index"] = 2
+        if change == "missing": attempts.pop(0)
+        return reply
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    args = dict(queries=["luz"], seed_urls=[other,url], limit=2)
+    if change!="none":
+        with pytest.raises(TantalusError):
+            tool(radar_svc,"web_research",**args)
+        return
+    r = tool(radar_svc,"web_research",**args)
+    assert r["references"] == [dict(seed_index=1,url=other,state="blocked"), dict(seed_index=2,url=url,state="readable",key="1")]
+    assert r["rows"][0]["seed_index"] == 2 and "discovery" not in r["rows"][0]
+    assert "seed_index" not in r["rows"][1]
+
+
+@pytest.mark.parametrize("urls", [["https://a.example/x"]*2, ["https://a.example/x","https://a.example/y"],
+    ["https://outside.example/x"], ["http://a.example/x"], ["https://a.example/?token=hidden"]])
+def test_bad_seed_sources(radar_svc, urls):
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_research",queries=["luz"],limit=1,seed_urls=urls,include_domains=["a.example"])

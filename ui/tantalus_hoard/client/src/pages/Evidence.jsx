@@ -47,6 +47,9 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       if(research) {
         const phrases=f.get("passage_queries").split("\n").map(x=>x.trim()).filter(Boolean);
         if(phrases.length) selection.passage_queries=phrases;
+        const refs=f.get("seed_urls").split("\n").map(x=>x.trim()).filter(Boolean);
+        if(refs.length>selection.limit) throw new Error(t("Aumenta las fuentes que mostrar o quita referencias.","Increase the result limit or remove references."));
+        if(refs.length) selection.seed_urls=refs;
       }
       if(!research) selection.follow_links=Number(f.get("follow_links"));
       if(research&&!selection.channels.length) throw new Error(t("Selecciona al menos un canal.","Select at least one channel."));
@@ -116,6 +119,10 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
           <label>{t("Publicado desde","Published from")}<input className="field" type="date" name="published_from"/></label>
           <label>{t("Publicado hasta","Published through")}<input className="field" type="date" name="published_through"/></label>
         </div>
+        {research && <label>{t("Referencias públicas para leer primero (opcional)","Public references to read first (optional)")}
+          <textarea className="field" rows={2} name="seed_urls" maxLength={7504}
+            placeholder={t("Una URL HTTPS por línea. Cuentan para el límite de fuentes.","One HTTPS URL per line. Counts toward the source limit.")}/>
+        </label>}
         {research && <label>{t("Frases para localizar en el texto (opcional)","Phrases to find in the text (optional)")}
           <textarea className="field" rows={2} name="passage_queries" maxLength={542}
             placeholder={t("Hasta tres, una por línea. Solo para elegir citas en las fuentes leídas.","Up to three, one per line. Only used to select passages in the readings.")}/>
@@ -128,6 +135,10 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       <p>{results.read_count} / {results.rows.length} {t("fuentes leídas","sources read")} · {results.omitted} {t("pasajes omitidos","omitted passages")}</p>
       {research && <>
         {results.search_queries && <p className="break-words">{t("Búsqueda pública","Public search")} · {results.search_queries.join(" / ")}</p>}
+        {results.references?.map(ref=><div key={ref.seed_index}>
+          <ExtLink href={ref.url}>{t("Referencia aportada ","Supplied reference ")+ref.seed_index} ↗</ExtLink>
+          {" · "}{states[ref.state]||ref.state} · {ref.key?t("Fuente ","Source ")+ref.key:t("Fuera de la selección","Outside selection")}
+        </div>)}
         <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
       </>}
       {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
@@ -135,6 +146,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
         <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
         {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
+        {row.seed_index&&<p>{t("Referencia aportada ","Supplied reference ")+row.seed_index}</p>}
         {row.discovery&&<Provenance source={row.discovery} t={t}/>}
         {row.matched_paper_title&&<p>{t("Título cotejado en la página ","Title matched on page ")}{row.title_page}
           {row.discovery?.open_pdf&&" · "+Object.values(row.discovery.open_pdf).filter(Boolean).join(" · ")}</p>}
