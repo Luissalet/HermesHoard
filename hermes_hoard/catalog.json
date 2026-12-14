@@ -1561,7 +1561,7 @@
   },
   {
     "name": "web_synthesis",
-    "description": "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\nProvide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. For findings set numbered=true to select original sentence spans by ID. Omit criteria in this mode. Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. Set report_language to es or en to include downloadable Word and Markdown reports with the same evidence. Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
+    "description": "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\nProvide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. Optional answer_parts addresses up to four facts separately with numbered citations, literal value and pending_parts. Review relevance. Omit criteria. For findings set numbered=true to select original sentence spans by ID. Omit criteria in this mode. Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. Set report_language to es or en to include downloadable Word and Markdown reports with the same evidence. Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1638,6 +1638,24 @@
           "maxItems": 32,
           "title": "Exclude Domains",
           "type": "array"
+        },
+        "answer_parts": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One to four distinct requested facts, up to 140 characters each. Uses numbered quotes.",
+          "title": "Answer Parts"
         },
         "report_language": {
           "anyOf": [
@@ -2411,7 +2429,7 @@
   },
   {
     "name": "web_research",
-    "description": "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\nOptional answer_question requests numbered synthesis after reading. The model sees up to eight passages and up to 240 nearby characters per side. Check answer_selection, answer.status (review, insufficient, no_passages or pending) and retry_after_s. On pending reuse the readings with web_synthesis. For web, optional preferred_domains prioritizes one or two domains without restricting results. A matching final host does not verify authority. Optional seed_urls (within limit) are read first. Inspect references for states and seed_index for supplied rows. Optional passage_queries (one to three phrases) select passages locally. In that case search_queries records public queries and returned queries and coverage refer to the phrases. Set channels, optional domain filters, dates, exact, resolve_doi, prefer_open_pdf for papers and read_budget (limit through 12). Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
+    "description": "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\nWith answer_question set answer_parts for up to four separate facts. Inspect answer.pending_parts and review the quoted value for each returned finding. Optional answer_question requests numbered synthesis after reading. The model sees up to eight passages and up to 240 nearby characters per side. Check answer_selection, answer.status (review, insufficient, no_passages or pending) and retry_after_s. On pending reuse the readings with web_synthesis. For web, optional preferred_domains prioritizes one or two domains without restricting results. A matching final host does not verify authority. Optional seed_urls (within limit) are read first. Inspect references for states and seed_index for supplied rows. Optional passage_queries (one to three phrases) select passages locally. In that case search_queries records public queries and returned queries and coverage refer to the phrases. Set channels, optional domain filters, dates, exact, resolve_doi, prefer_open_pdf for papers and read_budget (limit through 12). Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -2490,6 +2508,24 @@
           "maxLength": 10,
           "title": "Published Through",
           "type": "string"
+        },
+        "answer_parts": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional distinct facts to address in answer_question, each up to 140 characters.",
+          "title": "Answer Parts"
         },
         "answer_question": {
           "anyOf": [

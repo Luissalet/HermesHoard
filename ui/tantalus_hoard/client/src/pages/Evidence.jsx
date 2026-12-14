@@ -5,6 +5,16 @@ import "./Spaces.css";
 import { api } from "../api.js";
 import { ErrorBox, ExtLink } from "../components/ui.jsx";
 
+function partsOf(input){
+  return (input||"").split("\n").map(v=>v.trim()).filter(Boolean);
+}
+function Parts({name,t,initial=[]}){
+  return <label>{t("Apartados de la pregunta (opcional)","Question parts (optional)")}
+    <textarea name={name} className="field" rows={2} maxLength={563} defaultValue={initial.join("\n")} placeholder={t("Un dato por línea, hasta cuatro","One fact per line, up to four")}/>
+    <small className="block help">{t("Cada apartado usa citas numeradas y un dato literal. Revisa si responde a lo pedido.","Each part uses numbered quotes and a literal value. Check that it answers the question.")}</small>
+  </label>;
+}
+
 export function Evidence({space, rows, t, query="", rules={}, research=false, channels}){
   const scoped=Object.keys(rules).length>0;
   const [manual,write]=useState("");
@@ -19,6 +29,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
     form.elements.questions.value=draft.queries.join("\n");
     form.elements.passage_queries.value=draft.passage_queries.join("\n");
     form.elements.plan_question.value=draft.question;
+    form.elements.plan_parts.value=(draft.parts||[]).join("\n");
     retain(draft.passages);
     suggest(null);set(null);add([]);warn(null);
     form.elements.questions.focus();
@@ -60,6 +71,8 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       if(research) {
         if(f.has("auto_answer")&&!carry.length) {
           selection.answer_question=f.get("plan_question").trim();
+          const parts=partsOf(f.get("plan_parts"));
+          if(parts.length) selection.answer_parts=parts;
           if(Array.from(selection.answer_question).length<2) throw new Error(t("Indica la pregunta en el plan.","Enter the question in the plan."));
         }
         const phrases=f.get("passage_queries").split("\n").map(x=>x.trim()).filter(Boolean);
@@ -75,7 +88,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       const result=await api.call(research?"web_research":space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
         exact:f.has("exact"),resolve_doi:f.has("resolve_doi"),published_from:f.get("published_from"),published_through:f.get("published_through")});
       add(carry);retain([]);
-      set({...result,readingOptions:{published_from:f.get("published_from"),published_through:f.get("published_through"),resolve_doi:f.has("resolve_doi")},question:research?f.get("plan_question").trim():"",filters:scoped?rules:domainOptions(f)});
+      set({...result,parts:partsOf(f.get("plan_parts")),readingOptions:{published_from:f.get("published_from"),published_through:f.get("published_through"),resolve_doi:f.has("resolve_doi")},question:research?f.get("plan_question").trim():"",filters:scoped?rules:domainOptions(f)});
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-3 ss-evidence">
@@ -96,6 +109,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
             <label>{t("Pregunta para el plan y la síntesis","Question for planning and synthesis")}
               <textarea name="plan_question" rows={2} className="field" maxLength={600} onChange={()=>suggest(null)}/>
             </label>
+            <Parts name="plan_parts" t={t}/>
             <button type="button" className="btn" onClick={e=>plan(e.currentTarget.form)}>
               {planning?t("Preparando…","Preparing…"):t("Proponer búsquedas","Suggest searches")}
             </button>
@@ -349,7 +363,9 @@ function Synthesis({results,extras,add,t,continueWith}){
     const form=new FormData(event.currentTarget);
     const criteria=form.get("criteria").split("\n").map(x=>x.trim()).filter(Boolean);
     const passages=form.getAll("passage").map(i=>items[Number(i)]);
-    const follow=continueWith&&event.nativeEvent.submitter?.name==="follow";
+    const parts=partsOf(form.get("parts"));
+    const pending=event.nativeEvent.submitter?.name==="pending";
+    const follow=continueWith&&(pending||event.nativeEvent.submitter?.name==="follow");
     suggest(null);
     set(null);warn(null);
     if(!passages.length || passages.length>12){
@@ -359,12 +375,14 @@ function Synthesis({results,extras,add,t,continueWith}){
     wait(true);
     try {
       if(follow){
-        const result=await api.call("web_research_plan",{...results.filters,question:form.get("question"),
+        const remaining=pending?report.pending_parts:parts;
+        const question=pending?remaining.join("\n"):form.get("question");
+        const result=await api.call("web_research_plan",{...results.filters,question,
           passages,previous_queries:results.search_queries||results.queries});
-        suggest({...result,passages});
+        suggest({...result,passages,parts:remaining});
         return;
       }
-      set(await api.call("web_synthesis",{...results.filters,report_language:t("es","en"),question:form.get("question"),passages,...(criteria.length?{criteria}:{numbered:form.has("numbered")})}));
+      set(await api.call("web_synthesis",{...results.filters,report_language:t("es","en"),question:form.get("question"),passages,...(criteria.length?{criteria}:parts.length?{answer_parts:parts}:{numbered:form.has("numbered")})}));
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-2" open={!!results.answer}>
@@ -377,6 +395,7 @@ function Synthesis({results,extras,add,t,continueWith}){
           <textarea className="field" rows={2} name="criteria" maxLength={420} onChange={event=>compare(!!event.target.value.trim())} placeholder={t("Un criterio por línea","One per line")}/>
           <small className="block help">{t("Para ver citas por criterio, usa de 1 a 4 criterios y de 2 a 5 capturas, hasta 12 celdas. Déjalo vacío para una síntesis.","Use 1–4 criteria and 2–5 snapshots for up to 12 cells. Leave blank for a synthesis.")}</small>
         </label>
+        {!matrix&&<Parts name="parts" t={t} initial={results.parts}/>}
         {!matrix&&<label className="ss-check">
           <input type="checkbox" name="numbered" defaultChecked={!!results.answer}/>
           <span>{t("Elegir citas numeradas","Select numbered quotes")}
@@ -390,6 +409,7 @@ function Synthesis({results,extras,add,t,continueWith}){
         <button className="btn">{busy?t("Contrastando…","Comparing…"):t("Generar síntesis","Generate synthesis")}</button>
         {continueWith&&<>
           <p className="help">{t("Para investigar lo que falta, usa la pregunta y los pasajes elegidos. El modelo recibe también las consultas anteriores. Los criterios solo se usan para la comparación.","To plan a follow-up, use the question and selected passages. The model also sees the previous queries. Criteria apply only to comparisons.")}</p>
+          {report?.pending_parts?.length>0&&<button className="btn" name="pending">{t("Planificar solo los apartados pendientes","Plan only the open questions")}</button>}
           <button className="btn" name="follow">{t("Proponer otra ronda","Suggest a follow-up")}</button>
         </>}
       </fieldset>
@@ -418,11 +438,16 @@ function Synthesis({results,extras,add,t,continueWith}){
       }}>{t("Descargar ","Download ")+(file.name.endsWith(".docx")?"Word":"Markdown")}</button>)}
     </div>}
     {report?.comparisons&&<Comparison {...{report,results,extras,add,t}}/>}
+    {report?.pending_parts?.length>0&&<section aria-live="polite">
+      <strong>{t("Apartados pendientes","Open questions")}</strong>
+      <ul>{report.pending_parts.map(q=><li key={q}>{q}</li>)}</ul>
+    </section>}
     {report?.findings&&<section aria-live="polite" className="space-y-2">
       <strong>{report.checked} {t("pasajes cotejados","passages checked")} · {report.discarded} {t("conclusiones descartadas","discarded findings")}</strong>
       <p>{t("Revisa la interpretación del modelo y si las fuentes son independientes. Solo se ha cotejado el texto citado.","Review the model interpretation and source independence. Only the quoted text has been checked.")}</p>
       {!report.findings.length&&<p>{t("Sin conclusiones con citas suficientes.","No findings with sufficient citations.")}</p>}
       {report.findings.map((item,i)=><article key={i} className="panel space-y-2">
+        {item.part&&<><strong>{item.part_index}. {item.part}</strong><p>{t("Dato citado","Quoted value")} · {item.value}</p></>}
         <b>{item.kind==="observation"?labels.observation:labels[item.kind]+" · "+item.host_count+" "+t("sitios","sites")}</b>
         <p>{item.claim}</p>
         {item.citations.map((q,j)=><div key={j} className="space-y-1">

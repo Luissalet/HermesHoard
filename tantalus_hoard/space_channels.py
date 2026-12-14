@@ -340,6 +340,8 @@ def research_plan(svc, args):
 
 
 class ResearchArgs(space_sources.Selectors, IndexLocales):
+    answer_parts: list[str] | None = Field(None, min_length=1, max_length=4,
+        description="Optional distinct facts to address in answer_question, each up to 140 characters.")
     answer_question: str | None = Field(None, min_length=2, max_length=600,
         description="After reading, request a numbered synthesis from the family model. Not a public query.")
     preferred_domains: list[str] | None = Field(None, min_length=1, max_length=2,
@@ -358,6 +360,10 @@ class ResearchArgs(space_sources.Selectors, IndexLocales):
 
 
 def research(svc, args):
+    if args.answer_parts:
+        synthesis.part_labels(args.answer_parts)
+        if args.answer_question is None:
+            raise TantalusError("invalid", "Indica la pregunta junto con los apartados.")
     if args.answer_question is not None and len(args.answer_question.strip()) < 2:
         raise TantalusError("invalid", "Indica la pregunta para la síntesis.")
     queries = space_sources.selectors(svc, args)
@@ -485,6 +491,8 @@ def research(svc, args):
         raise fail
     if args.answer_question is not None:
         answer_readings(svc, args, report)
+        if args.answer_parts and "pending_parts" not in report["answer"]:
+            report["answer"]["pending_parts"] = synthesis.part_labels(args.answer_parts)
     return dict(report, attempted=len(attempts), stop_reason=reason, provider_issues=len(errors),
                 skipped=len(hits) - len(selected))
 
@@ -514,7 +522,7 @@ def answer_readings(svc, args, report):
         return
     try:
         request = synthesis.SynthesisArgs(question=args.answer_question, numbered=True,
-                                         passages=selected, **args.filters())
+                                         passages=selected, answer_parts=args.answer_parts, **args.filters())
         report["answer"] = synthesis.synthesize(svc, request, nearby=240)
     except TantalusError as exc:
         report["answer"] = dict(status="pending", code=exc.code)

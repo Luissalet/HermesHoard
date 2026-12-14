@@ -1179,6 +1179,7 @@ TOOLS: list[Tool] = [
     Tool("web_synthesis", "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\n"
          "Provide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. "
          "Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. "
+         "Optional answer_parts addresses up to four facts separately with numbered citations, literal value and pending_parts. Review relevance. Omit criteria. "
          "For findings set numbered=true to select original sentence spans by ID. Omit criteria in this mode. "
          "Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. "
          "Set report_language to es or en to include downloadable Word and Markdown reports with the same evidence. "
@@ -1212,6 +1213,7 @@ TOOLS: list[Tool] = [
          "Retain the original question for synthesis and keep any domain restrictions.",
          space_channels.ResearchPlanArgs, _ann(True), space_channels.research_plan),
     Tool("web_research", "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\n"
+         "With answer_question set answer_parts for up to four separate facts. Inspect answer.pending_parts and review the quoted value for each returned finding. "
          "Optional answer_question requests numbered synthesis after reading. The model sees up to eight passages and up to 240 nearby characters per side. "
          "Check answer_selection, answer.status (review, insufficient, no_passages or pending) and retry_after_s. On pending reuse the readings with web_synthesis. "
          "For web, optional preferred_domains prioritizes one or two domains without restricting results. A matching final host does not verify authority. "
