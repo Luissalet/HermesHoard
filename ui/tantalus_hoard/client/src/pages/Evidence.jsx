@@ -274,6 +274,7 @@ function SelectExcerpt({detail,row,filters,extras,add,t}){
   }
   return <>
     <p className="help">{t("Selecciona texto del contexto para añadir una cita de hasta 1500 caracteres.","Select text in the context to add a quote of up to 1,500 characters.")}</p>
+    {detail.jump_url&&<ExtLink href={detail.jump_url}>{t("Buscar la cita en el original","Find quote in original")} ↗</ExtLink>}
     <blockquote ref={box} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{detail.before}<mark>{detail.text}</mark>{detail.after}</blockquote>
     {picked&&<div className="space-y-1">
       <small style={{overflowWrap:"anywhere"}}>[{picked.start}, {picked.end}) · {Array.from(picked.text).slice(0,90).join("")}</small>
@@ -452,6 +453,7 @@ function Synthesis({results,extras,add,t,continueWith}){
         <p>{item.claim}</p>
         {item.citations.map((q,j)=><div key={j} className="space-y-1">
           <ExtLink href={q.final_url}>{new URL(q.final_url).hostname} ↗</ExtLink>
+          {q.jump_url&&<ExtLink href={q.jump_url}>{t("Buscar la cita en el original","Find quote in original")} ↗</ExtLink>}
           <blockquote>{q.text}</blockquote>
           <small>{q.quote_id&&t("Cita ","Quote ")+q.quote_id+" · "}{q.page&&t("Página ","Page ")+q.page+" · "}[{q.start}, {q.end})</small>
           <Citation key={q.snapshot+"-"+q.start+"-"+q.end} extras={extras} add={add} row={results.rows.find(row=>row.snapshot===q.snapshot)||{...q,passages:[]}} passage={q} filters={results.filters} t={t}/>

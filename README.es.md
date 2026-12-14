@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En las citas de investigación, **Buscar la cita en el original** abre la página del PDF o intenta resaltar el texto en un navegador compatible. Los informes enlazan desde la etiqueta de la cita. Si el texto se repite o la fuente ha cambiado, comprueba la captura y sus posiciones.
+
 En la comparación con envío, activa **Buscar el producto en Amazon.es** para incluir fichas de una página de resultados pública. El contador indica cuántas ha comprobado Hermes. Un anuncio por sí solo no puede ganar. Si usas solo tus enlaces se omite esta búsqueda.
 
 Activa **Buscar fichas por ruta de producto** en la comparación con envío para buscar rutas habituales de tienda. Puedes combinarlo con la búsqueda ampliada. Tus enlaces mantienen la prioridad. En juegos de mesa, las palabras añadidas al título en la cesta pueden indicar otra edición. Un título ambiguo queda pendiente. Revisa cuántas rutas se comprobaron y si la tienda confirmó el producto y los portes.

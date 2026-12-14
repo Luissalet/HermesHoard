@@ -38,7 +38,7 @@ def blocks(question, report, language):
         if q.get("page"):
             label += " · " + t("pág. ", "p. ") + str(q["page"])
         label += f' · [{q["start"]}, {q["end"]})'
-        rows.append(("Citation", label, None))
+        rows.append(("Citation", label, q.get("jump_url")))
         rows.append(("Quote", q["text"], None))
 
     for entry in report.get("documents", []):
@@ -87,7 +87,7 @@ def markdown(rows):
         # Keep markup, images, HTML and link destinations outside page/model text.
         plain = re.sub(r"([\\\x60*_[\]()#{}|.!<>~&$:+=>-])", r"\\\1", " ".join(text.split()))
         if url:
-            target = quote(url, safe=":/?&=.%_~-+#")
+            target = quote(url, safe=":/?&=.%_~-+#,")
             plain = f"[{plain}]({target})"
         lines.append({"Title":"# ", "Heading1":"## ", "Quote":"> "}.get(kind, "") + plain)
     return ("\n\n".join(lines)+"\n").encode()

@@ -236,3 +236,54 @@ def test_export_retains_quote_ids(language, marker):
                 data=z.read("word/document.xml")
         for value in (marker+" 5", marker+" 14", "Next question"):
             assert value.encode("utf-8") in data
+
+
+def test_public_quote_links(radar_svc, monkeypatch):
+    from urllib.parse import unquote
+    import base64
+    from io import BytesIO
+    from xml.etree import ElementTree as ET
+    from zipfile import ZipFile
+
+    literal = "Alfa-beta, con tildes y más &text=otra"
+    source = passage("one.example", "Intro. " + literal + ". Fin.", "c")
+    def capture(app, name, request, timeout):
+        return dict(ok=True, result=dict(source, state="readable", text_length=141,
+                                         final_url=source["url"], text_offset=source["start"]))
+    def ask(messages, **kwargs):
+        return dict(ok=True, json=dict(findings=[
+            dict(kind="observation", claim="Alfa", citations=[dict(id=1, quote=literal)])]))
+    monkeypatch.setattr(synthesis.family, "call", capture)
+    monkeypatch.setattr(synthesis.family, "chat", ask)
+    original = tool(radar_svc, "web_citation", **source, context_chars=0)
+    assert original["jump_kind"] == "text" and "Intro" in original["jump_url"]
+    result = tool(radar_svc, "web_synthesis", question="Alfa", passages=[source], report_language="es")
+    q = result["findings"][0]["citations"][0]
+    link = q["jump_url"]
+    assert q["url"] == source["url"] == q["final_url"]
+    assert unquote(link.split("#:~:text=")[1]) == literal
+    assert "%2D" in link and "%2C" in link and "%26text%3D" in link and "&" not in link
+    doc, md = result["report_files"]
+    assert link in base64.b64decode(md["data"]).decode()
+    with ZipFile(BytesIO(base64.b64decode(doc["data"]))) as z:
+        rels = ET.fromstring(z.read("word/_rels/document.xml.rels"))
+        assert [x.get("Target") for x in rels if x.get("TargetMode")=="External"] == [link, source["url"]]
+
+
+def test_navigation_hints():
+    from tantalus_hoard.space_sources import add_locator
+    url = "https://one.example/path"
+    pdf = dict(final_url=url, page=12)
+    add_locator(pdf, "pdf")
+    assert pdf["jump_url"] == url + "#page=12"
+    item = dict(final_url=url, text="word " * 80 + "last")
+    add_locator(item, "text")
+    lines = dict(final_url=url, text="uncated words\nA complete line of the quoted passage.\nAnother block")
+    add_locator(lines, "text")
+    assert "A%20complete" in lines["jump_url"] and "Another" not in lines["jump_url"]
+    assert item["jump_url"].count(",") == 1 and item["jump_url"].endswith("last")
+    for address, text, kind in [(url, "short", "text"), (url, "words " * 5, "webvtt"),
+                                 (url+"#x", "words " * 5, "text"), (url, "字" * 400, "text")]:
+        result = dict(final_url=address, text=text)
+        add_locator(result, kind)
+        assert "jump_url" not in result
