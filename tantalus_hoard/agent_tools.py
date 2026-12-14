@@ -1211,6 +1211,7 @@ TOOLS: list[Tool] = [
          "Repeat domain filters if used. Returns context without refetching the source. Optional excerpt with absolute excerpt_start for repeated text returns a verified selection for web_synthesis. Check the claim separately.",
          space_sources.CitationArgs, _ann(True), space_sources.citation),
     Tool("web_research_plan", "Proponer búsquedas. Suggest public queries and local passage phrases using the family model.\n"
+         "Use suggest_parts=true for suggested answer_parts on initial questions. Check each label before using it, omit empty lists. "
          "For initial plans, suggest_sources=true adds languages and preferred_domains within the supplied restrictions. Review before applying. "
          "Start with a question. For follow-up add passages like web_synthesis, domain filters and optional previous_queries. Check leads and literal citation for each suggestion. Review suggestions before web_research. No browsing. Omit empty passage_queries. "
          "Retain the original question for synthesis and keep any domain restrictions.",

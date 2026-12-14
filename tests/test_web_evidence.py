@@ -770,3 +770,33 @@ def test_check_preferred_attempts(radar_svc,monkeypatch,bad):
     with pytest.raises(TantalusError):
         tool(radar_svc,"web_research",queries=["luz","sol"],preferred_domains=["paper.example"],
              preferred_reads=2,limit=3,read_budget=4,exclude_domains=["draft.paper.example"])
+
+
+@pytest.mark.parametrize("value", [[], "abc", ["abc", 3], ["url https://test.org"], ["!code"],
+    ["uno", "DOS", " dos "], ["abc", " "], ["x"*141], list("12345"), ["SITE:example.org"]])
+def test_bad_proposed_parts(value):
+    assert space_channels._proposed_parts(value) == []
+
+
+def test_suggest_parts_are_local(radar_svc, monkeypatch):
+    def fetch(app, name, request, timeout):
+        assert request=={"query":"Catálogo", "suggest_parts":True}
+        return dict(ok=True,result=dict(plan=dict(queries=["Catálogo"],
+            answer_parts=[" A  fecha ", "東京 駅"])))
+    monkeypatch.setattr(space_channels.family,"call",fetch)
+    plan=tool(radar_svc,"web_research_plan",question="Catálogo",suggest_parts=True)
+    assert plan["queries"] == ["Catálogo"]
+    assert plan["answer_parts"] == ["A fecha", "東京 駅"]
+    pin=dict(url="https://example.org/a",snapshot="a"*64,text_sha256="b"*64,text="example",start=1,end=8)
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_research_plan",question="Catálogo",passages=[pin],suggest_parts=True)
+
+
+@pytest.mark.parametrize("domains", [["paper.example", "research.paper.example"],
+            ["research.paper.example", "paper.example"]])
+def test_suggested_sites_ready_for_priority(radar_svc, monkeypatch, domains):
+    def fetch(app, name, request, timeout):
+        return dict(ok=True,result=dict(plan=dict(queries=["Catálogo"],prefer=domains)))
+    monkeypatch.setattr(space_channels.family,"call",fetch)
+    plan=tool(radar_svc,"web_research_plan",question="Catálogo",suggest_sources=True)
+    assert plan["preferred_domains"] == domains[:1]

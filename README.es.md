@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En **Planificar a partir de una pregunta**, marca **Proponer apartados** para obtener hasta cuatro datos que comprobar. Revisa la lista y elige si quieres sustituir tus apartados al aceptar la propuesta. Edita cada línea antes de investigar. Los apartados orientan la respuesta y se mantienen separados de las consultas públicas.
+
 En investigación web, indica uno o dos dominios preferentes y elige hasta dos o tres lecturas prioritarias en total. Deja espacio para otra fuente tras tus referencias. Compara los intentos con los resultados conservados y revisa el dominio final de cada página legible.
 
 Al separar un pasaje en frases, las citas numeradas mantienen juntas las fechas alemanas y las abreviaturas habituales de mes y versión. Revisa la fecha y el hecho al que corresponde.

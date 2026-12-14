@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+In **Plan from a question**, choose **Suggest question parts** for a draft of up to four facts to verify. Review the list and choose whether to replace your parts when applying the proposal. Edit each line before starting research. These labels guide the answer and stay separate from the public queries.
+
 In web research, enter one or two preferred domains and choose up to two or three priority reads in total. Leave room for another result after your references. Compare the count of early reads with retained results and check the final domain of each readable page.
 
 Numbered quotations keep German dates and common abbreviated month and version labels together when splitting a passage into sentences. Review the date and the event it refers to.
