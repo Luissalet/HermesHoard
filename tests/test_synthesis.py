@@ -217,3 +217,22 @@ def test_bad_answer_parts(radar_svc,monkeypatch,opts):
     monkeypatch.setattr(synthesis.family,"call",lambda *a,**kw:pytest.fail("unexpected read"))
     with pytest.raises(TantalusError):
         tool(radar_svc,"web_synthesis",question="Moon",passages=[FIRST],**opts)
+
+
+@pytest.mark.parametrize("language, marker", [("en","Quote"),("es","Cita")])
+def test_export_retains_quote_ids(language, marker):
+    import base64
+    from io import BytesIO
+    from zipfile import ZipFile
+    from tantalus_hoard import research_files
+    citations=[dict(FIRST, quote_id=i, final_url=FIRST["url"]) for i in (5,14)]
+    r=dict(findings=[dict(kind="observation", claim="Test", citations=citations)],
+           checked=2, discarded=0, pending_parts=["Next question"])
+    exports=research_files.attach("Question", r, language)["report_files"]
+    for entry in exports:
+        data=base64.b64decode(entry["data"])
+        if entry["name"].endswith(".docx"):
+            with ZipFile(BytesIO(data)) as z:
+                data=z.read("word/document.xml")
+        for value in (marker+" 5", marker+" 14", "Next question"):
+            assert value.encode("utf-8") in data
