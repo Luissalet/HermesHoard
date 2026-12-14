@@ -11,6 +11,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
   const typed=manual.split("\n").map(v=>v.trim()).filter(Boolean);
   const [results,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const [keys,choose]=useState([]);
+  const [extras,add]=useState([]);
   const count=keys.length+typed.length;
   const states={
     paper_unconfirmed:t("Título sin confirmar","Unconfirmed title"), outside_domains:t("Fuera de los dominios","Outside domains"), readable:t("Página leída","Page read"),blocked:t("Acceso limitado","Blocked"),
@@ -21,7 +22,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
     e.preventDefault();
     const f=new FormData(e.currentTarget);
     const queries=f.get("questions").split("\n").map(x=>x.trim()).filter(Boolean);
-    wait(true);warn(null);set(null);
+    wait(true);warn(null);set(null);add([]);
     try {
       const selection=research ? {
         channels:f.getAll("channel"),language:f.get("language").trim(),limit:Number(f.get("limit")),
@@ -86,7 +87,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
       </>}
       {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
-      <Synthesis results={results} t={t}/>
+      <Synthesis results={results} extras={extras} t={t}/>
       {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
         <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
         {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
@@ -109,6 +110,8 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
           <small>{x.page&&t("Página ","Page ")+x.page+" · "}[{x.start}, {x.end})</small>
           <Citation key={row.snapshot+"-"+x.start} row={row} passage={x} filters={results.filters} t={t}/>
         </div>)}
+        {row.state==="readable" && row.snapshot && row.text_sha256 &&
+          <FindInReading row={row} filters={results.filters} extras={extras} add={add} t={t}/>}
         {row.snapshot&&<details><summary>{t("Referencia de lectura","Reading reference")}</summary>
           <small>SHA-256 · {row.text_sha256}<br/>Magellan · {row.snapshot}</small>
           {row.file_sha256&&<small className="block help">{t("Archivo","File")} · SHA-256 {row.file_sha256}</small>}
@@ -145,7 +148,7 @@ function Citation({row, passage, filters, t}){
   </div>;
 }
 
-function Synthesis({results,t}){
+function Synthesis({results,extras,t}){
   const [report,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const items=[];
   for(const row of results.rows){
@@ -154,6 +157,9 @@ function Synthesis({results,t}){
       items.push({url:row.url,snapshot:row.snapshot,text_sha256:row.text_sha256,
         start:passage.start,end:passage.end,text:passage.text});
     }
+  }
+  for(const passage of extras) {
+    if(!items.some(x=>samePassage(x,passage))) items.push(passage);
   }
   if(!items.length) return null;
   const labels={observation:t("Observación","Observation"),agreement:t("Coincidencia","Agreement"),
@@ -180,7 +186,7 @@ function Synthesis({results,t}){
         <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={results.queries.join(" · ")}/></label>
         {items.map((item,i)=><label className="ss-check" key={i}>
           <input type="checkbox" name="passage" value={i} defaultChecked={i<12}/>
-          <span>{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
+          <span>{extras.includes(item)&&t("Añadido · ","Added · ")}{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
         </label>)}
         <button className="btn">{busy?t("Contrastando…","Comparing…"):t("Generar síntesis","Generate synthesis")}</button>
       </fieldset>
@@ -202,4 +208,49 @@ function Synthesis({results,t}){
       </article>)}
     </section>}
   </details>;
+}
+
+function samePassage(x,y){
+  return x.snapshot===y.snapshot && x.start===y.start && x.end===y.end;
+}
+
+function FindInReading({row,filters,extras,add,t}){
+  const [detail,show]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
+  const passage=detail?.passage;
+  const included=passage&&(extras.some(x=>samePassage(x,passage)) ||
+    row.passages.some(x=>x.start===passage.start && x.end===passage.end));
+  const chars=Array.from(passage?.text||"");
+  const start=passage?detail.match_start-passage.start:0, end=passage?detail.match_end-passage.start:0;
+  async function submit(e){
+    e.preventDefault();
+    const form=new FormData(e.currentTarget);
+    wait(true);show(null);warn(null);
+    try {
+      show(await api.call("web_occurrence",{...filters,url:row.url,snapshot:row.snapshot,text_sha256:row.text_sha256,
+        query:form.get("phrase"),occurrence:Number(form.get("ordinal"))}));
+    } catch(e){warn(e);} finally {wait(false);}
+  }
+  return <details className="space-y-2">
+    <summary className="cursor-pointer font-semibold">{t("Buscar en la captura","Find in snapshot")}</summary>
+    <form onSubmit={submit} onChange={()=>{show(null);warn(null);}}>
+      <fieldset disabled={busy} className="flex flex-wrap gap-2 items-end">
+        <label className="flex-1 min-w-[145px]">{t("Frase exacta","Exact phrase")}<input className="field" name="phrase" maxLength={480} required/></label>
+        <label>{t("Aparición","Occurrence")}<input className="field" name="ordinal" type="number" min={1} max={600000} defaultValue={1} required/></label>
+        <button className="btn">{busy?t("Cotejando…","Checking…"):t("Localizar","Locate")}</button>
+      </fieldset>
+    </form>
+    <ErrorBox error={error}/>
+    {detail&&<p role="status">{t("Coincidencias en el texto leído","Matches in captured text")} · {detail.total}
+      {detail.state==="outside"&&t(" · Elige un número menor."," · Choose a smaller number.")}
+      {detail.source_truncated&&t(" · Lectura parcial"," · Partial reading")}</p>}
+    {passage&&<>
+      <blockquote style={{overflowWrap:"anywhere"}}>{chars.slice(0,start).join("")}<mark>{chars.slice(start,end).join("")}</mark>{chars.slice(end).join("")}</blockquote>
+      <small className="block help">{detail.page&&t("Página ","Page ")+detail.page+" · "}
+        {detail.time_range&&detail.time_range.start_ms+" – "+detail.time_range.end_ms+" ms · "}
+        [{detail.match_start}, {detail.match_end})</small>
+      <button className="btn" type="button" disabled={included||extras.length>=12} onClick={()=>add(old=>[...old,passage])}>
+        {included?t("En la lista de síntesis","In synthesis list"):extras.length>=12?t("Límite de 12 adicionales","12 additional passages reached"):t("Añadir a la síntesis","Add to synthesis")}
+      </button>
+    </>}
+  </details>
 }

@@ -1666,6 +1666,80 @@
     "module": "products"
   },
   {
+    "name": "web_occurrence",
+    "description": "Buscar en una captura. Locate a literal phrase ignoring case in a pinned reading.\nCopy url, snapshot, text_sha256 and domain filters. Supply query and optional one-based occurrence. Check total non-overlapping matches within the captured text, state and source_truncated. If verified, passage can be used in web_synthesis. match_start and match_end are full-text Unicode offsets.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
+        "url": {
+          "maxLength": 1500,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "snapshot": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Snapshot",
+          "type": "string"
+        },
+        "text_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Text Sha256",
+          "type": "string"
+        },
+        "query": {
+          "description": "Literal phrase, ignoring case",
+          "maxLength": 480,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "occurrence": {
+          "default": 1,
+          "description": "One-based non-overlapping occurrence",
+          "maximum": 600000,
+          "minimum": 1,
+          "title": "Occurrence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "url",
+        "snapshot",
+        "text_sha256",
+        "query"
+      ],
+      "title": "OccurrenceArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "web_citation",
     "description": "Cotejar una cita. Check one verbatim passage against the original snapshot.\nCopy url, snapshot and text_sha256 from a source row, plus start, end and text from its passage. Repeat domain filters if used. Returns context without refetching the source. Check the claim separately.",
     "annotations": {

@@ -1181,6 +1181,11 @@ TOOLS: list[Tool] = [
          "Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. "
          "Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
          synthesis.SynthesisArgs, _ann(True), synthesis.synthesize),
+    Tool("web_occurrence", "Buscar en una captura. Locate a literal phrase ignoring case in a pinned reading.\n"
+         "Copy url, snapshot, text_sha256 and domain filters. Supply query and optional one-based occurrence. "
+         "Check total non-overlapping matches within the captured text, state and source_truncated. "
+         "If verified, passage can be used in web_synthesis. match_start and match_end are full-text Unicode offsets.",
+         space_sources.OccurrenceArgs, _ann(True), space_sources.occurrence),
     Tool("web_citation", "Cotejar una cita. Check one verbatim passage against the original snapshot.\n"
          "Copy url, snapshot and text_sha256 from a source row, plus start, end and text from its passage. "
          "Repeat domain filters if used. Returns context without refetching the source. Check the claim separately.",

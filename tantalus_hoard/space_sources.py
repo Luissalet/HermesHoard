@@ -330,3 +330,72 @@ def citation(svc, args):
     if p.get("file_sha256") and re.fullmatch("[a-f0-9]{64}", str(p["file_sha256"])):
         result["file_sha256"] = p["file_sha256"]
     return result
+
+
+class OccurrenceArgs(SourceRules):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=1, max_length=1500)
+    snapshot: str = Field(pattern=r"^[a-f0-9]{64}$")
+    text_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    query: str = Field(min_length=1, max_length=480, description="Literal phrase, ignoring case")
+    occurrence: int = Field(1, ge=1, le=600000, strict=True, description="One-based non-overlapping occurrence")
+
+
+def _simple_lower(text):
+    # Match the reader's Unicode simple lowercase, including dotted I and Greek sigma.
+    return "".join("i" if c == "İ" else c.lower() for c in text)
+
+
+def occurrence(svc, args):
+    """Locate a phrase, then independently read the surrounding quote by offset."""
+    query = args.query.strip()
+    if svc.config.offline or not query:
+        raise TantalusError("invalid", "Se necesita conexión y una frase.")
+    url = public_link(args.url)
+    args.verify_sources([url])
+    request = dict(url=url, revision=args.snapshot, query=query, exact=True, occurrence=args.occurrence, **args.filters())
+    fail = TantalusError("unavailable", "No se pudo verificar la aparición en esta captura.", status=502)
+    try:
+        reply = family.call("magellan", "magellan_read", request, timeout=30)
+    except Exception as exc:
+        raise fail from exc
+    p = reply.get("result") if isinstance(reply, dict) and reply.get("ok") else None
+    if (not isinstance(p, dict) or p.get("state") != "readable" or p.get("url") != url
+            or p.get("snapshot") != args.snapshot or p.get("text_sha256") != args.text_sha256
+            or not isinstance(p.get("final_url"), str) or not isinstance(p.get("occurrence"), dict)):
+        raise fail
+    final = public_link(p["final_url"])
+    args.verify_sources([final])
+    hit = p["occurrence"]
+    total, rows = hit.get("total"), p.get("passages", [])
+    if type(total) is not int or not 0 <= total <= 600000 or not isinstance(rows, list):
+        raise fail
+    result = dict(total=total, occurrence=args.occurrence, source_truncated=bool(p.get("source_truncated")))
+    if args.occurrence > total:
+        if rows or "index" in hit:
+            raise fail
+        return dict(result, state="outside" if total else "empty")
+    if len(rows) != 1 or not isinstance(rows[0], dict):
+        raise fail
+    row = rows[0]
+    start, end = row.get("start"), row.get("end")
+    lo, hi, text = hit.get("start"), hit.get("end"), row.get("text")
+    if (any(type(n) is not int for n in (start, end, lo, hi, hit.get("index")))
+            or hit["index"] != args.occurrence or not 0 <= start <= lo < hi <= end <= 600000
+            or not isinstance(text, str) or not 1 <= len(text) == end - start <= 480
+            or hi - lo != len(query) or _simple_lower(text[lo-start:hi-start]) != _simple_lower(query)):
+        raise fail
+    passage = dict(url=url, snapshot=args.snapshot, text_sha256=args.text_sha256, start=start, end=end, text=text)
+    checked = citation(svc, CitationArgs(**passage, context_chars=0, **args.filters()))
+    if checked["final_url"] != final or row.get("page") != checked.get("page"):
+        raise fail
+    result.update(state="verified", passage=passage, final_url=final, match_start=lo, match_end=hi)
+    for key in ("page", "file_sha256"):
+        if key in checked:
+            result[key] = checked[key]
+    timing = row.get("time_range")
+    if isinstance(timing, dict):
+        a, b = timing.get("start_ms"), timing.get("end_ms")
+        if type(a) is int and type(b) is int and 0 <= a < b:
+            result["time_range"] = dict(start_ms=a, end_ms=b)
+    return result
