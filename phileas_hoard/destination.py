@@ -16,6 +16,8 @@ class DestinationArgs(BaseModel):
     query: str | None = Field(None, min_length=2, max_length=90,
                        description="Public town name only. Never send private addresses, travel records or references.")
     country: str | None = Field(None, pattern=r"^[A-Za-z]{2}$", description="ISO country code")
+    place_language: str | None = Field(None, pattern=r"^[A-Za-z]{2}$",
+        description="Two-letter name language. Omit for automatic lookup. Reuse the returned language for the selected place.")
     place_id: int | None = Field(None, strict=True, gt=0, le=2147483647, description="Choose a returned place identifier.")
     start_date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     end_date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
@@ -48,13 +50,19 @@ def destination(svc, a):
     if bool(a.query) == bool(a.place_id):
         raise PhileasError("invalid", "Use a public town name or choose one place_id.")
     params = {"country": a.country.upper()} if a.country else {}
+    if a.place_language:
+        params["place_language"] = a.place_language.lower()
     if a.query:
         if a.start_date or a.end_date:
             raise PhileasError("invalid", "Choose the destination before providing travel dates.")
         result = lookup(dict(params, query=a.query))
         if not isinstance(result.get("places"), list):
             raise PhileasError("unavailable", "No destination search result.", status=502)
+        if a.country and any(not isinstance(p, dict) or p.get("country_code") != a.country.upper()
+                             for p in result["places"]):
+            raise PhileasError("unavailable", "Unexpected destination country.", status=502)
         return dict(state="select" if result["places"] else "empty", places=result["places"],
+                    attempts=result.get("attempts", []), place_language=result.get("place_language"),
                     attribution=result.get("attribution"), checked_at=result.get("checked_at"),
                     lookup_url=source(result.get("lookup_url"), "https://geocoding-api.open-meteo.com/v1/search"))
 
@@ -83,7 +91,8 @@ def destination(svc, a):
     selected = [d for d in days if start.isoformat() <= d["date"] <= end.isoformat()]
     requested = (end - start).days + 1
     state = "complete" if len(selected) == requested else "partial" if selected else "outside"
-    return dict(state=state, place=place, local_time=result["local_time"], checked_at=result.get("checked_at"),
+    return dict(state=state, place=place, place_language=result.get("place_language"),
+                local_time=result["local_time"], checked_at=result.get("checked_at"),
                 available_from=today.isoformat(), available_to=through.isoformat(),
                 start_date=start.isoformat(), end_date=end.isoformat(), requested_days=requested, covered_days=len(selected),
                 daily=selected, basis=result.get("basis"), attribution=result.get("attribution"),

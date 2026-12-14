@@ -15,6 +15,7 @@ export function Destination() {
     const args=Object.fromEntries([...form].filter(([,v])=>v));
     if(args.place_id) {
       args.place_id=Number(args.place_id);
+      if(results.place_language) args.place_language=results.place_language;
       args.country=results.places.find(p=>p.id===args.place_id).country_code;
     } else set(null);
     show(null);wait(true);warn(null);
@@ -30,8 +31,10 @@ export function Destination() {
     <form className="flex flex-wrap gap-2 items-end" onSubmit={load} onChange={()=>{set(null);show(null);warn(null);}}>
       <label className="flex-1 min-w-[140px]">{tr("Localidad","Town")}<input className="field" name="query" minLength="2" maxLength="90" required disabled={busy}/></label>
       <label>{tr("País opcional","Country (optional)")}<input name="country" className="field" placeholder="PT" maxLength="2" pattern="[A-Za-z]{2}" disabled={busy}/></label>
+      <label>{tr("Idioma del nombre","Name language")}<input name="place_language" className="field" placeholder="Auto (ja, en…)" size="14" maxLength="2" pattern="[A-Za-z]{2}" disabled={busy}/></label>
       <button className="btn" disabled={busy}>{tr("Buscar destinos","Find destinations")}</button>
     </form>
+    {results?.attempts?.length>0 && <p className="help" style={{overflowWrap:"anywhere"}}>{tr("Consultas realizadas","Lookups")} · {results.attempts.map(a=>a.name+" ("+a.language+")").join(" → ")}</p>}
     {results?.state==="empty" && <p role="status">{tr("No se encontraron destinos.","No destinations found.")}</p>}
     {results?.state==="select" && <form onSubmit={load} onChange={()=>{show(null);warn(null);}} className="space-y-2">
       <label>{tr("Elige el lugar","Choose a location")}
