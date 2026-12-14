@@ -10,6 +10,8 @@ For a supplied GTIN or an ISBN in `offer_research`, check `identifier_checks`. E
 
 For `web_search` and `search_space_scan` with channels, `web_evidence` and `search_space_evidence`, pass optional `include_domains` (1–6) and `exclude_domains` (up to 32) as ASCII host names. Omit unused lists. Subdomains match and exclusions win. Repeat filters for each call. Check `outside_domains` after redirects. These rules restrict evidence, not network access.
 
+For `web_synthesis` findings, set `numbered=true` to select original spans by number instead of asking the model to reproduce text. Omit criteria. Up to 400 spans are allowed. The quote_id is local to this response. For verification retain the URL, snapshot, text_sha256, start, end and literal text. Inspect each interpretation against its evidence.
+
 Use `web_recall` with 1 to 12 readings (url, snapshot, text_sha256), queries (1 to 3) and optional exact. Repeat the original domains, date range and resolve_doi options. Each snapshot must be distinct. Rows correspond to the supplied order, including unavailable versions. Only the pinned text is searched. Verify selected passages with web_citation before drawing conclusions.
 
 To locate another passage in the same reading, call `web_occurrence` with `url`, `snapshot`, `text_sha256`, the domain filters, a literal `query` and optional one-based `occurrence`. Inspect `total`, `state` and `source_truncated`. Only `verified` includes a checked `passage` for `web_synthesis`. The match itself spans [`match_start`, `match_end`) in the complete captured text.

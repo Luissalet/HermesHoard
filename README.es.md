@@ -20,6 +20,8 @@ Para comparar fuentes por tema, introduce de uno a cuatro criterios en líneas s
 
 En **Investigar por preguntas**, elige pasajes en **Sintetizar y contrastar citas** y pulsa **Proponer otra ronda**. El modelo del Hub recibe la pregunta, las búsquedas anteriores y los pasajes elegidos. Revisa las citas y pulsa **Editar nueva ronda**. Puedes modificar las consultas antes de buscar. Los pasajes seleccionados se conservan para la síntesis siguiente salvo que los quites o cambies los filtros de dominio o fecha.
 
+Para consultar documentos en otros idiomas o con cifras repetidas, marca **Elegir citas numeradas** en la síntesis. Hermes divide los pasajes en oraciones o tramos de hasta 480 caracteres. El modelo elige números y Hermes muestra el texto original en su posición. Revisa si la cita respalda toda la interpretación. La comparación por criterios utiliza su propia selección.
+
 Tras leer fuentes web, abre **Sintetizar y contrastar citas**. Revisa la selección, escribe una pregunta y genera la síntesis. El modelo del Hub recibe la pregunta, los pasajes elegidos y los criterios si los hay. Hermes coteja las citas literales con las capturas. Revisa la interpretación y comprueba si las fuentes son independientes.
 
 Al contrastar fuentes web en Buscar o en una búsqueda guardada puedes leer hasta seis páginas adicionales enlazadas desde esos sitios. El informe indica de dónde procede cada enlace y qué fuentes contienen un pasaje completo por consulta. Las páginas adicionales son temporales y no modifican las pistas guardadas.
