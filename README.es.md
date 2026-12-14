@@ -10,6 +10,8 @@ En **Comparar con envío a España**, activa la búsqueda ampliada por modelo pa
 
 En **Comparar con envío a España**, incluye el ISBN en la consulta o añade códigos EAN o UPC en las opciones. Si la búsqueda externa está activa, Hermes comprueba hasta seis enlaces encontrados por Magellan. Muestra los títulos de fichas que contienen el código tanto en la ruta como en el texto leído. Revisa las discrepancias antes de comparar variantes. Estas referencias no participan en el cálculo del menor total entregado.
 
+Para fuentes largas, marca **Frases exactas** y elige hasta cinco pasajes por frase y documento. La muestra indica el número de aparición de cada coincidencia elegida y el total de coincidencias del texto capturado.
+
 Abre **Buscar en estas capturas** para probar hasta tres frases nuevas en las fuentes leídas. Se conservan las versiones y los filtros de publicación de la lectura. No se envía otra búsqueda pública. Revisa cada pasaje y añade los que necesites a la síntesis. Si una captura ha caducado, repite la lectura.
 
 En cada fuente leída, abre **Buscar en la captura** para localizar una frase por número de aparición sin volver a descargarla. Revisa la coincidencia resaltada y añade el pasaje cotejado a la lista para la síntesis. El recuento cubre solo el texto de la captura.

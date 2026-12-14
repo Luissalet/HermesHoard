@@ -117,3 +117,30 @@ def test_recall_scope(radar_svc, monkeypatch):
     for change in (dict(exclude_domains=["paper.example"]), dict(readings=args["readings"]*2)):
         with pytest.raises(TantalusError):
             sources.recall(radar_svc, sources.RecallArgs(**dict(args, **change)))
+
+@pytest.mark.parametrize("change", [{}, dict(occurrence_index=1), dict(occurrence_total=4),
+                                    dict(occurrence_index=True), dict(start=4,end=11), dict(text="Other ①")])
+def test_sample_readings(radar_svc, monkeypatch, change):
+    args = recall_args()
+    args["readings"].pop()
+    args["passages_per_query"] = 2
+    page = response(args["readings"][0]["url"])
+    page["text_length"] = 102
+    first = page["passages"][0]
+    first.update(occurrence_index=1, occurrence_total=3)
+    second = dict(first, occurrence_index=3, start=95, end=102)
+    second.update(change)
+    page["passages"].append(second)
+    def call(app, name, request, timeout):
+        assert request["limit"] == 2 and request["exact"]
+        return dict(ok=True, result=dict(local=True, queries=["Guide"], pages=[page],
+                    publication_window={"from":"2026-03-15"}))
+    monkeypatch.setattr(sources.family, "call", call)
+    if change:
+        with pytest.raises(TantalusError):
+            sources.recall(radar_svc, sources.RecallArgs(**args))
+        return
+    report = tool(radar_svc, "web_recall", **args)
+    assert report["citation_ranks"] == [[1]] and report["rows"][0]["passages"][1] == second
+    with pytest.raises(TantalusError):
+        sources.recall(radar_svc, sources.RecallArgs(**dict(args, exact=False)))
