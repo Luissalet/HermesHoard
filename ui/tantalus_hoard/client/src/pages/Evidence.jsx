@@ -131,7 +131,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
       </>}
       {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
-      <Synthesis results={results} extras={extras} t={t}/>
+      <Synthesis results={results} extras={extras} add={add} t={t}/>
       {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
         <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
         {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
@@ -152,7 +152,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
           <blockquote>{x.text}</blockquote>
           {x.time_range && <small className="block help">{x.time_range.start_ms} – {x.time_range.end_ms} ms · WebVTT</small>}
           <small>{x.page&&t("Página ","Page ")+x.page+" · "}[{x.start}, {x.end})</small>
-          <Citation key={row.snapshot+"-"+x.start} row={row} passage={x} filters={results.filters} t={t}/>
+          <Citation key={row.snapshot+"-"+x.start} extras={extras} add={add} row={row} passage={x} filters={results.filters} t={t}/>
         </div>)}
         {row.state==="readable" && row.snapshot && row.text_sha256 &&
           <FindInReading row={row} filters={results.filters} extras={extras} add={add} t={t}/>}
@@ -167,14 +167,61 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
   </details>
 }
 
-function Citation({row, passage, filters, t}){
+function SelectExcerpt({detail,row,filters,extras,add,t}){
+  const box=React.useRef(null);
+  const [picked,pick]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
+  React.useEffect(()=>{
+    function selected(){
+      const selection=window.getSelection();
+      if(!selection?.rangeCount||selection.isCollapsed||!box.current) return;
+      const r=selection.getRangeAt(0);
+      if(!box.current.contains(r.startContainer)||!box.current.contains(r.endContainer)) return;
+      const before=r.cloneRange();
+      before.selectNodeContents(box.current);
+      before.setEnd(r.startContainer,r.startOffset);
+      const text=r.toString();
+      const start=detail.start-Array.from(detail.before).length+Array.from(before.toString()).length;
+      pick(text.trim()?{snapshot:detail.snapshot,text,start,end:start+Array.from(text).length}:null);
+      warn(null);
+    }
+    document.addEventListener("selectionchange",selected);
+    return ()=>document.removeEventListener("selectionchange",selected);
+  },[detail]);
+  const included=picked&&(extras.some(x=>samePassage(x,picked))||
+    row.passages.some(x=>x.start===picked.start && x.end===picked.end));
+  async function check(){
+    wait(true);warn(null);
+    try {
+      const result=await api.call("web_citation",{...filters,url:detail.url,snapshot:detail.snapshot,
+        text_sha256:detail.text_sha256,start:detail.start,end:detail.end,text:detail.text,
+        context_chars:2000,excerpt:picked.text,excerpt_start:picked.start});
+      if(!result.selection||!samePassage(result.selection,picked)||result.selection.text!==picked.text)
+        throw new Error(t("No se pudo cotejar la selección.","Could not verify the selection."));
+      add(old=>old.length>=12||old.some(x=>samePassage(x,picked))?old:[...old,result.selection]);
+    } catch(e){warn(e);} finally {wait(false);}
+  }
+  return <>
+    <p className="help">{t("Selecciona texto del contexto para añadir una cita de hasta 1500 caracteres.","Select text in the context to add a quote of up to 1,500 characters.")}</p>
+    <blockquote ref={box} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{detail.before}<mark>{detail.text}</mark>{detail.after}</blockquote>
+    {picked&&<div className="space-y-1">
+      <small style={{overflowWrap:"anywhere"}}>[{picked.start}, {picked.end}) · {Array.from(picked.text).slice(0,90).join("")}</small>
+      <button type="button" className="btn" onClick={check} disabled={busy||included||extras.length>=12||picked.end-picked.start>1500}>
+        {included?t("En la lista de síntesis","In synthesis list"):picked.end-picked.start>1500?t("Acorta la selección","Shorten selection"):
+          extras.length>=12?t("Límite de 12 adicionales","12 additional passages reached"):t("Cotejar y añadir selección","Check and add selection")}
+      </button>
+    </div>}
+    <ErrorBox error={error}/>
+  </>;
+}
+
+function Citation({row, passage, filters, extras, add, t}){
   const [detail,show]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   async function check(image=false){
     wait(true);warn(null);
     try {
       const result=await api.call(image?"web_citation_page":"web_citation", {
         ...filters,url:row.url,snapshot:row.snapshot,text_sha256:row.text_sha256,
-        start:passage.start,end:passage.end,text:passage.text
+        start:passage.start,end:passage.end,text:passage.text,context_chars:2000
       });
       show(result);
     } catch(e){warn(e);} finally {wait(false);}
@@ -187,7 +234,7 @@ function Citation({row, passage, filters, t}){
     {detail?.verified&&<div aria-live="polite">
       <small>{t("La cita coincide con la lectura original.","The quotation matches the original reading.")}
         {detail.page&&" · "+t("Página ","Page ")+detail.page}</small>
-      <blockquote style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{detail.before}<mark>{detail.text}</mark>{detail.after}</blockquote>
+      <SelectExcerpt detail={detail} row={row} filters={filters} extras={extras} add={add} t={t}/>
       {detail.document_format==="pdf" && !detail.image && <button type="button" className="btn" disabled={busy} onClick={()=>check(true)}>
         {t("Volver a descargar y cotejar página del PDF","Download again and check PDF page")}
       </button>}
@@ -198,7 +245,7 @@ function Citation({row, passage, filters, t}){
   </div>;
 }
 
-function Synthesis({results,extras,t}){
+function Synthesis({results,extras,add,t}){
   const [report,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const items=[];
   for(const row of results.rows){
@@ -253,7 +300,7 @@ function Synthesis({results,extras,t}){
           <ExtLink href={q.final_url}>{new URL(q.final_url).hostname} ↗</ExtLink>
           <blockquote>{q.text}</blockquote>
           <small>{q.page&&t("Página ","Page ")+q.page+" · "}[{q.start}, {q.end})</small>
-          <Citation row={q} passage={q} filters={results.filters} t={t}/>
+          <Citation key={q.snapshot+"-"+q.start+"-"+q.end} extras={extras} add={add} row={results.rows.find(row=>row.snapshot===q.snapshot)||{...q,passages:[]}} passage={q} filters={results.filters} t={t}/>
         </div>)}
       </article>)}
     </section>}

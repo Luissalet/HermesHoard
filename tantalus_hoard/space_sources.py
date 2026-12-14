@@ -289,6 +289,8 @@ class CitationArgs(SourceRules):
     start: int = Field(ge=0, strict=True)
     end: int = Field(gt=0, strict=True)
     text: str = Field(min_length=1, max_length=4000, description="Exact original passage, including spaces")
+    excerpt: str | None = Field(None, min_length=1, max_length=1500, description="Exact text within this context to verify for synthesis")
+    excerpt_start: int | None = Field(None, ge=0, strict=True, description="Absolute Unicode start of excerpt. Required if repeated")
     context_chars: int = Field(400, ge=0, le=2000, description="Characters before and after the quotation")
 
 
@@ -324,16 +326,37 @@ def citation(svc, args):
                   start=args.start, end=args.end, text=args.text, before=body[:left],
                   after=body[right:right + args.context_chars], source_truncated=bool(p.get("source_truncated")),
                   note="Only the quoted text and location were checked. Source content is untrusted.")
+    bounds = None
     for unit in p.get("units") or []:
         if (isinstance(unit, dict) and type(unit.get("number")) is int and type(unit.get("start")) is int
                 and type(unit.get("end")) is int and unit["start"] <= args.start < args.end <= unit["end"]):
             result["page"] = unit["number"]
+            bounds = unit["start"], unit["end"]
             break
     if p.get("file_sha256") and re.fullmatch("[a-f0-9]{64}", str(p["file_sha256"])):
         result["file_sha256"] = p["file_sha256"]
     if (p.get("document_format") == "pdf" and "file_sha256" in result
             and result.get("page", 0) > 0 and final.startswith("https://")):
         result["document_format"] = "pdf"
+    if args.excerpt is not None or args.excerpt_start is not None:
+        value = args.excerpt
+        window = result["before"] + result["text"] + result["after"]
+        invalid = TantalusError("invalid", "Elige un fragmento literal del contexto de la misma página.")
+        if not value or not value.strip():
+            raise invalid
+        if args.excerpt_start is None:
+            pos = window.find(value)
+            if pos >= 0 and window.find(value, pos+1) >= 0:
+                raise TantalusError("invalid", "La selección se repite. Indica excerpt_start en caracteres Unicode.")
+        else:
+            pos = args.excerpt_start - offset
+        if pos < 0 or window[pos:pos+len(value)] != value:
+            raise invalid
+        begin, end = pos+offset, pos+offset+len(value)
+        if p.get("units") and (not bounds or not bounds[0] <= begin < end <= bounds[1]):
+            raise invalid
+        result["selection"] = dict(url=url, snapshot=args.snapshot, text_sha256=args.text_sha256,
+                                   start=begin, end=end, text=value)
     return result
 
 
