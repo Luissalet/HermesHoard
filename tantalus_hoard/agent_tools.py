@@ -1194,6 +1194,10 @@ TOOLS: list[Tool] = [
          "Copy url, snapshot and text_sha256 from a source row, plus start, end and text from its passage. "
          "Repeat domain filters if used. Returns context without refetching the source. Check the claim separately.",
          space_sources.CitationArgs, _ann(True), space_sources.citation),
+    Tool("web_research_plan", "Proponer búsquedas. Suggest public queries and local passage phrases using the family model.\n"
+         "Send only the question. Review suggestions before web_research. No browsing. Omit empty passage_queries. "
+         "Retain the original question for synthesis and keep any domain restrictions.",
+         space_channels.ResearchPlanArgs, _ann(True), space_channels.research_plan),
     Tool("web_research", "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\n"
          "Optional passage_queries (one to three phrases) select passages locally. In that case search_queries records public queries "
          "and returned queries and coverage refer to the phrases. Set channels, optional domain filters, dates, exact, resolve_doi, prefer_open_pdf for papers and read_budget (limit through 12). "

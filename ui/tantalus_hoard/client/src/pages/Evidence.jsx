@@ -12,6 +12,22 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
   const [results,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const [keys,choose]=useState([]);
   const [extras,add]=useState([]);
+  const [proposal,suggest]=useState(null), [planning,prepare]=useState(false);
+  async function plan(form){
+    prepare(true);suggest(null);warn(null);
+    try {
+      const question=form.elements.plan_question.value.trim();
+      if(question.length<2) throw new Error(t("Escribe una pregunta.","Enter a question."));
+      const result=await api.call("web_research_plan",{question});
+      suggest(result);
+    } catch(e){warn(e);} finally {prepare(false);}
+  }
+  function applyPlan(form){
+    form.elements.questions.value=proposal.queries.join("\n");
+    form.elements.passage_queries.value=proposal.passage_queries.join("\n");
+    suggest(null);warn(null);set(null);add([]);
+  }
+
   const count=keys.length+typed.length;
   const states={
     paper_unconfirmed:t("Título sin confirmar","Unconfirmed title"), outside_domains:t("Fuera de los dominios","Outside domains"), readable:t("Página leída","Page read"),blocked:t("Acceso limitado","Blocked"),
@@ -36,15 +52,34 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       if(research&&!selection.channels.length) throw new Error(t("Selecciona al menos un canal.","Select at least one channel."));
       const result=await api.call(research?"web_research":space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
         exact:f.has("exact"),resolve_doi:f.has("resolve_doi"),published_from:f.get("published_from"),published_through:f.get("published_through")});
-      set({...result,filters:scoped?rules:domainOptions(f)});
+      set({...result,question:research?f.get("plan_question").trim():"",filters:scoped?rules:domainOptions(f)});
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-3 ss-evidence">
     <summary className="cursor-pointer font-semibold">{research?t("Investigar por preguntas","Research by question"):t("Contrastar fuentes","Compare sources")}</summary>
     <p className="help">{research?t("Busca fuentes públicas y lee más páginas si faltan coincidencias. Se priorizan las preguntas pendientes. No se guarda ninguna ficha.","Search public sources and read more pages when matches are missing. Uncovered questions take priority. No card is saved."):t("Selecciona hasta cinco enlaces HTTPS públicos sin credenciales. Magellan abre las páginas y busca los pasajes. No se envían las notas ni se modifican las fichas.", "Select up to five public HTTPS links without credentials. Magellan reads the pages and locates passages. Notes stay private and entries are unchanged.")}</p>
     <form className="space-y-2" onSubmit={submit} onChange={()=>{set(null);warn(null)}}>
-      <fieldset disabled={busy} className="space-y-2">
+      <fieldset disabled={busy||planning} className="space-y-2">
         {research && <>
+          <details className="space-y-2">
+            <summary>{t("Planificar a partir de una pregunta","Plan from a question")}</summary>
+            <label>{t("Pregunta para el plan y la síntesis","Question for planning and synthesis")}
+              <textarea name="plan_question" rows={2} className="field" maxLength={600} onChange={()=>suggest(null)}/>
+            </label>
+            <button type="button" className="btn" onClick={e=>plan(e.currentTarget.form)}>
+              {planning?t("Preparando…","Preparing…"):t("Proponer búsquedas","Suggest searches")}
+            </button>
+            {proposal&&<div className="space-y-2 break-words" aria-live="polite">
+              <strong>{t("Consultas públicas propuestas","Proposed public queries")}</strong>
+              <ol>{proposal.queries.map(v=><li key={v}>{v}</li>)}</ol>
+              {!!proposal.passage_queries.length&&<>
+                <strong>{t("Frases locales","Local phrases")}</strong>
+                <ul>{proposal.passage_queries.map(v=><li key={v}>{v}</li>)}</ul>
+              </>}
+              <p>{t("Al aceptar se sustituyen las consultas y las frases. Revisa el texto antes de investigar.","Applying replaces queries and phrases. Review the text before starting research.")}</p>
+              <button type="button" className="btn" onClick={e=>applyPlan(e.currentTarget.form)}>{t("Usar propuesta","Apply suggestions")}</button>
+            </div>}
+          </details>
           <div className="ss-actions">{Object.entries({web:"Web", news:t("Noticias","News"), papers:t("Estudios","Papers"), code:t("Código","Code"),images:t("Imágenes","Images"),videos:t("Vídeos","Videos")}).map(([value,label])=>
             <label key={value} className="ss-check"><input type="checkbox" name="channel" value={value}
               defaultChecked={(channels?.length?channels:["web"]).includes(value)}/>{label}</label>)}</div>
@@ -198,7 +233,7 @@ function Synthesis({results,extras,t}){
     <p>{t("Se cotejan los pasajes con sus capturas. El modelo del Hub recibe la pregunta y el texto seleccionado.","The excerpts are checked against snapshots. The Hub model receives your question and selected text.")}</p>
     <form onSubmit={submit} onChange={()=>{set(null);warn(null)}}>
       <fieldset disabled={busy} className="space-y-2">
-        <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={(results.search_queries||results.queries).join(" · ")}/></label>
+        <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={results.question||(results.search_queries||results.queries).join(" · ")}/></label>
         {items.map((item,i)=><label className="ss-check" key={i}>
           <input type="checkbox" name="passage" value={i} defaultChecked={i<12}/>
           <span>{extras.includes(item)&&t("Añadido · ","Added · ")}{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
