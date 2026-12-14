@@ -134,10 +134,10 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
 
 function Citation({row, passage, filters, t}){
   const [detail,show]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
-  async function check(){
+  async function check(image=false){
     wait(true);warn(null);
     try {
-      const result=await api.call("web_citation", {
+      const result=await api.call(image?"web_citation_page":"web_citation", {
         ...filters,url:row.url,snapshot:row.snapshot,text_sha256:row.text_sha256,
         start:passage.start,end:passage.end,text:passage.text
       });
@@ -145,7 +145,7 @@ function Citation({row, passage, filters, t}){
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <div className="space-y-1">
-    <button type="button" className="btn" disabled={busy} onClick={detail?()=>show(null):check}>
+    <button type="button" className="btn" disabled={busy} onClick={detail?()=>show(null):()=>check()}>
       {busy?t("Comprobando…","Checking…"):detail?t("Ocultar contexto","Hide context"):t("Cotejar cita y ver contexto","Check quote and show context")}
     </button>
     <ErrorBox error={error}/>
@@ -153,6 +153,12 @@ function Citation({row, passage, filters, t}){
       <small>{t("La cita coincide con la lectura original.","The quotation matches the original reading.")}
         {detail.page&&" · "+t("Página ","Page ")+detail.page}</small>
       <blockquote style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{detail.before}<mark>{detail.text}</mark>{detail.after}</blockquote>
+      {detail.document_format==="pdf" && !detail.image && <button type="button" className="btn" disabled={busy} onClick={()=>check(true)}>
+        {t("Volver a descargar y cotejar página del PDF","Download again and check PDF page")}
+      </button>}
+      {detail.image&&<div className="overflow-auto" style={{maxHeight:"75vh"}}>
+        <img src={"data:image/jpeg;base64,"+detail.image} style={{width:detail.width,maxWidth:"none"}} alt={t("Página del PDF ","PDF page ")+detail.page}/>
+      </div>}
     </div>}
   </div>;
 }

@@ -1186,6 +1186,10 @@ TOOLS: list[Tool] = [
          "Check total non-overlapping matches within the captured text, state and source_truncated. "
          "If verified, passage can be used in web_synthesis. match_start and match_end are full-text Unicode offsets.",
          space_sources.OccurrenceArgs, _ann(True), space_sources.occurrence),
+    Tool("web_citation_page", "Ver página de una cita. Check a PDF quotation with the same arguments as web_citation.\n"
+         "Fetches the public document again for a file hash check and returns the verified page as JPEG. "
+         "Read the image for formulas, tables and charts. Does not verify claims.",
+         space_sources.CitationArgs, _ann(True, open_world=True), space_sources.citation_page, capped=False),
     Tool("web_citation", "Cotejar una cita. Check one verbatim passage against the original snapshot.\n"
          "Copy url, snapshot and text_sha256 from a source row, plus start, end and text from its passage. "
          "Repeat domain filters if used. Returns context without refetching the source. Check the claim separately.",
