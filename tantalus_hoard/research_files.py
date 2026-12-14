@@ -42,10 +42,17 @@ def blocks(question, report, language):
     for entry in report.get("documents", []):
         register(entry)
     for i, item in enumerate(report.get("findings", []), 1):
-        rows.append(("Heading1", f'{i}. {kinds[item["kind"]]}', None))
+        heading = item.get("part") or kinds[item["kind"]]
+        rows.append(("Heading1", f'{item.get("part_index", i)}. {heading}', None))
+        if "value" in item:
+            rows.append(("Normal", t("Dato citado", "Quoted value") + " · " + item["value"], None))
         rows.append(("Claim", item["claim"], None))
         for q in item["citations"]:
             cite(q)
+    if report.get("pending_parts"):
+        rows.append(("Heading1", t("Apartados pendientes", "Open questions"), None))
+        for label in report["pending_parts"]:
+            rows.append(("Normal", label, None))
     for item in report.get("comparisons", []):
         rows.append(("Heading1", item["criterion"], None))
         for j, cell in enumerate(item["cells"], 1):

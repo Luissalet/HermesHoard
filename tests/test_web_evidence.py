@@ -705,3 +705,18 @@ def test_answer_research(radar_svc, monkeypatch, mode):
         assert a["status"]=="pending" and "private transport" not in str(a)
         if mode=="limit":
             assert a["retry_after_s"]==17
+
+
+def test_research_open_parts(radar_svc, monkeypatch):
+    args=dict(queries=["luz"],limit=2,read_budget=3,answer_parts=["Día de publicación"])
+    def fetch(app,name,request,timeout):
+        assert "Día" not in str(request)
+        reply=research_reply(request)
+        for p in reply["result"]["pages"]:
+            p["passages"]=[]
+        return reply
+    monkeypatch.setattr(space_sources.family,"call",fetch)
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_research",**args)
+    r=tool(radar_svc,"web_research",**args,answer_question="¿Cuándo se publicó?")
+    assert r["answer"]==dict(status="no_passages",pending_parts=args["answer_parts"])

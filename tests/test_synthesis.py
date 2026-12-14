@@ -189,3 +189,31 @@ def test_report_files(radar_svc, monkeypatch, compare):
         assert "La luz de la luna" in "".join(doc.itertext())
         rels = ET.fromstring(z.read("word/_rels/document.xml.rels"))
         assert [x.get("Target") for x in rels if x.get("TargetMode")=="External"] == [FIRST["url"],SECOND["url"]]
+
+
+def test_question_parts(radar_svc, monkeypatch):
+    labels=["Who?", "When?", "Where?"]
+    def ask(messages, **opts):
+        body=json.loads(messages[1]["content"])
+        assert [x["question"] for x in body["parts"]]==labels
+        assert "Moon light in July" in body["quotes"][1]["text"]
+        base=dict(claim="Month of July", value="July", citations=[2])
+        return dict(ok=True,json=dict(findings=[
+            dict(base,part=True), dict(base,part=2), dict(base,part=2),
+            dict(base,part=1,value="Unknown"), dict(base,part=3,citations=[1])]))
+    monkeypatch.setattr(synthesis.family,"call",read)
+    monkeypatch.setattr(synthesis.family,"chat",ask)
+    r=tool(radar_svc,"web_synthesis",question="Moon",answer_parts=labels,passages=[FIRST,SECOND],report_language="en")
+    assert r["pending_parts"]==["Who?","Where?"] and r["discarded"]==4 and r["numbered"]
+    assert len(r["findings"])==1
+    f=r["findings"][0]
+    assert f["part_index"]==2 and f["part"]=="When?" and f["value"]=="July"
+    assert f["value"] in f["citations"][0]["text"]
+
+
+@pytest.mark.parametrize("opts",[dict(answer_parts=["a","A"]),dict(answer_parts=["x"*141]),
+    dict(answer_parts=["  "]),dict(answer_parts=["X"],criteria=["A"])])
+def test_bad_answer_parts(radar_svc,monkeypatch,opts):
+    monkeypatch.setattr(synthesis.family,"call",lambda *a,**kw:pytest.fail("unexpected read"))
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_synthesis",question="Moon",passages=[FIRST],**opts)
