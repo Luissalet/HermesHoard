@@ -475,3 +475,28 @@ def test_public_plan(radar_svc, monkeypatch, bad):
 def test_research_plan_needs_question(radar_svc):
     with pytest.raises(TantalusError):
         tool(radar_svc,"web_research_plan",question="   ")
+
+
+@pytest.mark.parametrize("value,pos,ok", [
+    ("🌎 ñ", None, True), ("ñ x", 50005, True), ("ñ", None, False), ("ñ", 50008, True),
+    ("ñ", 50006, False), ("y", None, False), ("z", None, False), ("ñ", 50005, True),
+    ("y🟠", None, False), ("🟠 🌎", None, True), ("outside", None, False), (None, 50001, False),
+])
+def test_context_excerpt(radar_svc, monkeypatch, value, pos, ok):
+    url = "https://paper.example/x"
+    body = "y🟠 🌎 ñ xñ z"
+    def fetch(app, name, request, timeout):
+        assert request == dict(url=url, revision="a"*64, text_offset=50000)
+        return dict(ok=True, result=dict(url=url, final_url=url, state="readable", text=body,
+                    text_offset=50000, text_length=51000, text_sha256="b"*64, snapshot="a"*64,
+                    units=[dict(number=5, start=50001, end=50010)]))
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    args = dict(url=url, snapshot="a"*64, text_sha256="b"*64, start=50003, end=50006,
+                text="🌎 ñ", context_chars=3, excerpt=value, excerpt_start=pos)
+    if not ok:
+        with pytest.raises(TantalusError):
+            tool(radar_svc, "web_citation", **args)
+        return
+    r = tool(radar_svc, "web_citation", **args)["selection"]
+    start = pos if pos is not None else 50000+body.find(value)
+    assert r == dict(url=url, snapshot="a"*64, text_sha256="b"*64, start=start, end=start+len(value), text=value)

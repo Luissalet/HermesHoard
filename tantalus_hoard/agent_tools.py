@@ -1192,7 +1192,7 @@ TOOLS: list[Tool] = [
          space_sources.CitationArgs, _ann(True, open_world=True), space_sources.citation_page, capped=False),
     Tool("web_citation", "Cotejar una cita. Check one verbatim passage against the original snapshot.\n"
          "Copy url, snapshot and text_sha256 from a source row, plus start, end and text from its passage. "
-         "Repeat domain filters if used. Returns context without refetching the source. Check the claim separately.",
+         "Repeat domain filters if used. Returns context without refetching the source. Optional excerpt with absolute excerpt_start for repeated text returns a verified selection for web_synthesis. Check the claim separately.",
          space_sources.CitationArgs, _ann(True), space_sources.citation),
     Tool("web_research_plan", "Proponer búsquedas. Suggest public queries and local passage phrases using the family model.\n"
          "Send only the question. Review suggestions before web_research. No browsing. Omit empty passage_queries. "
