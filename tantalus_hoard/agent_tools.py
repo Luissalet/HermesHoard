@@ -1181,7 +1181,7 @@ TOOLS: list[Tool] = [
          "Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. "
          "Open citation jump_url in a compatible browser to find public text or a PDF page. The live original may have changed. "
          "Optional answer_parts addresses up to four facts separately with numbered citations, literal value and pending_parts. Review relevance. Omit criteria. "
-         "For findings set numbered=true to select original sentence spans by ID. Omit criteria in this mode. "
+         "For findings set numbered=true to select original sentence spans by ID. Keeps German dates and common month or version abbreviations together. Omit criteria in this mode. "
          "Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. "
          "Set report_language to es or en to include downloadable Word and Markdown reports with the same evidence. "
          "Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",

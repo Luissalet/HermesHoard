@@ -400,7 +400,7 @@ function Synthesis({results,extras,add,t,continueWith}){
         {!matrix&&<label className="ss-check">
           <input type="checkbox" name="numbered" defaultChecked={!!results.answer}/>
           <span>{t("Elegir citas numeradas","Select numbered quotes")}
-            <small className="block help">{t("El modelo elige números. Hermes recupera el texto y su posición de los pasajes cotejados.","The model selects numbers. Hermes retrieves the original text and position from checked passages.")}</small>
+            <small className="block help">{t("El modelo elige números. Hermes conserva el texto y su posición, incluidas fechas alemanas y abreviaturas de mes y versión.","The model selects numbers. Hermes preserves text and positions, including German dates and common month and version abbreviations.")}</small>
           </span>
         </label>}
         {items.map((item,i)=><label className="ss-check" key={i}>

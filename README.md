@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+Numbered quotations keep German dates and common abbreviated month and version labels together when splitting a passage into sentences. Review the date and the event it refers to.
+
 On research citations, **Find quote in original** links to the PDF page or asks a compatible browser to highlight the text. In a report, use the citation label. Repeated text or changes on the live page can affect the match. Check the snapshot and offsets.
 
 In the delivery comparison, select **Look up the product on Amazon.es** to include public product links from one results window. The count shows how many of these candidates Hermes checked. A listing alone cannot win. Links-only mode skips this search.
