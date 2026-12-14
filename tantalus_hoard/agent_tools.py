@@ -1216,6 +1216,7 @@ TOOLS: list[Tool] = [
          "Retain the original question for synthesis and keep any domain restrictions.",
          space_channels.ResearchPlanArgs, _ann(True), space_channels.research_plan),
     Tool("web_research", "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\n"
+         "With preferred_domains set preferred_reads to 2 or 3 for that many early reads in total. Leave one more slot after supplied references. Inspect priority and row.preferred_pick separately from final preferred_domain. "
          "With answer_question set answer_parts for up to four separate facts. Inspect answer.pending_parts and review the quoted value for each returned finding. "
          "Optional answer_question requests numbered synthesis after reading. The model sees up to eight passages and up to 240 nearby characters per side. "
          "Check answer_selection, answer.status (review, insufficient, no_passages or pending) and retry_after_s. On pending reuse the readings with web_synthesis. "

@@ -720,3 +720,53 @@ def test_research_open_parts(radar_svc, monkeypatch):
         tool(radar_svc,"web_research",**args)
     r=tool(radar_svc,"web_research",**args,answer_question="¿Cuándo se publicó?")
     assert r["answer"]==dict(status="no_passages",pending_parts=args["answer_parts"])
+
+
+def test_prioritized_web_evidence(radar_svc, monkeypatch):
+    def fetch(app,name,request,timeout):
+        assert request["prefer"] == ["paper.example"] and request["preferred_reads"] == 2
+        reply = research_reply(request)
+        r = reply["result"]
+        r["selection"]["attempts"][0].update(url="https://paper.example/x",preferred_pick=1)
+        r["selection"]["attempts"][1]["preferred_pick"]=2
+        r["hits"][0]["preferred_pick"]=2
+        r["pages"][0]["final_url"]="https://else.example/a"
+        return reply
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    report = tool(radar_svc, "web_research", queries=["luz", "sol"], preferred_domains=["paper.example"],
+                  preferred_reads=2,limit=3, read_budget=4)
+    assert report["priority"]==dict(requested=2,attempted=2,retained=1)
+    assert report["rows"][0]["preferred_pick"]==2
+    assert "preferred_domain" not in report["rows"][0]
+    assert "preferred_pick" not in report["rows"][1]
+
+
+@pytest.mark.parametrize("opts",[dict(limit=2),dict(preferred_domains=None),
+    dict(preferred_domains=["paper.example","sub.paper.example"]),
+    dict(seed_urls=["https://paper.example/x"])])
+def test_preferred_read_limits(radar_svc, monkeypatch, opts):
+    monkeypatch.setattr(space_sources.family, "call", lambda *a, **k:pytest.fail("unexpected search"))
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_research",queries=["luz"],**dict(dict(preferred_domains=["paper.example"],
+            preferred_reads=2,limit=3),**opts))
+
+
+@pytest.mark.parametrize("bad",["position","host","rank","type","missing","excluded"])
+def test_check_preferred_attempts(radar_svc,monkeypatch,bad):
+    def fetch(app,name,request,timeout):
+        reply=research_reply(request)
+        r=reply["result"]
+        r["selection"]["attempts"][0].update(url="https://paper.example/x",preferred_pick=1)
+        r["selection"]["attempts"][1]["preferred_pick"]=2
+        r["hits"][0]["preferred_pick"]=2
+        if bad=="position": r["selection"]["attempts"][0]["preferred_pick"]=2
+        if bad=="host": r["selection"]["attempts"][0]["url"]="https://paper.example.other/x"
+        if bad=="excluded": r["selection"]["attempts"][0]["url"]="https://draft.paper.example/a"
+        if bad=="rank": r["hits"][0]["preferred_pick"]=1
+        if bad=="type": r["selection"]["attempts"][0]["preferred_pick"]=True
+        if bad=="missing": del r["hits"][0]["preferred_pick"]
+        return reply
+    monkeypatch.setattr(space_sources.family,"call",fetch)
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_research",queries=["luz","sol"],preferred_domains=["paper.example"],
+             preferred_reads=2,limit=3,read_budget=4,exclude_domains=["draft.paper.example"])

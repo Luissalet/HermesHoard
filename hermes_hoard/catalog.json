@@ -2444,7 +2444,7 @@
   },
   {
     "name": "web_research",
-    "description": "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\nWith answer_question set answer_parts for up to four separate facts. Inspect answer.pending_parts and review the quoted value for each returned finding. Optional answer_question requests numbered synthesis after reading. The model sees up to eight passages and up to 240 nearby characters per side. Check answer_selection, answer.status (review, insufficient, no_passages or pending) and retry_after_s. On pending reuse the readings with web_synthesis. For web, optional preferred_domains prioritizes one or two domains without restricting results. A matching final host does not verify authority. Optional seed_urls (within limit) are read first. Inspect references for states and seed_index for supplied rows. Optional passage_queries (one to three phrases) select passages locally. In that case search_queries records public queries and returned queries and coverage refer to the phrases. Set channels, optional domain filters, dates, exact, resolve_doi, prefer_open_pdf for papers and read_budget (limit through 12). Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
+    "description": "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\nWith preferred_domains set preferred_reads to 2 or 3 for that many early reads in total. Leave one more slot after supplied references. Inspect priority and row.preferred_pick separately from final preferred_domain. With answer_question set answer_parts for up to four separate facts. Inspect answer.pending_parts and review the quoted value for each returned finding. Optional answer_question requests numbered synthesis after reading. The model sees up to eight passages and up to 240 nearby characters per side. Check answer_selection, answer.status (review, insufficient, no_passages or pending) and retry_after_s. On pending reuse the readings with web_synthesis. For web, optional preferred_domains prioritizes one or two domains without restricting results. A matching final host does not verify authority. Optional seed_urls (within limit) are read first. Inspect references for states and seed_index for supplied rows. Optional passage_queries (one to three phrases) select passages locally. In that case search_queries records public queries and returned queries and coverage refer to the phrases. Set channels, optional domain filters, dates, exact, resolve_doi, prefer_open_pdf for papers and read_budget (limit through 12). Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -2556,6 +2556,23 @@
           "default": null,
           "description": "After reading, request a numbered synthesis from the family model. Not a public query.",
           "title": "Answer Question"
+        },
+        "preferred_reads": {
+          "anyOf": [
+            {
+              "enum": [
+                2,
+                3
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Prioritize up to this many indexed pages in total across the preferred web domains",
+          "title": "Preferred Reads"
         },
         "preferred_domains": {
           "anyOf": [

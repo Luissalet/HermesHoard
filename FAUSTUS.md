@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+For `web_research`, use `preferred_reads` of 2 or 3 with one or two non-overlapping `preferred_domains`. Allow at least one other result after seeds and priority reads. Compare `priority.attempted` with `priority.retained`. The initial `preferred_pick` is separate from the verified final host in `preferred_domain`.
+
 Numbered synthesis and `answer_parts` keep day numbers together with German month names and recognize common English month and version abbreviations. Check dates against the original source and distinguish an initial release from a stable release.
 
 In `web_citation` and `web_synthesis`, `jump_url` can link to quoted public text or a PDF page. Check `jump_kind` for `text` or `pdf`. Keep the original URL, snapshot and offsets for verification. Browsers can miss a phrase or select another occurrence. A live page can change.

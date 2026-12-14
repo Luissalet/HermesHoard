@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+In web research, enter one or two preferred domains and choose up to two or three priority reads in total. Leave room for another result after your references. Compare the count of early reads with retained results and check the final domain of each readable page.
+
 Numbered quotations keep German dates and common abbreviated month and version labels together when splitting a passage into sentences. Review the date and the event it refers to.
 
 On research citations, **Find quote in original** links to the PDF page or asks a compatible browser to highlight the text. In a report, use the citation label. Repeated text or changes on the live page can affect the match. Check the snapshot and offsets.

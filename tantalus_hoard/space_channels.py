@@ -344,6 +344,8 @@ class ResearchArgs(space_sources.Selectors, IndexLocales):
         description="Optional distinct facts to address in answer_question, each up to 140 characters.")
     answer_question: str | None = Field(None, min_length=2, max_length=600,
         description="After reading, request a numbered synthesis from the family model. Not a public query.")
+    preferred_reads: Literal[2, 3] | None = Field(None,
+        description="Prioritize up to this many indexed pages in total across the preferred web domains")
     preferred_domains: list[str] | None = Field(None, min_length=1, max_length=2,
         description="Web publishers to prioritize within existing domain restrictions")
     seed_urls: list[str] | None = Field(None, min_length=1, max_length=5,
@@ -385,6 +387,13 @@ def research(svc, args):
             raise TantalusError("invalid", "Use distinct short public references within the result limit.")
         args.verify_sources(seeds)
         request["seed_urls"] = seeds
+    if args.preferred_reads is not None:
+        sites = request.get("prefer") or []
+        if not sites or len(seeds) + args.preferred_reads >= args.limit:
+            raise TantalusError("invalid", "Indica dominios preferentes y deja espacio para otra fuente tras las referencias.")
+        if len(sites) == 2 and any(a.endswith("." + b) for a,b in (sites, sites[::-1])):
+            raise TantalusError("invalid", "Selecciona dominios preferentes que no se solapen.")
+        request["preferred_reads"] = args.preferred_reads
     phrases = queries
     if args.passage_queries is not None:
         phrases = space_sources.selectors(svc, args.model_copy(update={"queries": args.passage_queries}))
@@ -410,6 +419,7 @@ def research(svc, args):
     ranks = {}
     if len(attempts) < len(seeds):
         raise fail
+    prioritized = 0
     for pos, attempt in enumerate(attempts):
         if not isinstance(attempt, dict):
             raise fail
@@ -420,6 +430,23 @@ def research(svc, args):
                 raise fail
         elif "seed_index" in attempt or (seeds and attempt.get("url") in seeds):
             raise fail
+        if "preferred_pick" in attempt:
+            pick = attempt["preferred_pick"]
+            address = attempt.get("url")
+            if (not args.preferred_reads or type(pick) is not int or pick != prioritized + 1
+                    or pick > args.preferred_reads or pos != len(seeds) + prioritized
+                    or not isinstance(address, str)):
+                raise fail
+            try:
+                parts = urlsplit(address)
+                host = (parts.hostname or "").lower().rstrip(".")
+                if (parts.scheme not in ("http", "https") or parts.username is not None
+                        or not any(host == d or host.endswith("." + d) for d in request["prefer"])
+                        or not args.accepts("https://" + host + "/")):
+                    raise fail
+            except ValueError:
+                raise fail
+            prioritized += 1
         rank = attempt.get("selected_rank")
         if rank is not None:
             if type(rank) is not int or rank in ranks or not 1 <= rank <= len(hits):
@@ -432,6 +459,9 @@ def research(svc, args):
         if (not isinstance(hit, dict) or not isinstance(page, dict) or not trace
                 or not isinstance(hit.get("url"), str) or hit["url"] != page.get("url")
                 or hit["url"] != trace.get("url") or page.get("state") != trace.get("state")):
+            raise fail
+        if (hit.get("preferred_pick") != trace.get("preferred_pick") or
+                "preferred_pick" in hit and type(hit["preferred_pick"]) is not int):
             raise fail
         seed = trace.get("seed_index")
         if (seed and (type(hit.get("seed_index")) is not int or hit["seed_index"] != seed
@@ -475,6 +505,14 @@ def research(svc, args):
     for row, origin in zip(report["rows"], origins):
         if origin and row["state"] != "outside_domains":
             row["discovery"] = origin
+    if args.preferred_reads:
+        retained = 0
+        for row in report["rows"]:
+            pick = ranks[int(row["key"])].get("preferred_pick")
+            if pick:
+                row["preferred_pick"] = pick
+                retained += 1
+        report["priority"] = dict(requested=args.preferred_reads, attempted=prioritized, retained=retained)
     if seeds:
         report["references"] = []
         rows = {row["key"]: row for row in report["rows"]}
