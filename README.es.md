@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+Para un juego de mesa indica si buscas el juego base y en qué idioma. Para café en grano incluye el peso del paquete. Comprueba los criterios que aparecen sobre las ofertas. Una edición básica sin confirmar o un peso contradictorio impiden que una oferta gane.
+
 En **Comparar con envío a España**, activa la búsqueda ampliada por modelo para añadir resultados en español y comprobar primero sitios distintos. Tus enlaces mantienen la prioridad. El recuento incluye intentos fallidos. Los resultados del buscador por sí solos no confirman precios con envío.
 
 En **Comparar con envío a España**, incluye el ISBN en la consulta o añade códigos EAN o UPC en las opciones. Si la búsqueda externa está activa, Hermes comprueba hasta seis enlaces encontrados por Magellan. Muestra los títulos de fichas que contienen el código tanto en la ruta como en el texto leído. Revisa las discrepancias antes de comparar variantes. Estas referencias no participan en el cálculo del menor total entregado.

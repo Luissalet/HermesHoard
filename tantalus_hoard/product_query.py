@@ -25,9 +25,13 @@ COLOURS = {
     "pink": r"rosa|pink",
 }
 MODEL = re.compile(r"\b[a-z]{1,6}\d+[a-z0-9]*\b|\b(?:[a-z]{1,6}\s*)?\d{2,}[a-z0-9]*\b|\b\d+[a-z]\b")
-BASIC = re.compile(r"\b(?:edicion basica|juego (?:basico|base)|base game)\b")
+BASIC = re.compile(r"\b(?:edicion basica|juego (?:de mesa )?(?:basico|base)|base game|board game base)\b")
+BOARD = re.compile(r"\b(?:juego de mesa|board game)\b")
+BEANS = re.compile(r"\b(?:en granos?|granos? de cafe|whole (?:coffee )?beans?|coffee beans?)\b")
+GROUND = re.compile(r"\b(?:molid[oa]s?|ground|capsulas?|capsules?|instantane[oa]|soluble|monodosis|pods?)\b")
+MULTI_WEIGHT = re.compile(r"\b(?:[2-9]|\d{2,})\s*x\s*\d+\s*(?:kg|g|gr|ml)\b|\b\d+\s*(?:kg|g|gr|ml)\s*x\s*(?:[2-9]|\d{2,})\b")
 EXPANSION = re.compile(
-    r"\b(?:expansion|ampliacion|extension|big box|plus|deluxe|viaje|junior|5 6 jugadores|juego de cartas|console edition|videojuego)\b"
+    r"\b(?:expansion(?:es|s)?|ampliacion|extension|requiere el juego|requires (?:the )?base|expansion pack|big box|plus|deluxe|viaje|junior|5 6 jugadores|juego de cartas|console edition|videojuego)\b"
 )
 ISBN = re.compile(r"^(?:isbn(?:[ -]?1[03])?\s*[: ]\s*)?((?:[0-9][ -]?){9,12}[0-9x])$", re.I)
 
@@ -78,11 +82,14 @@ def normalize_weight(text):
     def grams(m):
         return str(int(m[1]) * 1000 + int(m[2].ljust(3, "0"))) + "g"
 
+    text = re.sub(r"\b(\d+)\s*(?:kilos?|kilogramos?|kilograms?|kgs)\b", r"\1 kg", text, flags=re.I)
+    text = re.sub(r"\b(\d+)\s*(?:gramos?|grams?|grs)\b", r"\1 g", text, flags=re.I)
     return re.sub(r"\b(\d{1,5})[.,](\d{1,3})\s*kg\b", grams, text, flags=re.I)
 
 
 def canonical(text):
     s = _fold(normalize_weight(text))
+    s = BEANS.sub("grano", s)
     s = re.sub(r"\b(\d+) (kg|ml|gr|g)\b", r"\1\2", s)
     s = re.sub(r"\b(\d+)kg\b", lambda m: str(int(m[1]) * 1000) + "g", s)
     s = re.sub(r"\b(\d+)gr\b", r"\1g", s)
@@ -119,7 +126,7 @@ def core(part):
     for pattern in (CONDITION, SINK_NO, SINK_YES, BASIC, SIZE, NO_ADS, NO_GAME):
         s = pattern.sub(" ", s)
     s = re.sub(r"\b(?:juego de mesa|consola)\b", " ", s)
-    s = re.sub(r"\ben grano\b", "grano", s)
+    s = BOARD.sub(" ", s)
     return " ".join(s.split()) or canonical(part)
 
 
@@ -173,6 +180,12 @@ def requirements(query, text, *, strict):
 
     request = _fold(normalize_weight(product_part(query)))
     evidence = _fold(normalize_weight(text))
+    if BEANS.search(request) and GROUND.search(evidence):
+        return "wrong_variant"
+    if re.search(r"\b\d+(?:g|ml)\b", canonical(request)) and MULTI_WEIGHT.search(evidence):
+        return "wrong_variant"
+    if BOARD.search(request) and not EXPANSION.search(request) and EXPANSION.search(evidence):
+        return "wrong_variant"
     if unrelated_accessory(request, evidence):
         return "wrong_accessory"
     if re.search(r"\bdark roast\b", evidence) and "dark roast" not in request:
@@ -258,7 +271,7 @@ def requirements(query, text, *, strict):
     if BASIC.search(request):
         if EXPANSION.search(evidence):
             return "wrong_variant"
-        if strict and not BASIC.search(evidence):
+        if strict and not (BASIC.search(evidence) or re.search(r"\bbasic[oa]\b", evidence)):
             return "variant_unconfirmed"
     if strict and CONDITION.search(request) and not CONDITION.search(evidence):
         return "condition_unconfirmed"
