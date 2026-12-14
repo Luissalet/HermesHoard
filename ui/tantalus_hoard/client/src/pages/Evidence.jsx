@@ -257,6 +257,29 @@ function Citation({row, passage, filters, extras, add, t}){
   </div>;
 }
 
+function Comparison({report,results,extras,add,t}){
+  return <section aria-live="polite" className="space-y-2">
+    <strong>{report.checked} {t("pasajes cotejados","passages checked")} · {report.cited} {t("celdas con cita","cited cells")} · {report.missing} {t("sin cita","uncited")}</strong>
+    <p>{t("Revisa si cada cita responde al criterio. Una celda vacía solo indica que no se seleccionó una cita verificable.","Check whether each quote addresses the criterion. A gap means no verifiable quote was selected.")}</p>
+    {report.discarded>0&&<small>{t("Propuestas descartadas","Discarded suggestions")} · {report.discarded}</small>}
+    {report.comparisons.map(item=><section key={item.criterion} className="space-y-2">
+      <h4 className="font-semibold">{item.criterion}</h4>
+      <div style={{display:"grid",gap:"0.75rem",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,16rem),1fr))"}}>
+        {report.documents.map((doc,i)=>{
+          const q=item.cells[i], row=results.rows.find(x=>x.snapshot===doc.snapshot);
+          return <article className="panel space-y-2 min-w-0" key={doc.snapshot}>
+            <ExtLink href={doc.final_url} className="block underline font-semibold">{doc.number} · {row?.title||new URL(doc.final_url).hostname} ↗</ExtLink>
+            {q?<><blockquote>{q.text}</blockquote>
+              <small>{q.page&&t("Página ","Page ")+q.page+" · "}[{q.start}, {q.end})</small>
+              <Citation key={q.snapshot+"-"+q.start+"-"+q.end} extras={extras} add={add} row={row||{...q,passages:[]}} passage={q} filters={results.filters} t={t}/>
+            </>:<p className="help">{t("Sin cita seleccionada","No quote selected")}</p>}
+          </article>;
+        })}
+      </div>
+    </section>)}
+  </section>;
+}
+
 function Synthesis({results,extras,add,t}){
   const [report,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const items=[];
@@ -276,6 +299,7 @@ function Synthesis({results,extras,add,t}){
   async function submit(event){
     event.preventDefault();
     const form=new FormData(event.currentTarget);
+    const criteria=form.get("criteria").split("\n").map(x=>x.trim()).filter(Boolean);
     const passages=form.getAll("passage").map(i=>items[Number(i)]);
     set(null);warn(null);
     if(!passages.length || passages.length>12){
@@ -284,15 +308,19 @@ function Synthesis({results,extras,add,t}){
     }
     wait(true);
     try {
-      set(await api.call("web_synthesis",{...results.filters,question:form.get("question"),passages}));
+      set(await api.call("web_synthesis",{...results.filters,question:form.get("question"),passages,...(criteria.length?{criteria}:{})}));
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-2">
     <summary className="cursor-pointer font-semibold">{t("Sintetizar y contrastar citas","Synthesize and compare quotes")}</summary>
-    <p>{t("Se cotejan los pasajes con sus capturas. El modelo del Hub recibe la pregunta y el texto seleccionado.","The excerpts are checked against snapshots. The Hub model receives your question and selected text.")}</p>
+    <p>{t("Se cotejan los pasajes con sus capturas. El modelo del Hub recibe la pregunta, los criterios y el texto seleccionado.","The excerpts are checked against snapshots. The Hub model receives your question, criteria and selected text.")}</p>
     <form onSubmit={submit} onChange={()=>{set(null);warn(null)}}>
       <fieldset disabled={busy} className="space-y-2">
         <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={results.question||(results.search_queries||results.queries).join(" · ")}/></label>
+        <label>{t("Criterios de comparación opcionales","Optional comparison criteria")}
+          <textarea className="field" rows={2} name="criteria" maxLength={420} placeholder={t("Un criterio por línea","One per line")}/>
+          <small className="block help">{t("Para ver citas por criterio, usa de 1 a 4 criterios y de 2 a 5 capturas, hasta 12 celdas. Déjalo vacío para una síntesis.","Use 1–4 criteria and 2–5 snapshots for up to 12 cells. Leave blank for a synthesis.")}</small>
+        </label>
         {items.map((item,i)=><label className="ss-check" key={i}>
           <input type="checkbox" name="passage" value={i} defaultChecked={i<12}/>
           <span>{extras.includes(item)&&t("Añadido · ","Added · ")}{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
@@ -301,7 +329,8 @@ function Synthesis({results,extras,add,t}){
       </fieldset>
     </form>
     <ErrorBox error={error}/>
-    {report&&<section aria-live="polite" className="space-y-2">
+    {report?.comparisons&&<Comparison {...{report,results,extras,add,t}}/>}
+    {report?.findings&&<section aria-live="polite" className="space-y-2">
       <strong>{report.checked} {t("pasajes cotejados","passages checked")} · {report.discarded} {t("conclusiones descartadas","discarded findings")}</strong>
       <p>{t("Revisa la interpretación del modelo y si las fuentes son independientes. Solo se ha cotejado el texto citado.","Review the model interpretation and source independence. Only the quoted text has been checked.")}</p>
       {!report.findings.length&&<p>{t("Sin conclusiones con citas suficientes.","No findings with sufficient citations.")}</p>}

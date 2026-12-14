@@ -12,7 +12,9 @@ In **Compare delivered prices in Spain**, include an ISBN in the query or add EA
 
 Open **Find in snapshot** on a read source to locate a phrase by occurrence without fetching it again. Inspect the highlighted match, add the checked passage to the synthesis list and review its selection. Counts cover only the captured text.
 
-Open **Synthesize and compare quotes** after reading web sources. Review the selected excerpts, enter a question and generate a synthesis. The Hub model receives only the question and excerpt text. Hermes checks literal quotes against snapshots. Check the interpretation and source independence yourself.
+To compare sources by topic, enter one to four criteria on separate lines under **Synthesize and compare quotes**. Select passages from two to five snapshots, with up to twelve combinations. Each cell shows a literal quote or a gap. A gap means that no checked quote was selected. Check relevance and context before relying on the comparison.
+
+Open **Synthesize and compare quotes** after reading web sources. Review the selected excerpts, enter a question and generate a synthesis. The Hub model receives your question, the selected excerpts and any comparison criteria. Hermes checks literal quotes against snapshots. Check the interpretation and source independence yourself.
 
 When comparing web sources in Search or a saved search, choose up to six extra pages linked from the same sites. The reading shows each link's origin and lists the source numbers with a complete passage for each query. The extra pages are temporary and do not change the saved leads.
 

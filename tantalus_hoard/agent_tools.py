@@ -1179,6 +1179,7 @@ TOOLS: list[Tool] = [
     Tool("web_synthesis", "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\n"
          "Provide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. "
          "Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. "
+         "Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. "
          "Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
          synthesis.SynthesisArgs, _ann(True), synthesis.synthesize),
     Tool("web_occurrence", "Buscar en una captura. Locate a literal phrase ignoring case in a pinned reading.\n"
