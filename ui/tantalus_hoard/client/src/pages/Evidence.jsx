@@ -338,7 +338,7 @@ function Synthesis({results,extras,add,t,continueWith}){
         suggest({...result,passages});
         return;
       }
-      set(await api.call("web_synthesis",{...results.filters,question:form.get("question"),passages,...(criteria.length?{criteria}:{numbered:form.has("numbered")})}));
+      set(await api.call("web_synthesis",{...results.filters,report_language:t("es","en"),question:form.get("question"),passages,...(criteria.length?{criteria}:{numbered:form.has("numbered")})}));
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-2">
@@ -381,6 +381,16 @@ function Synthesis({results,extras,add,t,continueWith}){
         <button type="button" className="btn" onClick={()=>continueWith(draft)}>{t("Editar nueva ronda","Edit follow-up")}</button>
       </>:<p>{t("Sin propuestas con cita verificable.","No suggestions with verified quotations.")}</p>}
     </section>}
+    {report?.report_files?.length>0&&<div className="flex flex-wrap gap-2">
+      {report.report_files.map(file=><button type="button" className="btn" key={file.name} onClick={()=>{
+        const blob=new Blob([Uint8Array.from(atob(file.data),x=>x.charCodeAt(0))],{type:file.mime});
+        const link=document.createElement("a");
+        link.href=URL.createObjectURL(blob);
+        link.download=file.name;
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      }}>{t("Descargar ","Download ")+(file.name.endsWith(".docx")?"Word":"Markdown")}</button>)}
+    </div>}
     {report?.comparisons&&<Comparison {...{report,results,extras,add,t}}/>}
     {report?.findings&&<section aria-live="polite" className="space-y-2">
       <strong>{report.checked} {t("pasajes cotejados","passages checked")} · {report.discarded} {t("conclusiones descartadas","discarded findings")}</strong>

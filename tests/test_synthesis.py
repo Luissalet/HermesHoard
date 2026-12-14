@@ -160,3 +160,32 @@ def test_numbered_criteria_not_combined(radar_svc,monkeypatch):
     with pytest.raises(TantalusError):
         synthesis.synthesize(radar_svc,synthesis.SynthesisArgs(
             question="what?",passages=[FIRST,SECOND],criteria=["one"],numbered=True))
+
+@pytest.mark.parametrize("compare", [False, True])
+def test_report_files(radar_svc, monkeypatch, compare):
+    import base64
+    import hashlib
+    from io import BytesIO
+    from xml.etree import ElementTree as ET
+    from zipfile import ZipFile
+
+    def ask(messages, **kwargs):
+        return dict(ok=True, json=dict(cells=[dict(criterion=1, **PAIR[0])],
+                    findings=[dict(kind="observation", claim="Check & <note>", citations=PAIR)]))
+    monkeypatch.setattr(synthesis.family, "call", read)
+    monkeypatch.setattr(synthesis.family, "chat", ask)
+    r = tool(radar_svc, "web_synthesis", question="Quote 🌐 <img> ![x](file:///t)", passages=[FIRST,SECOND],
+             report_language="en", **({"criteria":["Example"]} if compare else {}))
+    doc, md = r["report_files"]
+    for entry in (doc,md):
+        assert hashlib.sha256(base64.b64decode(entry["data"])).hexdigest() == entry["sha256"]
+    text = base64.b64decode(md["data"]).decode()
+    assert "La luz de la luna" in text and "](file:" not in text and "<img>" not in text
+    assert ("No verified quotation" in text) == compare
+    with ZipFile(BytesIO(base64.b64decode(doc["data"]))) as z:
+        for name in z.namelist():
+            ET.fromstring(z.read(name))
+        doc = ET.fromstring(z.read("word/document.xml"))
+        assert "La luz de la luna" in "".join(doc.itertext())
+        rels = ET.fromstring(z.read("word/_rels/document.xml.rels"))
+        assert [x.get("Target") for x in rels if x.get("TargetMode")=="External"] == [FIRST["url"],SECOND["url"]]

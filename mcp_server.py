@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
-from mcp.types import CallToolResult, ImageContent, TextContent, Tool
+from mcp.types import BlobResourceContents, CallToolResult, EmbeddedResource, ImageContent, TextContent, Tool
 
 ROOT = Path(__file__).resolve().parent
 PRODUCT = "talos" if (ROOT / "talos_hoard").exists() else "hermes"
@@ -100,6 +100,10 @@ async def call_tool(name, arguments):
                                           headers={"Authorization": "Bearer " + token})
         body = response.json()
         media = []
+        if not response.is_error and name == "web_synthesis" and isinstance(body, dict):
+            for file in body.get("report_files", []):
+                media.append(EmbeddedResource(type="resource", resource=BlobResourceContents(
+                    uri="urn:sha256:" + file["sha256"], mimeType=file["mime"], blob=file.pop("data"))))
         if not response.is_error and name == "web_citation_page" and isinstance(body, dict) and body.get("image"):
             media.append(ImageContent(type="image", mimeType="image/jpeg", data=body.pop("image")))
         return CallToolResult(content=[TextContent(type="text", text=json.dumps(body, ensure_ascii=False)), *media],

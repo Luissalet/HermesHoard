@@ -24,6 +24,8 @@ In **Research by question**, select passages under **Synthesize and compare quot
 
 For multilingual passages and repeated figures, check **Select numbered quotes** in synthesis. Hermes splits passages into sentences or spans of up to 480 characters. The model picks numbers and Hermes retrieves the original text at the selected positions. Review whether the quotation supports the whole claim. Criteria comparisons use their own selection.
 
+After a synthesis or criteria comparison, choose **Download Word** or **Download Markdown**. Both files include the current result, quoted passages, source links, text positions and snapshot references. The download uses the completed response. No additional model call or public request is required.
+
 Open **Synthesize and compare quotes** after reading web sources. Review the selected excerpts, enter a question and generate a synthesis. The Hub model receives your question, the selected excerpts and any comparison criteria. Hermes checks literal quotes against snapshots. Check the interpretation and source independence yourself.
 
 When comparing web sources in Search or a saved search, choose up to six extra pages linked from the same sites. The reading shows each link's origin and lists the source numbers with a complete passage for each query. The extra pages are temporary and do not change the saved leads.
