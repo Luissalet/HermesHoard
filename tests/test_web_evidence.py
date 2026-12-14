@@ -539,3 +539,35 @@ def test_known_sources(radar_svc, monkeypatch, change):
 def test_bad_seed_sources(radar_svc, urls):
     with pytest.raises(TantalusError):
         tool(radar_svc,"web_research",queries=["luz"],limit=1,seed_urls=urls,include_domains=["a.example"])
+
+
+@pytest.mark.parametrize("opts", [
+    dict(language="en",languages=["es"]), dict(languages=["es","es"]), dict(languages=["E"]),
+    dict(languages=["en","es"], channels=["videos"]),
+    dict(languages=["en","fr","es"], include_domains=["a.example","b.example","c.example"]),
+])
+def test_bad_locales(radar_svc,opts):
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_research",queries=["luz"],**opts)
+
+
+def test_matching_indices(radar_svc,monkeypatch):
+    def fetch(app,name,request,timeout):
+        assert request["languages"] == ["en","ja","es-ES"]
+        hit = dict(url="https://paper.example/a",title="Luz",engine="one",
+                   routes=[dict(route="web/ja/example"),dict(route="web/de"),dict(route="web/ja"),
+                           dict(route="videos/ja"),dict(route="web/es-ES")])
+        if name == "magellan_search":
+            return dict(ok=True,result=dict(hits=[hit]))
+        reply = research_reply(request)
+        reply["result"]["hits"][0] = hit
+        return reply
+    monkeypatch.setattr(space_channels.family,"call",fetch)
+    args = dict(channels=["web"],languages=["en","ja","es-ES"])
+    research = tool(radar_svc,"web_research",queries=["luz"],**args)
+    assert research["rows"][0]["discovery"]["index_locales"] == ["ja","es-ES"]
+    assert "index_locales" not in research["rows"][1]["discovery"]
+    search = tool(radar_svc,"web_search",query="luz",**args)
+    assert search["hits"][0]["discovery"]["index_locales"] == ["ja","es-ES"]
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_search",query="luz",languages=["en","ja"])

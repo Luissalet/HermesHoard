@@ -16,6 +16,8 @@ Tras leer fuentes web, abre **Sintetizar y contrastar citas**. Revisa la selecci
 
 Al contrastar fuentes web en Buscar o en una búsqueda guardada puedes leer hasta seis páginas adicionales enlazadas desde esos sitios. El informe indica de dónde procede cada enlace y qué fuentes contienen un pasaje completo por consulta. Las páginas adicionales son temporales y no modifican las pistas guardadas.
 
+En el canal web, escribe hasta tres idiomas de índice separados por comas, por ejemplo `es-ES, en, ja`. Puedes combinar hasta seis pares de dominio e idioma. Vídeos usa el primer idioma. La indicación **Índice** identifica la búsqueda que encontró la fuente. El texto puede estar en otro idioma.
+
 En **Buscar → Web**, elige canales para consultar Magellan sin guardar una tarjeta. Filtra por idioma del índice web, página o antigüedad según el canal. Puedes incluir hasta seis dominios y excluir hasta 32 con sus subdominios. Las exclusiones tienen prioridad. El contraste de resultados conserva los filtros incluso tras una redirección. En **Investigar por preguntas**, abre **Planificar a partir de una pregunta** para pedir sugerencias al modelo de la familia. Revisa las consultas y las frases locales. Al aceptar se sustituyen los dos campos y se conservan los filtros. La pregunta también aparece en la síntesis. Pulsa **Investigar** para iniciar la búsqueda.
 
 También puedes añadir referencias públicas HTTPS, una por línea. Cuentan para el límite de lectura y se comprueban antes que los resultados del índice. Revisa el estado de cada referencia aunque quede fuera de la selección final. Si solo tienes enlaces, usa **Contrastar fuentes**.

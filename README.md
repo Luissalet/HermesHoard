@@ -16,6 +16,8 @@ Open **Synthesize and compare quotes** after reading web sources. Review the sel
 
 When comparing web sources in Search or a saved search, choose up to six extra pages linked from the same sites. The reading shows each link's origin and lists the source numbers with a complete passage for each query. The extra pages are temporary and do not change the saved leads.
 
+For the web channel, enter up to three comma-separated index locales such as `es-ES, en, ja`. You can combine up to six domain and locale pairs. Videos use the first locale. **Index** identifies the search that found the source. Its text may be in another language.
+
 In **Search → Web**, select Magellan channels for a one-off search. Depending on the channels you can set an index locale, page or freshness. Include up to six domains and exclude up to 32. Subdomains count and exclusions take priority. Comparing results retains these filters across redirects. Within **Research by question**, expand **Plan from a question** to request suggestions from the family model. Review the queries and local phrases. Applying the plan replaces those two fields and keeps your filters. The question also appears in the synthesis form. Research starts when you select **Research**.
 
 You can also add known public HTTPS references, one per line. They count toward the reading budget and are tried before index results. Check each supplied source’s status even if it is absent from the final selection. For links alone, use **Compare sources**.

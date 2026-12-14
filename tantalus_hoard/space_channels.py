@@ -15,7 +15,12 @@ from .source_rules import SourceRules
 Channel = Literal["web", "news", "papers", "code", "images", "videos"]
 
 
-class ScanArgs(SourceRules, spaces.SpaceArgs):
+class IndexLocales(SourceRules):
+    languages: list[str] | None = Field(None, min_length=1, max_length=3,
+        description="Web index locales instead of language, up to three. Videos use the first.")
+
+
+class ScanArgs(IndexLocales, spaces.SpaceArgs):
     channels: list[Channel] = Field(default_factory=list, max_length=6,
         description="Manual web searches only. Omit for the ordinary refresh.")
     language: str = Field("", max_length=5, description="Web and video index locale, e.g. es-ES, en, all.")
@@ -38,6 +43,20 @@ def provenance(hit, args):
     if not channels:
         return None
     data = dict(channels=channels, page=args.page, engine=text(hit.get("engine"), 120))
+    # A provider route describes the index queried, not the document language.
+    if args.languages:
+        locales = []
+        if isinstance(routes, list):
+            for route in routes[:12]:
+                keys = text(route.get("route"), 120).split("/") if isinstance(route, dict) else []
+                if len(keys) < 2 or keys[0] not in channels or keys[0] not in ("web","videos"):
+                    continue
+                if keys[1] in (args.languages if keys[0]=="web" else args.languages[:1]) and keys[1] not in locales:
+                    locales.append(keys[1])
+        if not routes and len(args.languages)==1 and len(channels)==1 and channels[0] in ("web","videos"):
+            locales = list(args.languages)
+        if locales:
+            data["index_locales"] = locales
     if args.language and {"web", "videos"}.intersection(channels):
         data["language"] = args.language
     if "papers" in channels:
@@ -86,7 +105,7 @@ def prepare(hit, args, space):
 
 def scan(svc, args):
     if not args.channels:
-        if args.page != 1 or args.language or args.filters():
+        if args.page != 1 or args.language or args.languages or args.filters():
             raise TantalusError("invalid", "Choose search channels first.")
         return spaces.scan(svc, args)
     if svc.config.offline:
@@ -128,10 +147,18 @@ def channel_options(args):
     if args.page > 1 and channels - {"web", "images", "videos"}:
         raise TantalusError("invalid", "Page through web, images and videos only.")
     request = dict(**args.filters(), channels=args.channels, page=args.page)
-    if args.language:
-        if not channels.intersection({"web", "videos"}) or not re.fullmatch(r"all|[a-z]{2}(-[A-Z]{2})?", args.language):
-            raise TantalusError("invalid", "Use a locale like es-ES or en for web or videos.")
-        request["languages"] = [args.language]
+    if args.language and args.languages:
+        raise TantalusError("invalid", "Use language or languages, not both.")
+    locales = args.languages or ([args.language] if args.language else [])
+    if locales:
+        if (not channels.intersection({"web","videos"}) or len(set(locales)) != len(locales)
+                or any(not re.fullmatch(r"all|[a-z]{2}(-[A-Z]{2})?", code) for code in locales)):
+            raise TantalusError("invalid", "Choose distinct index locales like es-ES or en for web or videos.")
+        if len(locales)>1 and "web" not in channels:
+            raise TantalusError("invalid", "Multiple index locales require web.")
+        if len(locales)*len(args.include_domains)>6:
+            raise TantalusError("invalid", "Choose at most six combinations of domain and index locale.")
+        request["languages"] = locales
     return request
 
 
@@ -218,7 +245,7 @@ def research_plan(svc, args):
                 model=text(result.get("model"), 100), note="Review suggestions before public search. No sources checked.")
 
 
-class ResearchArgs(space_sources.Selectors):
+class ResearchArgs(space_sources.Selectors, IndexLocales):
     seed_urls: list[str] | None = Field(None, min_length=1, max_length=5,
         description="Known public HTTPS references to read before discovered results, within limit")
     passage_queries: list[str] | None = Field(None, min_length=1, max_length=3,

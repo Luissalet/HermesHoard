@@ -1,4 +1,4 @@
-import { Provenance } from "./Channels.jsx";
+import { Provenance, IndexField, indexOptions } from "./Channels.jsx";
 import { DomainFields, DomainSummary, domainOptions } from "./Domains.jsx";
 import React, { useState } from "react";
 import "./Spaces.css";
@@ -41,7 +41,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
     wait(true);warn(null);set(null);add([]);
     try {
       const selection=research ? {
-        channels:f.getAll("channel"),language:f.get("language").trim(),limit:Number(f.get("limit")),
+        channels:f.getAll("channel"),...indexOptions(f),limit:Number(f.get("limit")),
         read_budget:Number(f.get("read_budget")),fresh:f.has("fresh"),prefer_open_pdf:f.has("prefer_open_pdf")
       } : space ? {space_id:space.space_id,keys} : {urls:[...keys.map(k=>rows.find(r=>r.key===k).url),...typed]};
       if(research) {
@@ -90,7 +90,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
             <label>{t("Fuentes que mostrar","Sources to display")}<input className="field" type="number" name="limit" min="1" max="5" defaultValue="4" required/></label>
             <label>{t("Páginas que comprobar","Pages to check")}<input className="field" type="number" name="read_budget" min="1" max="12" defaultValue="8" required/></label>
           </div>
-          <label>{t("Idioma del índice web o de vídeos","Web or video index locale")}<input className="field" name="language" placeholder="es-ES" maxLength={5}/></label>
+          <IndexField t={t}/>
           <label className="ss-check"><input type="checkbox" name="prefer_open_pdf"/>{t("Priorizar documentos abiertos en Estudios","Prefer open documents in Papers")}</label>
           <label className="ss-check"><input type="checkbox" name="fresh"/>{t("Renovar resultados","Refresh results")}</label>
         </>}

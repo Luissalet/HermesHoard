@@ -199,7 +199,7 @@ class CandidateIdArgs(BaseModel):
     candidate_id: str = Field(..., max_length=40)
 
 
-class WebSearchArgs(space_channels.SourceRules):
+class WebSearchArgs(space_channels.IndexLocales):
     channels: list[space_channels.Channel] = Field(default_factory=list, max_length=6)
     language: str = Field("", max_length=5)
     page: int = Field(1, ge=1, le=10)
@@ -586,7 +586,7 @@ def run_discovery(svc: Services, a: WatcherIdArgs) -> dict[str, Any]:
 def run_web_search(svc: Services, a: WebSearchArgs) -> dict[str, Any]:
     if a.channels:
         return dict(space_channels.instant(svc, a), note=UNTRUSTED_NOTE)
-    if a.page != 1 or a.language or a.fresh or a.filters():
+    if a.page != 1 or a.language or a.languages or a.fresh or a.filters():
         raise TantalusError("invalid", "Choose Magellan channels for domain filters, language, paging or fresh searches.")
     engines = ["gnews", "bingnews"] if a.news else None
     hits, errors = svc.websearch.search(a.query, a.limit, freshness_days=a.freshness_days, engines=engines)
@@ -1209,7 +1209,7 @@ TOOLS: list[Tool] = [
          space_sources.DirectArgs, _ann(True, open_world=True), space_sources.compare),
     Tool("web_search", "Buscar en web, noticias, estudios, código, imágenes y vídeos. Search public sources without saving.\n"
          "Set channels for Magellan and optional include_domains or exclude_domains. Repeat filters in web_evidence. Inspect discovery metadata, errors, skipped results and truncation. "
-         "Web and videos accept language. Use page with web, videos and images only. "
+         "Web and videos accept language. Alternatively pass languages for up to three web locales. Check discovery.index_locales for matching indices. Use page with web, videos and images only. "
          "Omit channels for the ordinary search or news=true for legacy feeds. Do not mix news=true and channels.",
          WebSearchArgs, _ann(True, open_world=True), run_web_search),
     Tool("secondhand_search",
