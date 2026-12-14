@@ -146,3 +146,65 @@ def test_expand_opt_out_and_failure(monkeypatch):
         assert r["best"]["total"] == BASE["total"]
         assert ("extra_failed" in r["issues"]) == (search and expand)
         assert r["store_coverage"]["expanded"] == (search and expand)
+
+
+def test_product_paths_and_continuation(monkeypatch):
+    s = SimpleNamespace(offer_batches=sh.offer_batches.OfferBatches())
+    searches = []
+    a = sh.ResearchArgs(query="Wave 10203 negro", urls=[URL], postcode="28001", province="Madrid",
+                        product_paths=True, resale=False, market=False, limit=2)
+    shop = "https://second.example/products/wave"
+    fake = "https://third.example/?next=/products/wave"
+    editorial = "https://first.example/test"
+    def engine(tool, args):
+        if tool == "quote":
+            return dict(BASE, url=args["url"], title="Wave 10203 blanco")
+        searches.append(args)
+        if args.get("product_paths"):
+            hints = {shop: "/products/", fake: "/products/", "https://cover.example/producto/case": "/producto/"}
+            return dict(product_paths=hints, hits=[dict(title=("Funda para " if "cover" in url else "") + "Wave 10203 negro",
+                                 url=url) for url in hints])
+        return dict(hits=[dict(url=editorial, title="Wave 10203 negro")])
+    monkeypatch.setattr(sh, "magellan", engine)
+    monkeypatch.setattr(sh, "compare", lambda *_: {"offers": []})
+    result = sh.research(s, a)
+    assert result["candidate_count"] == 3 and not result["best"]
+    assert [r["url"] for r in result["offers"]] == [URL, shop]
+    assert result["store_coverage"]["product_paths"] == result["store_coverage"]["checked_paths"] == 1
+    assert len(searches) == 2 and "28001" not in str(searches)
+    next_args = a.model_copy(update={"continuation":result["continuation"]})
+    with pytest.raises(sh.TantalusError):
+        sh.research(s, next_args.model_copy(update={"product_paths":False}))
+    final = sh.research(s, next_args)
+    assert not final["best"] and final["checked"] == 3 and len(searches) == 2
+
+
+def test_product_paths_only_with_search(monkeypatch):
+    def engine(tool, args):
+        assert tool == "quote"
+        return BASE
+    monkeypatch.setattr(sh, "magellan", engine)
+    result = sh.research(None, ARGS.model_copy(update=dict(product_paths=True, market=False, resale=False)))
+    assert result["best"] and "product_paths" not in result["store_coverage"]
+
+
+def test_path_query():
+    assert sh.path_query(["island juego de mesa basico"], False, "") == "island juego básico"
+    assert sh.path_query(["acme en grano 1 kg"], False, "") == "acme grano 1 kg"
+    assert sh.path_query(["cloud"], True, "") == "cloud ETB"
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("Island español", "quoted"), ("Island (ES)", "quoted"),
+    ("Island Odyssey español", "pending"), ("Stella — Island Universe español", "pending"),
+    ("Island &#8211; Viajeros español", "pending"), ("Island 2 español", "pending"),
+])
+def test_unrequested_game_titles(title, expected):
+    a = sh.ResearchArgs(query="Island juego de mesa español", postcode="28001", province="Madrid", product_paths=True)
+    names = sh.intent(a)[0]
+    assert sh.path_query(names, False, "") == "island juego"
+    quote = dict(BASE, title=title, language_badge="", variant="12", variants=[dict(id="12", name="Default Title")])
+    result = sh.check_quote(dict(url=URL), quote, a, sh.intent(a))
+    assert result["state"] == expected
+    if expected == "pending":
+        assert result["reason"] == "variant_unconfirmed" and "cart" in result

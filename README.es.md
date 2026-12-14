@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+Activa **Buscar fichas por ruta de producto** en la comparación con envío para buscar rutas habituales de tienda. Puedes combinarlo con la búsqueda ampliada. Tus enlaces mantienen la prioridad. En juegos de mesa, las palabras añadidas al título en la cesta pueden indicar otra edición. Un título ambiguo queda pendiente. Revisa cuántas rutas se comprobaron y si la tienda confirmó el producto y los portes.
+
 Para un juego de mesa indica si buscas el juego base y en qué idioma. Para café en grano incluye el peso del paquete. Comprueba los criterios que aparecen sobre las ofertas. Una edición básica sin confirmar o un peso contradictorio impiden que una oferta gane.
 
 En **Comparar con envío a España**, activa la búsqueda ampliada por modelo para añadir resultados en español y comprobar primero sitios distintos. Tus enlaces mantienen la prioridad. El recuento incluye intentos fallidos. Los resultados del buscador por sí solos no confirman precios con envío.
