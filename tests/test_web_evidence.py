@@ -800,3 +800,33 @@ def test_suggested_sites_ready_for_priority(radar_svc, monkeypatch, domains):
     monkeypatch.setattr(space_channels.family,"call",fetch)
     plan=tool(radar_svc,"web_research_plan",question="Catálogo",suggest_sources=True)
     assert plan["preferred_domains"] == domains[:1]
+
+
+@pytest.mark.parametrize("opts", [dict(section_id="#x"),dict(section_id="x y"),dict(section_id="a",follow_links=1),
+    dict(section_id="a", resolve_doi=True),dict(section_id="a",exclude_domains=["example.org"]),
+    dict(section_id="a",urls=["https://example.org/#b"]),dict(section_id="a",urls=["https://example.org/a","https://example.org/b"])])
+def test_bad_section(radar_svc, monkeypatch, opts):
+    monkeypatch.setattr(space_sources.family,"call",lambda *a,**kw:pytest.fail("unexpected call"))
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_evidence",queries=["data"],**dict({"urls":["https://example.org/"]},**opts))
+
+
+@pytest.mark.parametrize("bad",[None,"snapshot","section_id","final_url"])
+def test_scoped_section(radar_svc,monkeypatch,bad):
+    url="https://example.org/data"
+    p=dict(url=url,final_url=url,state="readable",section_id="data",text_length=128,snapshot="a"*64,text_sha256="b"*64)
+    def fetch(app, name, request, timeout):
+        assert request["include_domains"]==["example.org"]
+        if name=="magellan_read":
+            assert request["url"]==url and request["target"]=="data" and request["value"]=="section"
+            return dict(ok=True,result={**p,**({bad:"x"} if bad else {})})
+        assert name=="magellan_recall" and request["revisions"]==["a"*64] and request["exact"]
+        return dict(ok=True,result=dict(local=True,pages=[dict(p,passages=[])],queries=["value"]))
+    monkeypatch.setattr(space_sources.family,"call",fetch)
+    args=dict(queries=["value"],urls=[url+"#data"],section_id="data",exact=True,include_domains=["example.org"])
+    if bad:
+        with pytest.raises(TantalusError):
+            tool(radar_svc,"web_evidence",**args)
+    else:
+        row=tool(radar_svc,"web_evidence",**args)["rows"][0]
+        assert row["section_url"]==url+"#data" and row["url"]==url
