@@ -32,6 +32,8 @@ Al contrastar fuentes web en Buscar o en una búsqueda guardada puedes leer hast
 
 En el canal web, escribe hasta tres idiomas de índice separados por comas, por ejemplo `es-ES, en, ja`. Puedes combinar hasta seis pares de dominio e idioma. Vídeos usa el primer idioma. La indicación **Índice** identifica la búsqueda que encontró la fuente. El texto puede estar en otro idioma.
 
+En la planificación inicial puedes revisar los índices por idioma y los dominios preferentes que sugiere el modelo. Marca las opciones que quieras aplicar y revisa los campos antes de investigar. Puedes priorizar hasta dos dominios del canal web. Se mantienen los filtros de inclusión y exclusión. Que el destino esté en un dominio preferente no confirma su autoridad.
+
 En **Buscar → Web**, elige canales para consultar Magellan sin guardar una tarjeta. Filtra por idioma del índice web, página o antigüedad según el canal. Puedes incluir hasta seis dominios y excluir hasta 32 con sus subdominios. Las exclusiones tienen prioridad. El contraste de resultados conserva los filtros incluso tras una redirección. En **Investigar por preguntas**, abre **Planificar a partir de una pregunta** para pedir sugerencias al modelo de la familia. Revisa las consultas y las frases locales. Al aceptar se sustituyen los dos campos y se conservan los filtros. La pregunta también aparece en la síntesis. Pulsa **Investigar** para iniciar la búsqueda.
 
 También puedes añadir referencias públicas HTTPS, una por línea. Cuentan para el límite de lectura y se comprueban antes que los resultados del índice. Revisa el estado de cada referencia aunque quede fuera de la selección final. Si solo tienes enlaces, usa **Contrastar fuentes**.

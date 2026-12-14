@@ -29,11 +29,13 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
     try {
       const question=form.elements.plan_question.value.trim();
       if(question.length<2) throw new Error(t("Escribe una pregunta.","Enter a question."));
-      const result=await api.call("web_research_plan",{question});
+      const result=await api.call("web_research_plan",{question,suggest_sources:true,...(scoped?rules:domainOptions(new FormData(form)))});
       suggest(result);
     } catch(e){warn(e);} finally {prepare(false);}
   }
   function applyPlan(form){
+    if(form.elements.apply_sites?.checked) form.elements.preferred_domains.value=proposal.preferred_domains.join(", ");
+    if(form.elements.apply_locales?.checked) form.elements.language.value=proposal.languages.join(", ");
     form.elements.questions.value=proposal.queries.join("\n");
     form.elements.passage_queries.value=proposal.passage_queries.join("\n");
     suggest(null);warn(null);set(null);add([]);retain([]);
@@ -58,6 +60,8 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       if(research) {
         const phrases=f.get("passage_queries").split("\n").map(x=>x.trim()).filter(Boolean);
         if(phrases.length) selection.passage_queries=phrases;
+        const sites=f.get("preferred_domains").split(/[,\s]+/).filter(Boolean);
+        if(sites.length) selection.preferred_domains=sites;
         const refs=f.get("seed_urls").split("\n").map(x=>x.trim()).filter(Boolean);
         if(refs.length>selection.limit) throw new Error(t("Aumenta las fuentes que mostrar o quita referencias.","Increase the result limit or remove references."));
         if(refs.length) selection.seed_urls=refs;
@@ -98,6 +102,12 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
                 <strong>{t("Frases locales","Local phrases")}</strong>
                 <ul>{proposal.passage_queries.map(v=><li key={v}>{v}</li>)}</ul>
               </>}
+              {!!proposal.preferred_domains?.length&&<label className="ss-check">
+                <input type="checkbox" name="apply_sites"/>{t("Usar estos dominios preferentes","Use these preferred domains")} · {proposal.preferred_domains.join(", ")}
+              </label>}
+              {!!proposal.languages?.length&&<label className="ss-check">
+                <input type="checkbox" name="apply_locales"/>{t("Usar estos índices","Use these index locales")} · {proposal.languages.join(", ")}
+              </label>}
               <p>{t("Al aceptar se sustituyen las consultas y las frases. Revisa el texto antes de investigar.","Applying replaces queries and phrases. Review the text before starting research.")}</p>
               <button type="button" className="btn" onClick={e=>applyPlan(e.currentTarget.form)}>{t("Usar propuesta","Apply suggestions")}</button>
             </div>}
@@ -110,6 +120,9 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
             <label>{t("Páginas que comprobar","Pages to check")}<input className="field" type="number" name="read_budget" min="1" max="12" defaultValue="8" required/></label>
           </div>
           <IndexField t={t}/>
+          <label>{t("Dominios preferentes del canal web (hasta 2)","Preferred web domains (up to 2)")}<input className="field" name="preferred_domains" maxLength={404} placeholder="example.org, example.com"/>
+            <small className="block help">{t("Se mantienen las demás fuentes permitidas. Las sugerencias del modelo requieren revisión.","Other permitted sources remain eligible. Review model suggestions.")}</small>
+          </label>
           <label className="ss-check"><input type="checkbox" name="prefer_open_pdf"/>{t("Priorizar documentos abiertos en Estudios","Prefer open documents in Papers")}</label>
           <label className="ss-check"><input type="checkbox" name="fresh"/>{t("Renovar resultados","Refresh results")}</label>
         </>}
@@ -167,6 +180,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
         {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
         {row.seed_index&&<p>{t("Referencia aportada ","Supplied reference ")+row.seed_index}</p>}
+        {row.preferred_domain&&<p>{t("Destino en dominio preferente","Final host in preferred domain")} · {row.preferred_domain}</p>}
         {row.discovery&&<Provenance source={row.discovery} t={t}/>}
         {row.matched_paper_title&&<p>{t("Título cotejado en la página ","Title matched on page ")}{row.title_page}
           {row.discovery?.open_pdf&&" · "+Object.values(row.discovery.open_pdf).filter(Boolean).join(" · ")}</p>}

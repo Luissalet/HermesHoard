@@ -616,3 +616,40 @@ def test_restricted_follow_up(radar_svc, monkeypatch):
                  dict(passages=[dict(p,start=0)]),dict(passages=[p],previous_queries=[" "])]:
         with pytest.raises(TantalusError):
             tool(radar_svc,"web_research_plan",question="Otra pregunta",**opts)
+
+def test_suggested_sources_are_scoped(radar_svc, monkeypatch):
+    def fetch(app, name, request, timeout):
+        assert request=={"query":"Catálogo"}
+        return dict(ok=True,result=dict(plan=dict(queries=["Catálogo"],
+            languages=["bad tag", "es-ES", "en", "en", "ja"],
+            prefer=["draft.example","invalid.local","https://bad.example","WWW.paper.example.",None,"outside.org"])))
+    monkeypatch.setattr(space_channels.family,"call",fetch)
+    plan=tool(radar_svc,"web_research_plan",question="Catálogo",suggest_sources=True,
+              include_domains=["paper.example","draft.example","other.example"],exclude_domains=["draft.example"])
+    assert plan["languages"] == ["es-ES","en"]
+    assert plan["preferred_domains"] == ["paper.example"]
+
+
+def test_preferred_web_hosts(radar_svc, monkeypatch):
+    def fetch(app, name, request, timeout):
+        assert request["prefer"] == ["paper.example"]
+        assert request["exclude_domains"] == ["draft.paper.example"]
+        d=research_reply(request)
+        pages=d["result"]["pages"]
+        pages[0]["final_url"]="https://notpaper.example/1"
+        pages[1]["final_url"]="https://blog.paper.example/2"
+        return d
+    monkeypatch.setattr(space_channels.family,"call",fetch)
+    report=tool(radar_svc,"web_research",queries=["luz","sol"],limit=2,read_budget=3,
+                preferred_domains=["WWW.paper.example.","paper.example"],exclude_domains=["draft.paper.example"])
+    assert report["preferred_domains"] == ["paper.example"]
+    assert "preferred_domain" not in report["rows"][0]
+    assert report["rows"][1]["preferred_domain"] == "paper.example"
+
+
+@pytest.mark.parametrize("opts",[dict(include_domains=["other.example"]),dict(exclude_domains=["paper.example"]),
+                                 dict(channels=["code"]),dict(preferred_domains=["www.www.paper.example"])])
+def test_preferred_domains_keep_filters(radar_svc, monkeypatch,opts):
+    monkeypatch.setattr(space_channels.family,"call",lambda *a,**k:pytest.fail("unexpected request"))
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_research",queries=["luz"],**dict({"preferred_domains":["paper.example"]},**opts))

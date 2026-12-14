@@ -2,6 +2,7 @@
 from collections import Counter
 import re
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import ConfigDict, Field
 
@@ -10,7 +11,7 @@ from .compare import _fold
 from .errors import TantalusError
 from .hoard_link import family
 from .space_sources import public_link
-from .source_rules import SourceRules
+from .source_rules import SourceRules, normalize
 
 Channel = Literal["web", "news", "papers", "code", "images", "videos"]
 
@@ -208,6 +209,7 @@ def instant(svc, args):
 
 
 class ResearchPlanArgs(SourceRules):
+    suggest_sources: bool = Field(False, strict=True, description="Suggest web index locales and preferred domains for initial research")
     passages: list[synthesis.Excerpt] | None = Field(None, min_length=1, max_length=12,
         description="Original pinned excerpts for a follow-up, up to 8000 characters total")
     previous_queries: list[str] | None = Field(None, min_length=1, max_length=3)
@@ -289,6 +291,26 @@ def continue_research(svc, args, question, fail):
                 note="Review public queries before searching. Keep the same filters. Only literal support was checked.")
 
 
+def preferred_sites(args, values, *, suggestions=False):
+    selected = []
+    for value in values if isinstance(values, list) else []:
+        try:
+            if not isinstance(value, str):
+                raise ValueError
+            site = normalize(value)
+            if site.startswith("www.") or not args.accepts("https://"+site+"/"):
+                raise ValueError
+        except ValueError:
+            if suggestions:
+                continue
+            raise TantalusError("invalid", "Elige dominios públicos dentro de los filtros de fuentes.") from None
+        if site not in selected:
+            selected.append(site)
+        if len(selected) == 2:
+            break
+    return selected
+
+
 def research_plan(svc, args):
     question = args.question.strip()
     if svc.config.offline or len(question) < 2:
@@ -306,11 +328,20 @@ def research_plan(svc, args):
     plan = result.get("plan") if isinstance(result, dict) else None
     if not isinstance(plan, dict) or not (queries := _suggestions(plan.get("queries"))):
         raise fail
-    return dict(question=question, queries=queries, passage_queries=_suggestions(plan.get("passage_queries")),
+    hints = {}
+    if args.suggest_sources:
+        languages = plan.get("languages")
+        if isinstance(languages, list):
+            usable = [v for v in languages if isinstance(v,str) and re.fullmatch(r"all|[a-z]{2}(-[A-Z]{2})?",v)]
+            hints["languages"] = list(dict.fromkeys(usable))[:min(3,6//max(1,len(args.include_domains or [])))]
+        hints["preferred_domains"] = preferred_sites(args,plan.get("prefer"),suggestions=True)
+    return dict(question=question, queries=queries, passage_queries=_suggestions(plan.get("passage_queries")), **hints,
                 model=text(result.get("model"), 100), note="Review suggestions before public search. No sources checked.")
 
 
 class ResearchArgs(space_sources.Selectors, IndexLocales):
+    preferred_domains: list[str] | None = Field(None, min_length=1, max_length=2,
+        description="Web publishers to prioritize within existing domain restrictions")
     seed_urls: list[str] | None = Field(None, min_length=1, max_length=5,
         description="Known public HTTPS references to read before discovered results, within limit")
     passage_queries: list[str] | None = Field(None, min_length=1, max_length=3,
@@ -329,6 +360,10 @@ def research(svc, args):
     if args.read_budget < args.limit or len(set(queries)) != len(queries):
         raise TantalusError("invalid", "Use distinct questions and a read budget at least as large as the result limit.")
     request = channel_options(args)
+    if args.preferred_domains:
+        if "web" not in args.channels:
+            raise TantalusError("invalid", "Para priorizar dominios selecciona el canal web.")
+        request["prefer"] = preferred_sites(args, args.preferred_domains)
     request.update(queries=queries, limit=args.limit, read_budget=args.read_budget, cover_queries=True,
                    fresh=args.fresh, context_chars=4000, exact=args.exact, resolve_doi=args.resolve_doi,
                    published_from=args.published_from, published_through=args.published_through)
@@ -414,6 +449,18 @@ def research(svc, args):
     report = space_sources.reading_report(args, dict(result, pages=selected), phrases, urls, keys)
     if args.passage_queries is not None:
         report["search_queries"] = queries
+    if args.preferred_domains:
+        report["preferred_domains"] = request["prefer"]
+        for row, page in zip(report["rows"],selected):
+            if row["state"]!="readable":
+                continue
+            final = page.get("final_url")
+            if final:
+                host = urlsplit(final).hostname.lower().rstrip(".")
+                for site in request["prefer"]:
+                    if host == site or host.endswith("."+site):
+                        row["preferred_domain"] = site
+                        break
     space_sources.citation_coverage(report, discovery=True)
     for row, origin in zip(report["rows"], origins):
         if origin and row["state"] != "outside_domains":

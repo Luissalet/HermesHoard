@@ -37,6 +37,8 @@ On `web_search`, `web_research` and `search_space_scan` with the web channel, us
 
 To ask a follow-up with `web_research_plan`, add `passages` as in `web_synthesis`, the same domain rules and optionally up to three `previous_queries`. Inspect `leads[].citation` and `passage_index` (one-based). Only suggestions supported by a checked quote are retained. Empty queries mean no usable suggestions. Review queries before browsing and keep the original source restrictions. Include earlier passages in the next synthesis when relevant.
 
+For an initial `web_research_plan`, set suggest_sources=true to get languages and preferred_domains. Review both before using nonempty lists in `web_research` with the web channel. Preferred domains (up to two) do not replace include_domains or exclude_domains. Repeat those restrictions for each request. The preferred_domain field on a readable row identifies a matching final host, including subdomains. Check authorship separately.
+
 Call `web_research_plan` with a `question` to prepare up to three public queries and local phrases without browsing. Review and edit the suggestions before passing `queries` and nonempty `passage_queries` to `web_research`. Preserve domain filters. Use the original question in `web_synthesis`.
 
 In `web_research`, optional `seed_urls` specifies up to five distinct public HTTPS references within `limit`. They share the reading budget and domain and date restrictions with discovered sources. Inspect `references` for the state and optional selected row key of each. `seed_index` is the one-based input position. Use `web_evidence` for links alone.
