@@ -28,6 +28,10 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         channels:f.getAll("channel"),language:f.get("language").trim(),limit:Number(f.get("limit")),
         read_budget:Number(f.get("read_budget")),fresh:f.has("fresh"),prefer_open_pdf:f.has("prefer_open_pdf")
       } : space ? {space_id:space.space_id,keys} : {urls:[...keys.map(k=>rows.find(r=>r.key===k).url),...typed]};
+      if(research) {
+        const phrases=f.get("passage_queries").split("\n").map(x=>x.trim()).filter(Boolean);
+        if(phrases.length) selection.passage_queries=phrases;
+      }
       if(!research) selection.follow_links=Number(f.get("follow_links"));
       if(research&&!selection.channels.length) throw new Error(t("Selecciona al menos un canal.","Select at least one channel."));
       const result=await api.call(research?"web_research":space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
@@ -77,6 +81,10 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
           <label>{t("Publicado desde","Published from")}<input className="field" type="date" name="published_from"/></label>
           <label>{t("Publicado hasta","Published through")}<input className="field" type="date" name="published_through"/></label>
         </div>
+        {research && <label>{t("Frases para localizar en el texto (opcional)","Phrases to find in the text (optional)")}
+          <textarea className="field" rows={2} name="passage_queries" maxLength={542}
+            placeholder={t("Hasta tres, una por línea. Solo para elegir citas en las fuentes leídas.","Up to three, one per line. Only used to select passages in the readings.")}/>
+        </label>}
         <button className="btn btn-primary" disabled={!research&&(!count||count>5)}>{busy?t("Leyendo…","Reading…"):research?t("Investigar","Research"):t("Leer selección","Read selection")+" · "+count}</button>
       </fieldset>
     </form>
@@ -84,6 +92,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
     {results && <section aria-live="polite" className="space-y-3">
       <p>{results.read_count} / {results.rows.length} {t("fuentes leídas","sources read")} · {results.omitted} {t("pasajes omitidos","omitted passages")}</p>
       {research && <>
+        {results.search_queries && <p className="break-words">{t("Búsqueda pública","Public search")} · {results.search_queries.join(" / ")}</p>}
         <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
       </>}
       {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
@@ -183,7 +192,7 @@ function Synthesis({results,extras,t}){
     <p>{t("Se cotejan los pasajes con sus capturas. El modelo del Hub recibe la pregunta y el texto seleccionado.","The excerpts are checked against snapshots. The Hub model receives your question and selected text.")}</p>
     <form onSubmit={submit} onChange={()=>{set(null);warn(null)}}>
       <fieldset disabled={busy} className="space-y-2">
-        <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={results.queries.join(" · ")}/></label>
+        <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={(results.search_queries||results.queries).join(" · ")}/></label>
         {items.map((item,i)=><label className="ss-check" key={i}>
           <input type="checkbox" name="passage" value={i} defaultChecked={i<12}/>
           <span>{extras.includes(item)&&t("Añadido · ","Added · ")}{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>

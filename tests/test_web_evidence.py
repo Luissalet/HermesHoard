@@ -387,3 +387,31 @@ def test_web_occurrence(radar_svc, monkeypatch, change):
     else:
         with pytest.raises(TantalusError):
             tool(radar_svc, "web_occurrence", **args)
+
+
+@pytest.mark.parametrize("change", ["none", "missing", "search", "phrases"])
+def test_separate_passage_queries(radar_svc, monkeypatch, change):
+    def fetch(app, name, request, timeout):
+        assert request["queries"] == ["energía"]
+        assert request["passage_queries"] == ["luz", "sol"]
+        reply = research_reply(dict(request, queries=request["passage_queries"]))
+        if change != "missing":
+            reply["result"]["search_queries"] = ["other"] if change == "search" else request["queries"]
+        if change == "phrases":
+            reply["result"]["queries"] = ["luz"]
+        return reply
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    args = dict(queries=["energía"], passage_queries=["luz", " sol "])
+    if change != "none":
+        with pytest.raises(TantalusError):
+            tool(radar_svc, "web_research", **args)
+        return
+    report = tool(radar_svc, "web_research", **args)
+    assert report["search_queries"] == ["energía"] and report["queries"] == ["luz", "sol"]
+    assert report["citation_ranks"] == [[2], []] and report["missing_indices"] == [2]
+
+
+@pytest.mark.parametrize("phrases", [[" "], ["x"*181], ["a b", "A  B"]])
+def test_bad_passage_queries(radar_svc, phrases):
+    with pytest.raises(TantalusError):
+        tool(radar_svc, "web_research", queries=["luz"], passage_queries=phrases)
