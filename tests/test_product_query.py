@@ -176,3 +176,22 @@ def test_weight_and_form(title, ok):
     assert "1 kg" in sh.store_queries(names, False, "")[0]
     verified = sh.matches(title, names, False) and not pq.requirements(a.query, title, strict=True)
     assert verified == ok
+
+@pytest.mark.parametrize("query,title", [
+    ("Island juego de mesa básico castellano", "Island Navegantes requiere juego base español"),
+    ("Island juego de mesa básico castellano", "Island Navegantes necesita el juego base español"),
+    ("Island juego base en español", "Island sin el juego base español"),
+    ("Island base game", "Island Expansion requires base game"),
+    ("Acme en grano 1 kg", "Acme en grano 2 × 1 kg"),
+    ("Acme en grano 1 kg", "Acme en grano 1 kg × 3"),
+    ("Acme en grano 1 kg", "Acme granos de café 2×1 kilo"),
+    ("Acme en grano 1 kg", "Acme en grano 1000 gramos ✕ 2"),
+])
+def test_unrelated_cart_cannot_win(monkeypatch, query, title):
+    url = "https://shop.example/item"
+    request = args(query).model_copy(update=dict(search=False, market=False, urls=[url]))
+    quote = dict(url=url, title=title, price=10, shipping=2, fees=0, total=12, method="home",
+                 postcode=request.postcode, country="ES", currency="EUR", quantity=1, state="quoted")
+    monkeypatch.setattr(sh, "magellan", lambda *_: quote)
+    result = sh.research(None, request)
+    assert not result["best"] and result["offers"][0]["state"] == "excluded"

@@ -31,7 +31,8 @@ BEANS = re.compile(r"\b(?:en granos?|granos? de cafe|whole (?:coffee )?beans?|co
 GROUND = re.compile(r"\b(?:molid[oa]s?|ground|capsulas?|capsules?|instantane[oa]|soluble|monodosis|pods?)\b")
 MULTI_WEIGHT = re.compile(r"\b(?:[2-9]|\d{2,})\s*x\s*\d+\s*(?:kg|g|gr|ml)\b|\b\d+\s*(?:kg|g|gr|ml)\s*x\s*(?:[2-9]|\d{2,})\b")
 EXPANSION = re.compile(
-    r"\b(?:expansion(?:es|s)?|ampliacion|extension|requiere el juego|requires (?:the )?base|expansion pack|big box|plus|deluxe|viaje|junior|5 6 jugadores|juego de cartas|console edition|videojuego)\b"
+    r"\b(?:expansion(?:es|s)?|ampliacion|extension|(?:requiere|necesita|precisa|sin|no incluye|para|compatible con) (?:el |un |del )?juego|"
+    r"(?:requires?|needs?|without|for|compatible with) (?:the |a )?base game|base game (?:required|not included)|big box|plus|deluxe|viaje|junior|5 6 jugadores|juego de cartas|console edition|videojuego)\b"
 )
 ISBN = re.compile(r"^(?:isbn(?:[ -]?1[03])?\s*[: ]\s*)?((?:[0-9][ -]?){9,12}[0-9x])$", re.I)
 
@@ -79,6 +80,7 @@ def book_identity(raw):
 
 
 def normalize_weight(text):
+    text = re.sub(r"[×✕✖]", "x", text)
     def grams(m):
         return str(int(m[1]) * 1000 + int(m[2].ljust(3, "0"))) + "g"
 
