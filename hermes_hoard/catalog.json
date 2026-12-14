@@ -1825,6 +1825,119 @@
     "module": "products"
   },
   {
+    "name": "web_recall",
+    "description": "Buscar en varias capturas. Recheck up to three short phrases in recent readings.\nProvide queries and 1 to 12 readings with url, snapshot and text_sha256. Repeat original domain, date and DOI options. Checks the selected versions without public requests. Expired snapshots remain unavailable.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "ReadingPin": {
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "maxLength": 1500,
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            },
+            "snapshot": {
+              "pattern": "^[a-f0-9]{64}$",
+              "title": "Snapshot",
+              "type": "string"
+            },
+            "text_sha256": {
+              "pattern": "^[a-f0-9]{64}$",
+              "title": "Text Sha256",
+              "type": "string"
+            }
+          },
+          "required": [
+            "url",
+            "snapshot",
+            "text_sha256"
+          ],
+          "title": "ReadingPin",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
+        "queries": {
+          "description": "Passage selectors, up to 180 characters each",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Queries",
+          "type": "array"
+        },
+        "exact": {
+          "default": false,
+          "title": "Exact",
+          "type": "boolean"
+        },
+        "resolve_doi": {
+          "default": false,
+          "description": "Allow DOI destinations declaring the requested DOI in page metadata",
+          "title": "Resolve Doi",
+          "type": "boolean"
+        },
+        "published_from": {
+          "default": "",
+          "maxLength": 10,
+          "title": "Published From",
+          "type": "string"
+        },
+        "published_through": {
+          "default": "",
+          "maxLength": 10,
+          "title": "Published Through",
+          "type": "string"
+        },
+        "readings": {
+          "items": {
+            "$ref": "#/$defs/ReadingPin"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Readings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "queries",
+        "readings"
+      ],
+      "title": "RecallArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "web_occurrence",
     "description": "Buscar en una captura. Locate a literal phrase ignoring case in a pinned reading.\nCopy url, snapshot, text_sha256 and domain filters. Supply query and optional one-based occurrence. Check total non-overlapping matches within the captured text, state and source_truncated. If verified, passage can be used in web_synthesis. match_start and match_end are full-text Unicode offsets.",
     "annotations": {

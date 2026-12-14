@@ -1186,6 +1186,10 @@ TOOLS: list[Tool] = [
          "Columns and record numbers start at 1. Optional header excludes record 1. Match filter_column and equals exactly, "
          "compute sum, mean (12 decimals) and extrema over every matching decimal in measure_column. Use web_citation on returned row text and offsets.",
          web_table.TableArgs, _ann(True, open_world=True), web_table.read_table, capped=False),
+    Tool("web_recall", "Buscar en varias capturas. Recheck up to three short phrases in recent readings.\n"
+         "Provide queries and 1 to 12 readings with url, snapshot and text_sha256. Repeat original domain, date and DOI options. "
+         "Checks the selected versions without public requests. Expired snapshots remain unavailable.",
+         space_sources.RecallArgs, _ann(True), space_sources.recall, capped=False),
     Tool("web_occurrence", "Buscar en una captura. Locate a literal phrase ignoring case in a pinned reading.\n"
          "Copy url, snapshot, text_sha256 and domain filters. Supply query and optional one-based occurrence. "
          "Check total non-overlapping matches within the captured text, state and source_truncated. "

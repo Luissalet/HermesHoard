@@ -78,3 +78,42 @@ def test_hidden_or_other_keys(radar_svc, monkeypatch):
     tool(radar_svc, "search_space_update", space_id=args["space_id"], action="hide", key=args["keys"][0])
     with pytest.raises(TantalusError):
         tool(radar_svc, "search_space_evidence", **args)
+
+def recall_args():
+    pin = dict(url="https://paper.example/0", snapshot="a"*64, text_sha256="b"*64)
+    return dict(readings=[pin, dict(pin, snapshot="c"*64)], queries=["Guide"],
+                include_domains=["paper.example"], published_from="2026-03-15", exact=True)
+
+
+def test_recall_distinct_versions(radar_svc, monkeypatch):
+    def call(app, name, request, timeout):
+        assert (app, name) == ("magellan", "magellan_recall")
+        assert request["revisions"] == ["a"*64, "c"*64]
+        assert request["include_domains"] == ["paper.example"] and request["exact"]
+        assert request["published_from"] == "2026-03-15"
+        a, b = request["urls"]
+        return dict(ok=True, result=dict(local=True, queries=["Guide"], pages=[
+            response(a), dict(url=b, state="unavailable")], publication_window={"from":"2026-03-15"}))
+    monkeypatch.setattr(sources.family, "call", call)
+    out = tool(radar_svc, "web_recall", **recall_args())
+    assert out["local"] and out["citation_ranks"] == [[1]] and out["read_count"] == 1
+    assert out["rows"][1]["state"] == "unavailable" and not out["rows"][1]["passages"]
+
+
+@pytest.mark.parametrize("changes", [dict(local=False), dict(snapshot="d"*64), dict(text_sha256="d"*64)])
+def test_recall_mismatch(radar_svc, monkeypatch, changes):
+    args = recall_args()
+    args["readings"].pop()
+    page = dict(response(args["readings"][0]["url"]), **changes)
+    monkeypatch.setattr(sources.family, "call", lambda *a, **k: dict(ok=True, result=dict(
+        local=changes.get("local", True), queries=["Guide"], pages=[page],publication_window={"from":"2026-03-15"})))
+    with pytest.raises(TantalusError):
+        sources.recall(radar_svc, sources.RecallArgs(**args))
+
+
+def test_recall_scope(radar_svc, monkeypatch):
+    monkeypatch.setattr(sources.family, "call", lambda *a, **k: pytest.fail("unexpected call"))
+    args = recall_args()
+    for change in (dict(exclude_domains=["paper.example"]), dict(readings=args["readings"]*2)):
+        with pytest.raises(TantalusError):
+            sources.recall(radar_svc, sources.RecallArgs(**dict(args, **change)))

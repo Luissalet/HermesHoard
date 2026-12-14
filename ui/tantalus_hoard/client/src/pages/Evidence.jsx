@@ -67,7 +67,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       const result=await api.call(research?"web_research":space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
         exact:f.has("exact"),resolve_doi:f.has("resolve_doi"),published_from:f.get("published_from"),published_through:f.get("published_through")});
       add(carry);retain([]);
-      set({...result,question:research?f.get("plan_question").trim():"",filters:scoped?rules:domainOptions(f)});
+      set({...result,readingOptions:{published_from:f.get("published_from"),published_through:f.get("published_through"),resolve_doi:f.has("resolve_doi")},question:research?f.get("plan_question").trim():"",filters:scoped?rules:domainOptions(f)});
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-3 ss-evidence">
@@ -161,6 +161,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
       </>}
       {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
+      {results.read_count>0&&<Recall results={results} extras={extras} add={add} t={t}/>}
       <Synthesis results={results} extras={extras} add={add} t={t} continueWith={research?continueWith:null}/>
       {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
         <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
@@ -394,6 +395,60 @@ function Synthesis({results,extras,add,t,continueWith}){
 
 function samePassage(x,y){
   return x.snapshot===y.snapshot && x.start===y.start && x.end===y.end;
+}
+
+function Recall({results,extras,add,t}){
+  const [detail,show]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
+  const readings=[];
+  for(const {url,state,snapshot,text_sha256} of results.rows){
+    if(state==="readable" && snapshot && text_sha256 && !readings.some(x=>x.snapshot===snapshot))
+      readings.push({url,snapshot,text_sha256});
+  }
+  async function submit(e){
+    e.preventDefault();
+    const form=new FormData(e.currentTarget);
+    const queries=form.get("recall_phrases").split("\n").map(q=>q.trim()).filter(Boolean);
+    wait(true);show(null);warn(null);
+    try {
+      if(!queries.length||queries.length>3||queries.some(q=>Array.from(q).length>180))
+        throw new Error(t("Escribe de una a tres frases de hasta 180 caracteres.","Enter one to three phrases of up to 180 characters."));
+      show(await api.call("web_recall",{...results.filters,...results.readingOptions,readings,queries,exact:form.has("literal")}));
+    } catch(e){warn(e);} finally {wait(false);}
+  }
+  return <details className="space-y-2">
+    <summary className="cursor-pointer font-semibold">{t("Buscar en estas capturas","Search these snapshots")} · {readings.length}</summary>
+    <form onSubmit={submit} onChange={()=>{show(null);warn(null);}}>
+      <fieldset disabled={busy} className="space-y-2">
+        <label>{t("Hasta tres frases, una por línea. Sin volver a consultar la web.","Up to three phrases, one per line. No new web search.")}
+          <textarea className="field" rows={3} name="recall_phrases" required/></label>
+        <label className="block"><input type="checkbox" name="literal"/> {t("Frases exactas","Exact phrases")}</label>
+        <button className="btn">{busy?t("Buscando…","Searching…"):t("Revisar capturas","Check snapshots")}</button>
+      </fieldset>
+    </form>
+    <ErrorBox error={error}/>
+    {detail&&<div aria-live="polite" className="space-y-2">
+      {detail.queries.map((q,i)=><p key={i}>{q} · {detail.citation_ranks[i].length} {t("fuentes con cita completa","sources with full match")}</p>)}
+      {detail.rows.map(row=><article className="panel space-y-2" key={row.key}>
+        <strong className="break-words">{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
+        {row.state!=="readable"&&<p>{t("Captura no disponible","Snapshot unavailable")} · {row.state}</p>}
+        {row.source_truncated&&<p>{t("Lectura parcial","Partial reading")}</p>}
+        {row.passages.map((x,i)=>{
+          const passage={url:row.url,snapshot:row.snapshot,text_sha256:row.text_sha256,start:x.start,end:x.end,text:x.text};
+          const included=extras.some(y=>samePassage(y,passage)) || results.rows.some(y=>y.snapshot===row.snapshot && y.passages.some(z=>z.start===x.start&&z.end===x.end));
+          return <div key={i}>
+            <b>{detail.queries[x.query_index-1]}</b>
+            {x.match==="partial"&&<small> · {t("Coincidencia parcial","Partial match")}</small>}
+            <blockquote>{x.text}</blockquote>
+            <small>{x.page&&t("Página ","Page ")+x.page+" · "}{x.time_range&&x.time_range.start_ms+" – "+x.time_range.end_ms+" ms · "}[{x.start}, {x.end})</small>
+            <Citation row={row} passage={x} filters={results.filters} extras={extras} add={add} t={t}/>
+            <button type="button" className="btn" disabled={included||extras.length>=12} onClick={()=>add(old=>[...old,passage])}>
+              {included?t("En la lista de síntesis","In synthesis list"):extras.length>=12?t("Límite de 12 adicionales","12 additional passages reached"):t("Añadir a la síntesis","Add to synthesis")}
+            </button>
+          </div>;
+        })}
+      </article>)}
+    </div>}
+  </details>
 }
 
 function FindInReading({row,filters,extras,add,t}){
