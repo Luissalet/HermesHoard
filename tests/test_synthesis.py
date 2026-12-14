@@ -287,3 +287,22 @@ def test_navigation_hints():
         result = dict(final_url=address, text=text)
         add_locator(result, kind)
         assert "jump_url" not in result
+
+
+@pytest.mark.parametrize("date", ["13. August 1961", "9. November 1989", "2. März 2025",
+    "1. Dez. 2025", "Dec. 13, 2025", "Sept. 2023", "v. 20.0.0", "Ver. 18.1", "rev. 21"])
+def test_numbered_keeps_date_or_version(date):
+    for pad in ("", "word " * 94):
+        text = f"🌐 Done. {pad}On {date} it changed. New."
+        rows = synthesis.numbered_quotes([dict(FIRST,text=text,end=41+len(text))])
+        assert sum(date in row["text"] for row in rows) == 1
+        assert rows[0]["text"] == "🌐 Done." and rows[-1]["text"] == "New."
+        for row in rows:
+            assert 0 < len(row["text"]) <= 480
+            assert row["text"] == text[row["start"]-41:row["end"]-41]
+
+
+def test_numbered_preserves_sentences_after_numbers():
+    text = "Answer 13. August was sunny. This was version 2. Next."
+    rows = synthesis.numbered_quotes([dict(FIRST,text=text,end=41+len(text))])
+    assert [r["text"] for r in rows][-2:] == ["This was version 2.", "Next."]

@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+Numbered synthesis and `answer_parts` keep day numbers together with German month names and recognize common English month and version abbreviations. Check dates against the original source and distinguish an initial release from a stable release.
+
 In `web_citation` and `web_synthesis`, `jump_url` can link to quoted public text or a PDF page. Check `jump_kind` for `text` or `pdf`. Keep the original URL, snapshot and offsets for verification. Browsers can miss a phrase or select another occurrence. A live page can change.
 
 In `offer_research`, set `amazon_catalog=true` to send the product term to Amazon.es and read one public results window. Repeat it with the continuation. Inspect `store_coverage.amazon_catalog`, `checked_amazon` and `issues`. Links and advertised prices cannot confirm delivery. Links-only mode skips this search.

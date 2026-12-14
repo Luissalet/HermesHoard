@@ -65,6 +65,8 @@ pregunta con JSON {"findings":[{"part":1,"claim":"respuesta concreta con context
 part es el número del apartado y citations contiene de una a cuatro citas por id, nunca por passage.
 Devuelve a lo sumo un elemento por apartado. Copia en value el dato preciso pedido, sin traducir,
 con los caracteres exactos de una cita, hasta 180 caracteres. Conserva unidades y condiciones.
+Distingue la primera aparición de una función de su estabilización o incorporación a otra rama.
+Si las citas solo explican cuándo se hizo estable, deja abierta la versión de introducción.
 Comprueba el período, la entidad y la medida. Un umbral no da la medición. Si se pide fecha completa
 exige día, mes y año. Si falta el dato solicitado, omite ese apartado. No sustituyas la respuesta por
 un hecho relacionado ni expliques la ausencia. No infieras precio final, stock ni elegibilidad.
@@ -97,6 +99,32 @@ def part_findings(items, labels, checked, numbered):
             [label for i, label in enumerate(labels, 1) if i not in selected])
 
 
+# A period following a day or an abbreviation can belong to a date or
+# version. Keep the whole expression inside one numbered, literal span.
+_MONTH = (r"(?:jan(?:uar[y]?)?|feb(?:ruar[y]?)?|m[aä]r(?:z|ch)?|apr(?:il)?|mai|may|jun[ie]?|jul[ie]?"
+          r"|aug(?:ust)?|sep(?:t(?:ember)?)?|o[ck]t(?:ober)?|nov(?:ember)?|de[cz](?:ember)?)")
+_PROTECTED = re.compile(
+    rf"\b(?:0?[1-9]|[12]\d|3[01])\.[ \t]+{_MONTH}\.?(?:[ \t]+\d{{4}})?\b"
+    rf"|\b{_MONTH}\.[ \t]+(?:\d{{1,2}}(?:,?[ \t]+\d{{4}})?|\d{{4}})\b"
+    r"|\b(?:v|ver|rev)\.[ \t]+\d+(?:\.\d+){0,4}\b", re.I)
+_SENTENCE_END = re.compile(r"[。！？]|[.!?](?=\s|$)|\n")
+
+
+def quote_end(text, start):
+    hard_end = min(start + 480, len(text))
+    # Look beyond the character limit to see a date beginning near the cut.
+    protected = [m.span() for m in _PROTECTED.finditer(text, start, min(len(text), hard_end+64))
+                 if m.start() < hard_end]
+    for boundary in _SENTENCE_END.finditer(text, start, hard_end):
+        if not any(a <= boundary.start() < b for a,b in protected):
+            return boundary.end()
+    if hard_end == len(text):
+        return hard_end
+    split = text.rfind(" ", start+240, hard_end)
+    cut = split if split >= 0 else hard_end
+    return next((a for a,b in protected if start < a < cut < b), cut)
+
+
 def numbered_quotes(checked):
     """Split inside verified passages only. Repeated sentences retain their own positions."""
     quotes = []
@@ -104,14 +132,7 @@ def numbered_quotes(checked):
         text = source["text"]
         start = 0
         while start < len(text):
-            end = min(start + 480, len(text))
-            boundary = re.search(r"[。！？]|[.!?](?=\s)|\n", text[start:end])
-            if boundary:
-                end = start + boundary.end()
-            elif end < len(text):
-                split = text.rfind(" ", start+240, end)
-                if split >= 0:
-                    end = split
+            end = quote_end(text, start)
             left, right = start, end
             while left < right and text[left].isspace():
                 left += 1
