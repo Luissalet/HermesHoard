@@ -1199,7 +1199,7 @@ TOOLS: list[Tool] = [
          "Retain the original question for synthesis and keep any domain restrictions.",
          space_channels.ResearchPlanArgs, _ann(True), space_channels.research_plan),
     Tool("web_research", "Investigar y contrastar. Discover public sources and read passages for one to three distinct queries.\n"
-         "Optional passage_queries (one to three phrases) select passages locally. In that case search_queries records public queries "
+         "Optional seed_urls (within limit) are read first. Inspect references for states and seed_index for supplied rows. Optional passage_queries (one to three phrases) select passages locally. In that case search_queries records public queries "
          "and returned queries and coverage refer to the phrases. Set channels, optional domain filters, dates, exact, resolve_doi, prefer_open_pdf for papers and read_budget (limit through 12). "
          "Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
          space_channels.ResearchArgs, _ann(True, open_world=True), space_channels.research),

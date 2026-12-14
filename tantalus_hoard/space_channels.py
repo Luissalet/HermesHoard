@@ -219,6 +219,8 @@ def research_plan(svc, args):
 
 
 class ResearchArgs(space_sources.Selectors):
+    seed_urls: list[str] | None = Field(None, min_length=1, max_length=5,
+        description="Known public HTTPS references to read before discovered results, within limit")
     passage_queries: list[str] | None = Field(None, min_length=1, max_length=3,
         description="Optional distinct phrases to locate in the readings, separate from public searches")
     prefer_open_pdf: bool = Field(False, description="Prioritize indexed open papers with an opening title check")
@@ -238,6 +240,14 @@ def research(svc, args):
     request.update(queries=queries, limit=args.limit, read_budget=args.read_budget, cover_queries=True,
                    fresh=args.fresh, context_chars=4000, exact=args.exact, resolve_doi=args.resolve_doi,
                    published_from=args.published_from, published_through=args.published_through)
+    seeds = []
+    if args.seed_urls is not None:
+        seeds = [public_link(u) for u in args.seed_urls]
+        if (len(seeds) > args.limit or any(len(u) > 1500 for u in seeds)
+                or len({u.split("#", 1)[0] for u in seeds}) != len(seeds)):
+            raise TantalusError("invalid", "Use distinct short public references within the result limit.")
+        args.verify_sources(seeds)
+        request["seed_urls"] = seeds
     phrases = queries
     if args.passage_queries is not None:
         phrases = space_sources.selectors(svc, args.model_copy(update={"queries": args.passage_queries}))
@@ -261,8 +271,17 @@ def research(svc, args):
             or reason not in ("target", "exhausted", "budget", "cancelled")):
         raise fail
     ranks = {}
-    for attempt in attempts:
+    if len(attempts) < len(seeds):
+        raise fail
+    for pos, attempt in enumerate(attempts):
         if not isinstance(attempt, dict):
+            raise fail
+        if pos < len(seeds):
+            if (type(attempt.get("seed_index")) is not int or attempt["seed_index"] != pos + 1
+                    or attempt.get("url") != seeds[pos] or not isinstance(attempt.get("state"), str)
+                    or not attempt["state"]):
+                raise fail
+        elif "seed_index" in attempt or (seeds and attempt.get("url") in seeds):
             raise fail
         rank = attempt.get("selected_rank")
         if rank is not None:
@@ -277,6 +296,11 @@ def research(svc, args):
                 or not isinstance(hit.get("url"), str) or hit["url"] != page.get("url")
                 or hit["url"] != trace.get("url") or page.get("state") != trace.get("state")):
             raise fail
+        seed = trace.get("seed_index")
+        if (seed and (type(hit.get("seed_index")) is not int or hit["seed_index"] != seed
+                      or hit.get("engine") != "direct" or hit.get("open_pdf") is not None)
+                or not seed and "seed_index" in hit):
+            raise fail
         try:
             url = public_link(hit["url"])
             if page.get("state") == "readable":
@@ -288,7 +312,7 @@ def research(svc, args):
         urls.append(url)
         keys.append(str(rank))
         selected.append(page)
-        origin = provenance(hit, args)
+        origin = None if seed else provenance(hit, args)
         if args.prefer_open_pdf and isinstance(hit.get("open_pdf"), dict):
             if page.get("state") == "readable" and (not hit.get("title") or page.get("matched_paper_title") != hit["title"]):
                 raise fail
@@ -302,6 +326,17 @@ def research(svc, args):
     for row, origin in zip(report["rows"], origins):
         if origin and row["state"] != "outside_domains":
             row["discovery"] = origin
+    if seeds:
+        report["references"] = []
+        rows = {row["key"]: row for row in report["rows"]}
+        for pos, url in enumerate(seeds):
+            attempt = attempts[pos]
+            row = rows.get(str(attempt.get("selected_rank")))
+            entry = dict(seed_index=pos+1, url=url, state=text(attempt["state"], 64))
+            if row is not None:
+                row["seed_index"] = pos+1
+                entry.update(key=row["key"], state=row["state"])
+            report["references"].append(entry)
     errors = result.get("errors") or {}
     if not isinstance(errors, dict):
         raise fail
