@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+In `offer_research`, set `product_paths=true` to add a store path search. It can be combined with `expand_stores` and is ignored with `search=false`. Inspect `store_coverage.product_paths`, `checked_paths` and `issues`. A path is a discovery hint, never a quote.
+
 For games, specify the base edition and language in the query. For whole beans include weight. In `offer_research`, inspect `product_criteria` and `languages`. Search terms can be shorter than the requirements verified on an offer.
 
 With search enabled, set `expand_stores=true` in `offer_research` for up to three short Spanish searches. Supplied links stay first. Additional sites precede repeat visits. Repeat the flag on continuation. `store_coverage` counts candidate and checked hosts (ignoring www), including failed attempts. `additional_candidates` counts retained links attributed to the extra search. None of these counts confirms a price.

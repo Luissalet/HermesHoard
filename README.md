@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+Select **Find product pages by URL path** in the delivery comparison to look for common shop paths. This can be combined with short searches. Submitted links stay first. For board games, extra words in the cart title can indicate a different edition. An ambiguous title stays pending. Check how many product paths were examined and whether the store actually confirmed the item and shipping.
+
 For a board game, specify the base game and its language separately in the query. For whole beans include the pack weight. Check the criteria shown above the offers. An unconfirmed edition or a conflicting weight cannot win.
 
 In **Compare delivered prices in Spain**, turn on short model searches to include additional Spanish results and check different sites first. Your links stay first. Site counts include unsuccessful checks. A search result alone never establishes a delivered price.

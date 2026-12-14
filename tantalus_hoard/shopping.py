@@ -1,6 +1,7 @@
 """One-off shopping research. Discovery is not evidence of delivery."""
 from __future__ import annotations
 
+import html
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +30,7 @@ class ResearchArgs(BaseModel):
     urls: list[str] = Field(default_factory=list, max_length=12, description="Optional product or comparison links")
     search: bool = True
     expand_stores: bool = Field(False, description="With search, add short Spanish searches and check different hosts first")
+    product_paths: bool = Field(False, description="With search, look for product page paths and check distinct stores first")
     market: bool = Field(True, description="Check Shopping, store pickup and language price references separately")
     market_references: list[markets.Reference] = Field(default_factory=list, max_length=8,
         description="Optional external EU by-language observations up to two days old, never used as cart quotes")
@@ -154,6 +156,19 @@ def store_queries(names, etb, book):
     return [f'{spaced} precio comprar', f'"{spaced}" España', f'{model} envío incluido']
 
 
+def path_query(names, etb, book):
+    if book:
+        return book
+    if etb:
+        return names[0] + " ETB"
+    core = product_query.core(names[0])
+    if product_query.BASIC.search(names[0]):
+        return core + " juego básico"
+    if product_query.BOARD.search(names[0]):
+        return core + " juego"
+    return re.sub(r"\b(\d+)000g\b", r"\1 kg", core)
+
+
 def shop_host(row):
     return host_of(row["url"]).removeprefix("www.")
 
@@ -238,6 +253,21 @@ def advertised_listing(row, q, a, criteria):
                 reason=reason or "listing_only")
 
 
+def game_title_confirmed(label, names):
+    # A game name can occur in sequels, crossovers or themed editions.
+    # Preserve the title words and order. Unknown additions need review.
+    def key(text):
+        s = _fold(html.unescape(text))
+        s = product_query.BASIC.sub(" ", s)
+        s = product_query.BOARD.sub(" ", s)
+        s = LANG_CODE.sub(" ", s)
+        s = re.sub(rf"\b(?:(?:en|in|idioma|language) )?{LANG_WORDS}\b", " ", s)
+        s = re.sub(r"\b(?:default title|juego|basico|basica|edicion|version|es|en|de|el|la)\b", " ", s)
+        return " ".join(s.split())
+    actual = key(label)
+    return bool(actual) and any(key(name) == actual for name in names)
+
+
 def check_quote(row, q, a, criteria):
     names, etb, accepted, _ = criteria
     row = dict(row, state="pending", reason=q.get("reason") or q.get("error") or "incomplete")
@@ -288,6 +318,8 @@ def check_quote(row, q, a, criteria):
         restriction = product_query.requirements(a.query, title+" "+variant, strict=True)
         if restriction:
             return dict(row, reason=restriction, state="excluded" if restriction.startswith("wrong_") else "pending")
+    if not etb and product_query.BOARD.search(_fold(a.query)) and not game_title_confirmed(title+" "+variant, names):
+        return dict(row, reason="variant_unconfirmed")
     if accepted and not langs:
         return dict(row, reason="language_unconfirmed")
     if accepted and langs.isdisjoint(accepted):
@@ -404,6 +436,28 @@ def _discover(svc, a, names, etb, langs):
                     id_hits.append(hit)
                 add(hit["url"], hit.get("title") or "", "store_search", 3)
 
+        if a.product_paths:
+            term = path_query(names, etb, book)
+            more = magellan("discover", dict(query=term, product_paths=True, country="es", languages=["es-ES"], limit=35))
+            report.extend(more.get("searches", []))
+            if more.get("error") or not isinstance(more.get("product_paths"), dict):
+                issues.append("product_paths_unavailable")
+            else:
+                hints = more["product_paths"]
+                for hit in more.get("hits", []):
+                    url = hit.get("url") or ""
+                    segment = hints.get(url)
+                    if segment not in ("/products/", "/producto/", "/product/", "/produit/", "/produkt/", "/produto/", "/dp/"):
+                        continue
+                    link = _link(url)
+                    if not link or segment not in urlsplit(link).path.lower():
+                        continue
+                    add(url, hit.get("title") or "", "product_path", 3)
+                    if book:
+                        id_hits.append(hit)
+                    if link in links:
+                        links[link]["product_path"] = segment
+
     def market_matches(title, terms, is_etb):
         return matches(title, terms, is_etb) and (
             is_etb or not product_query.requirements(a.query, title, strict=False))
@@ -479,7 +533,23 @@ def _discover(svc, a, names, etb, langs):
         leaders.extend([row for row in candidates if row["priority"] == priority][:count])
     leaders.extend([x for x in resale_rows if x not in leaders][:2])
     candidates = leaders + [row for row in candidates if row not in leaders]
-    if a.search and a.expand_stores:
+    if a.search and a.product_paths:
+        # Keep supplied URLs and known comparison sellers ahead of path hints.
+        board = not etb and product_query.BOARD.search(_fold(a.query))
+        def path_order(row):
+            if row["priority"] <= 1:
+                return 0
+            if not row.get("product_path"):
+                return 3
+            if board:
+                # A search result may append the store to an item title.
+                # This ordering hint never replaces the complete cart check.
+                prefix = re.split(r"\s+[|–—-]\s+", row["title"], maxsplit=1)[0]
+                if not game_title_confirmed(prefix, names):
+                    return 2
+            return 1
+        candidates.sort(key=path_order)
+    if a.search and (a.expand_stores or a.product_paths):
         candidates = spread_stores(candidates)
     requested = list(dict.fromkeys(([book] if book else []) + supplied)) if a.search else []
     checks = identifiers.check(magellan, id_hits, requested, book, book_title, names, ETB if etb else None)
@@ -605,6 +675,9 @@ def research(svc, a):
                     additional_candidates=sum(row["source"] == "store_search" for row in candidates),
                     candidate_hosts=len({shop_host(row) for row in candidates}),
                     checked_hosts=len({shop_host(row) for row in rows}))
+    if a.search and a.product_paths:
+        coverage["product_paths"] = sum(bool(row.get("product_path")) for row in candidates)
+        coverage["checked_paths"] = sum(bool(row.get("product_path")) for row in rows)
     criteria_summary = dict(base_game=bool(not etb and not book and product_query.BASIC.search(_fold(a.query))),
                             whole_beans=bool(not etb and not book and product_query.BEANS.search(_fold(a.query))),
                             quantities=sorted(set(re.findall(r"\b\d+(?:g|ml)\b", product_query.canonical(purchase.product_part(a.query))))) if not book else [])
