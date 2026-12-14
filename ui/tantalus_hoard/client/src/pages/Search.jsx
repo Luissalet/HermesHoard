@@ -1,4 +1,5 @@
 import { DomainFields, DomainSummary, domainOptions } from "./Domains.jsx";
+import { WebTable } from "./WebTable.jsx";
 import { Evidence } from "./Evidence.jsx";
 import { Provenance, IndexField, indexOptions } from "./Channels.jsx";
 import React, { useEffect, useState } from "react";
@@ -282,6 +283,7 @@ function WebTab() {
         <div className="flex items-center gap-3"><Busy type="submit" className="btn btn-primary" busy={busy.web}>{t("search")}</Busy>{busy.web && <span className="help">{t("may_take_long")}</span>}</div>
       </form>
       <ErrorBox error={error} />
+      {!busy.web && <WebTable key={"table"+version} rules={result?.rules} t={tr}/>}
       {!busy.web && <Evidence research key={"research"+version} rules={result?.rules} rows={[]} t={tr} query={result?.query||""} channels={result?.channels}/>}
       {!busy.web && <Evidence key={version} rules={result?.rules} rows={hits.map((h,i)=>({...h,key:String(i)}))} t={tr} query={result?.query||""}/>}
       {result && (

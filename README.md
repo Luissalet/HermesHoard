@@ -12,6 +12,8 @@ In **Compare delivered prices in Spain**, include an ISBN in the query or add EA
 
 Open **Find in snapshot** on a read source to locate a phrase by occurrence without fetching it again. Inspect the highlighted match, add the checked passage to the synthesis list and review its selection. Counts cover only the captured text.
 
+Under **Search → Web → Query a CSV or TSV table**, enter a direct public HTTPS data file and choose its delimiter. Mark the first row as the header if appropriate. Column numbers start at one. Optionally filter by an exact value and select a numeric column for the sum, mean and extremes across all matching rows. Use plain decimal points with consistent units. Check individual records against the snapshot or release it to fetch again.
+
 To compare sources by topic, enter one to four criteria on separate lines under **Synthesize and compare quotes**. Select passages from two to five snapshots, with up to twelve combinations. Each cell shows a literal quote or a gap. A gap means that no checked quote was selected. Check relevance and context before relying on the comparison.
 
 Open **Synthesize and compare quotes** after reading web sources. Review the selected excerpts, enter a question and generate a synthesis. The Hub model receives your question, the selected excerpts and any comparison criteria. Hermes checks literal quotes against snapshots. Check the interpretation and source independence yourself.

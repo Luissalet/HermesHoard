@@ -1684,6 +1684,147 @@
     "module": "products"
   },
   {
+    "name": "web_table",
+    "description": "Consultar una tabla pública y calcular estadísticas.\nRead a direct UTF-8 HTTPS file with separator csv, tsv or semicolon, or reuse its snapshot. Columns and record numbers start at 1. Optional header excludes record 1. Match filter_column and equals exactly, compute sum, mean (12 decimals) and extrema over every matching decimal in measure_column. Use web_citation on returned row text and offsets.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
+        "url": {
+          "maxLength": 1500,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "separator": {
+          "anyOf": [
+            {
+              "enum": [
+                "csv",
+                "semicolon",
+                "tsv"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Separator"
+        },
+        "snapshot": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot"
+        },
+        "header": {
+          "default": false,
+          "description": "Exclude the first record as a header",
+          "title": "Header",
+          "type": "boolean"
+        },
+        "measure_column": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One-based numeric column",
+          "title": "Measure Column"
+        },
+        "filter_column": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One-based exact text match",
+          "title": "Filter Column"
+        },
+        "equals": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Equals"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Skip this many matching records",
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "column": {
+          "default": 1,
+          "description": "First preview column, one-based",
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Column",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "TableArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "web_occurrence",
     "description": "Buscar en una captura. Locate a literal phrase ignoring case in a pinned reading.\nCopy url, snapshot, text_sha256 and domain filters. Supply query and optional one-based occurrence. Check total non-overlapping matches within the captured text, state and source_truncated. If verified, passage can be used in web_synthesis. match_start and match_end are full-text Unicode offsets.",
     "annotations": {

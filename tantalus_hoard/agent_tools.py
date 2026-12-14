@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from .errors import TantalusError
 from .compare import CompareArgs, DiscoverArgs, ReferenceArgs, compare, discover, set_reference
 from .presence import PageListArgs, PageTrackArgs, pages, track
-from . import market, spaces, space_sources, space_channels, synthesis
+from . import market, spaces, space_sources, space_channels, synthesis, web_table
 from .extract import adapter_for, extract
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as _call_tool, cap_result, confirm, tool_catalog as _tool_catalog, uncapped  # noqa: F401
 from .model import BUYABLE, EVENT_TYPES, MODE_AVAILABILITY, MODE_INFORMATION, MODE_SECONDHAND, MODES, SELLER_POLICIES
@@ -1182,6 +1182,10 @@ TOOLS: list[Tool] = [
          "Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. "
          "Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
          synthesis.SynthesisArgs, _ann(True), synthesis.synthesize),
+    Tool("web_table", "Consultar una tabla pública y calcular estadísticas.\nRead a direct UTF-8 HTTPS file with separator csv, tsv or semicolon, or reuse its snapshot. "
+         "Columns and record numbers start at 1. Optional header excludes record 1. Match filter_column and equals exactly, "
+         "compute sum, mean (12 decimals) and extrema over every matching decimal in measure_column. Use web_citation on returned row text and offsets.",
+         web_table.TableArgs, _ann(True, open_world=True), web_table.read_table, capped=False),
     Tool("web_occurrence", "Buscar en una captura. Locate a literal phrase ignoring case in a pinned reading.\n"
          "Copy url, snapshot, text_sha256 and domain filters. Supply query and optional one-based occurrence. "
          "Check total non-overlapping matches within the captured text, state and source_truncated. "

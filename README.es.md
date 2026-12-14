@@ -12,6 +12,8 @@ En **Comparar con envío a España**, incluye el ISBN en la consulta o añade c�
 
 En cada fuente leída, abre **Buscar en la captura** para localizar una frase por número de aparición sin volver a descargarla. Revisa la coincidencia resaltada y añade el pasaje cotejado a la lista para la síntesis. El recuento cubre solo el texto de la captura.
 
+En **Buscar → Web → Consultar una tabla CSV o TSV**, introduce un enlace público HTTPS directo y elige su separador. Marca la primera fila como cabecera si procede. Las columnas empiezan en uno. Puedes filtrar por texto exacto y elegir una columna para obtener la suma, media y extremos de todas las coincidencias. Usa punto decimal y comprueba que las unidades sean comparables. Coteja registros en la captura o suéltala para volver a descargar el archivo.
+
 Para comparar fuentes por tema, introduce de uno a cuatro criterios en líneas separadas en **Sintetizar y contrastar citas**. Selecciona pasajes de dos a cinco capturas con un máximo de doce combinaciones. Cada celda muestra una cita literal o indica que no se seleccionó una cita verificable. Comprueba la pertinencia y el contexto de la cita antes de sacar conclusiones.
 
 Tras leer fuentes web, abre **Sintetizar y contrastar citas**. Revisa la selección, escribe una pregunta y genera la síntesis. El modelo del Hub recibe la pregunta, los pasajes elegidos y los criterios si los hay. Hermes coteja las citas literales con las capturas. Revisa la interpretación y comprueba si las fuentes son independientes.
