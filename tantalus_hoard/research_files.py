@@ -33,6 +33,8 @@ def blocks(question, report, language):
 
     def cite(q):
         label = f'[{register(q)}] ' + urlsplit(q["final_url"]).hostname
+        if q.get("quote_id"):
+            label += " · " + t("Cita ", "Quote ") + str(q["quote_id"])
         if q.get("page"):
             label += " · " + t("pág. ", "p. ") + str(q["page"])
         label += f' · [{q["start"]}, {q["end"]})'
