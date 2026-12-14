@@ -356,6 +356,8 @@ SIN = "Sinónimos:"
 TRAVEL_TOOLS: list[Tool] = [
     Tool("travel_destination", "Buscar destinos y consultar previsiones por fechas locales.\n"
          "Search by public town name in query and optional two-letter country. "
+         "Optionally fix the name language with place_language (two letters). Review attempts for alternate names "
+         "and reuse the returned place_language for the forecast. "
          "Never supply booking data, private addresses or identifiers. Select one returned place_id in a separate call. "
          "Optional start_date and inclusive end_date are filtered locally. No dates gives seven days. "
          "Check state, available_from and available_to before describing your trip. Forecasts from Open-Meteo and places from GeoNames for non-commercial use. " + SIN + " tiempo en destino, previsión del viaje.",

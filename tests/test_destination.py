@@ -8,6 +8,7 @@ from phileas_hoard.errors import PhileasError
 
 
 @pytest.mark.parametrize("value", [
+    {"place_language": "en-US"}, {"place_language": "日文"},
     {"query": "person@example.org"}, {"country": "USA"}, {"query": "ID 12345"},
     {"query": "Example", "trip": "private"}, {"place_id": True}, {"query": "https://example.org"},
 ])
@@ -20,7 +21,7 @@ def test_lookup(monkeypatch):
     def call(app, tool, args, timeout):
         assert (app, tool) == ("magellan", "magellan_places")
         assert args == {"query": "Springfield", "country": "US"}
-        return dict(ok=True, result=dict(places=[dict(id=20), dict(id=30)],
+        return dict(ok=True, result=dict(places=[dict(id=20, country_code="US"), dict(id=30, country_code="US")],
                     lookup_url="https://geocoding-api.open-meteo.com/v1/search?name=Springfield"))
     monkeypatch.setattr(module.family, "call", call)
     result = destination(None, DestinationArgs(query="Springfield", country="us"))
@@ -64,3 +65,18 @@ def test_mcp_schema_accepts_unicode_names():
     Draft202012Validator.check_schema(schema)
     Draft202012Validator(schema).validate({"query": "Tromsø"})
     assert DestinationArgs(query="東京都").query == "東京都"
+
+
+def test_language_and_lookup_trace(monkeypatch):
+    attempted = [dict(name="京都", language="ja"), dict(name="京都市", language="ja")]
+    def request(params):
+        assert params == dict(query="京都", country="JP", place_language="ja")
+        return dict(places=[dict(id=1, country_code="JP")], attempts=attempted,
+                    place_language="ja", lookup_url="https://geocoding-api.open-meteo.com/v1/search?language=ja")
+    monkeypatch.setattr(module, "lookup", request)
+    result = destination(None, DestinationArgs(query="京都", country="jp", place_language="JA"))
+    assert result["attempts"] == attempted and result["place_language"] == "ja"
+    monkeypatch.setattr(module, "lookup", lambda p: dict(places=[dict(id=1, country_code="CN")],
+        lookup_url="https://geocoding-api.open-meteo.com/v1/search?language=ja"))
+    with pytest.raises(PhileasError, match="country"):
+        destination(None, DestinationArgs(query="京都", country="JP"))
