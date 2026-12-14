@@ -1740,6 +1740,92 @@
     "module": "products"
   },
   {
+    "name": "web_citation_page",
+    "description": "Ver página de una cita. Check a PDF quotation with the same arguments as web_citation.\nFetches the public document again for a file hash check and returns the verified page as JPEG. Read the image for formulas, tables and charts. Does not verify claims.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
+        "url": {
+          "maxLength": 1500,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "snapshot": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Snapshot",
+          "type": "string"
+        },
+        "text_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Text Sha256",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "text": {
+          "description": "Exact original passage, including spaces",
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "context_chars": {
+          "default": 400,
+          "description": "Characters before and after the quotation",
+          "maximum": 2000,
+          "minimum": 0,
+          "title": "Context Chars",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "url",
+        "snapshot",
+        "text_sha256",
+        "start",
+        "end",
+        "text"
+      ],
+      "title": "CitationArgs",
+      "type": "object"
+    },
+    "module": "products"
+  },
+  {
     "name": "web_citation",
     "description": "Cotejar una cita. Check one verbatim passage against the original snapshot.\nCopy url, snapshot and text_sha256 from a source row, plus start, end and text from its passage. Repeat domain filters if used. Returns context without refetching the source. Check the claim separately.",
     "annotations": {

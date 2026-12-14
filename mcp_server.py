@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
-from mcp.types import CallToolResult, TextContent, Tool
+from mcp.types import CallToolResult, ImageContent, TextContent, Tool
 
 ROOT = Path(__file__).resolve().parent
 PRODUCT = "talos" if (ROOT / "talos_hoard").exists() else "hermes"
@@ -99,7 +99,10 @@ async def call_tool(name, arguments):
             response = await client.post(url.rstrip("/") + "/api/agent/call", json={"name": name, "arguments": arguments or {}},
                                           headers={"Authorization": "Bearer " + token})
         body = response.json()
-        return CallToolResult(content=[TextContent(type="text", text=json.dumps(body, ensure_ascii=False))],
+        media = []
+        if not response.is_error and name == "web_citation_page" and isinstance(body, dict) and body.get("image"):
+            media.append(ImageContent(type="image", mimeType="image/jpeg", data=body.pop("image")))
+        return CallToolResult(content=[TextContent(type="text", text=json.dumps(body, ensure_ascii=False)), *media],
                               structuredContent=body if isinstance(body, dict) else None, isError=response.is_error)
     except httpx.TimeoutException:
         body = {"error": "timeout", "tool": name, "outcome_unknown": not meta.get("annotations", {}).get("readOnlyHint", False),

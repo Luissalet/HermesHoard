@@ -12,6 +12,8 @@ For `web_search` and `search_space_scan` with channels, `web_evidence` and `sear
 
 To locate another passage in the same reading, call `web_occurrence` with `url`, `snapshot`, `text_sha256`, the domain filters, a literal `query` and optional one-based `occurrence`. Inspect `total`, `state` and `source_truncated`. Only `verified` includes a checked `passage` for `web_synthesis`. The match itself spans [`match_start`, `match_end`) in the complete captured text.
 
+Use `web_citation_page` with the same arguments as `web_citation` when `document_format=pdf`. It verifies the quotation, downloads the public document again through Magellan and checks its SHA-256 before returning the corresponding JPEG. Compare tables and formulas visually. A text-only citation does not check the page layout.
+
 For a synthesis, call `web_synthesis` with `question`, the original domain filters and `passages` from the web reading. For each passage pass only `url`, `snapshot`, `text_sha256`, `start`, `end` and `text`. Up to twelve passages, 1500 characters each, 8000 total. If any snapshot is unavailable, repeat the reading first. No search runs automatically. Review `findings`, their literal citations and `discarded`. Distinct hosts and different text hashes alone cannot establish independent reporting. Use `web_citation` for context.
 
 In `web_evidence` and `search_space_evidence`, optional `follow_links` (0–6) adds one hop to same-origin HTTPS paths without query strings. Check `via.parent_rank`, `query_index` and `anchor` for the one-based origin and reason for selection. Linked row keys are temporary. `citation_ranks` numbers the returned rows from one, in order, for each query with complete passages after trimming. Check `missing_indices` before citing.

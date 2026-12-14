@@ -415,3 +415,35 @@ def test_separate_passage_queries(radar_svc, monkeypatch, change):
 def test_bad_passage_queries(radar_svc, phrases):
     with pytest.raises(TantalusError):
         tool(radar_svc, "web_research", queries=["luz"], passage_queries=phrases)
+
+
+@pytest.mark.parametrize("change", ["none","url","final_url","snapshot","text_sha256","file_sha256","page",
+                                      "image","image_sha256","height","width","format","different","html"])
+def test_citation_page(radar_svc, monkeypatch, change):
+    import base64
+    import hashlib
+    url = "https://paper.example/reports"
+    def fetch(app, name, request, timeout):
+        assert request["include_domains"] == ["paper.example"]
+        assert request["url"] == url and request["revision"] == "a"*64
+        identity = dict(url=url, final_url=url, snapshot="a"*64, text_sha256="b"*64, file_sha256="c"*64)
+        if name == "magellan_read":
+            return dict(ok=True, result=dict(identity, state="readable", text="🟠 ABñ 🌎 ☂🦉.",
+                        text_length=12, units=[dict(number=5, start=0, end=12)],
+                        document_format="html" if change=="html" else "pdf"))
+        assert name == "magellan_document_page" and request["page"] == 5 and change != "html"
+        data = b"\xff\xd8\xff" + b"x" * 240000 + b"\xff\xd9" if change != "format" else b"text"
+        result = dict(identity, page=5, width=800, height=920, image=base64.b64encode(data).decode(),
+                      image_sha256=hashlib.sha256(data).hexdigest())
+        if change in result:
+            result[change] = {"page":True,"height":-1,"width":20000}.get(change, "wrong")
+        return dict(ok=change!="different", result=result)
+    monkeypatch.setattr(space_sources.family, "call", fetch)
+    args = dict(url=url, snapshot="a"*64, text_sha256="b"*64, start=2, end=7,
+                text="ABñ 🌎", include_domains=["paper.example"])
+    if change != "none":
+        with pytest.raises(TantalusError):
+            tool(radar_svc, "web_citation_page", **args)
+        return
+    r = tool(radar_svc, "web_citation_page", **args)
+    assert r["verified"] and r["page"] == 5 and len(r["image"]) > 320000 and r["width"] == 800

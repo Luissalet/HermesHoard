@@ -1,6 +1,8 @@
 """On-demand passage comparison within a single saved web search."""
 
+import base64
 from datetime import date
+import hashlib
 from ipaddress import ip_address
 import re
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -329,7 +331,37 @@ def citation(svc, args):
             break
     if p.get("file_sha256") and re.fullmatch("[a-f0-9]{64}", str(p["file_sha256"])):
         result["file_sha256"] = p["file_sha256"]
+    if (p.get("document_format") == "pdf" and "file_sha256" in result
+            and result.get("page", 0) > 0 and final.startswith("https://")):
+        result["document_format"] = "pdf"
     return result
+
+
+def citation_page(svc, args):
+    checked = citation(svc, args)
+    if checked.get("document_format") != "pdf":
+        raise TantalusError("invalid", "Elige un pasaje de una página de PDF.")
+    fail = TantalusError("unavailable", "No se pudo cotejar la página del PDF. Vuelve a leer la fuente.", status=502)
+    request = dict(url=checked["url"], revision=args.snapshot, page=checked["page"], **args.filters())
+    try:
+        reply = family.call("magellan", "magellan_document_page", request, timeout=65)
+    except Exception as exc:
+        raise fail from exc
+    page = reply.get("result") if isinstance(reply, dict) and reply.get("ok") else None
+    if (not isinstance(page, dict) or type(page.get("page")) is not int
+            or any(page.get(k) != checked[k] for k in ("url", "final_url", "snapshot", "text_sha256", "file_sha256", "page"))
+            or not isinstance(page.get("image"), str) or len(page["image"]) > 4 * 1024 * 1024
+            or any(type(page.get(k)) is not int or page[k] <= 0 for k in ("width", "height"))
+            or page["width"] * page["height"] > 16000000):
+        raise fail
+    try:
+        data = base64.b64decode(page["image"], validate=True)
+    except ValueError as exc:
+        raise fail from exc
+    if (not data.startswith(b"\xff\xd8\xff") or not data.endswith(b"\xff\xd9")
+            or hashlib.sha256(data).hexdigest() != page.get("image_sha256")):
+        raise fail
+    return dict(checked, **{k: page[k] for k in ("image", "image_sha256", "width", "height")})
 
 
 class OccurrenceArgs(SourceRules):
