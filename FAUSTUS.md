@@ -34,6 +34,8 @@ In `web_citation`, set `context_chars` up to 2000 per side. To quote a different
 
 Use `web_citation_page` with the same arguments as `web_citation` when `document_format=pdf`. It verifies the quotation, downloads the public document again through Magellan and checks its SHA-256 before returning the corresponding JPEG. Compare tables and formulas visually. A text-only citation does not check the page layout.
 
+To read one HTML section in `web_evidence`, send one public link in `urls` and the decoded `section_id` without the leading #. Omit DOI resolution and linked pages. Use `section_url` for navigation and the unchanged `url`, snapshot, hash and offsets for citations. These offsets are specific to the static section text.
+
 For public JSON record arrays use `web_table` with `separator="json"` and optional `json_pointer` like `/items`. For later windows send the snapshot and omit both fields. The sorted field names are always excluded from statistics and count as row 1. Use exact compact JSON cells for filters, including quotes for strings. Missing values are blank. Null and quoted numbers are not decimals.
 
 Use `web_table` for direct public UTF-8 data files within 1 MiB and 100,000 cells. Pass `url` and `separator` (csv, semicolon or tsv), then reuse `snapshot` instead of separator. Repeat domain filters and selection options. Set `header=true` to skip record 1. `filter_column` with `equals` matches exact text. `measure_column` computes a decimal sum, mean rounded to 12 places and first minimum and maximum across all matches. Use plain decimal points without units or thousands separators. Missing or invalid values stop the calculation. Check the units yourself. Zero matches produce no statistics.

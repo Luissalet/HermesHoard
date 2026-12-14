@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En **Contrastar fuentes**, elige una página HTML pública y escribe el identificador que sigue a #. Las consultas se aplican al texto estático de la sección. Para leer la página completa, borra el identificador. La lectura de secciones excluye la resolución de DOI y los enlaces adicionales.
+
 En **Planificar a partir de una pregunta**, marca **Proponer apartados** para obtener hasta cuatro datos que comprobar. Revisa la lista y elige si quieres sustituir tus apartados al aceptar la propuesta. Edita cada línea antes de investigar. Los apartados orientan la respuesta y se mantienen separados de las consultas públicas.
 
 En investigación web, indica uno o dos dominios preferentes y elige hasta dos o tres lecturas prioritarias en total. Deja espacio para otra fuente tras tus referencias. Compara los intentos con los resultados conservados y revisa el dominio final de cada página legible.

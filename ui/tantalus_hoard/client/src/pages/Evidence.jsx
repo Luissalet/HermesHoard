@@ -90,6 +90,10 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         }
       }
       if(!research) selection.follow_links=Number(f.get("follow_links"));
+      if(!research&&!space&&f.get("section_id")?.trim()) {
+        selection.section_id=f.get("section_id").trim();
+        if(selection.urls.length!==1||selection.follow_links||f.has("resolve_doi")) throw new Error(t("Para una sección elige una página sin DOI ni enlaces adicionales.","Choose one page without DOI or extra links for a section."));
+      }
       if(research&&!selection.channels.length) throw new Error(t("Selecciona al menos un canal.","Select at least one channel."));
       const result=await api.call(research?"web_research":space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
         exact:f.has("exact"),resolve_doi:f.has("resolve_doi"),published_from:f.get("published_from"),published_through:f.get("published_through")});
@@ -177,6 +181,10 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         {!space && !research && <label>{t("Enlaces públicos adicionales, uno por línea","Additional public links, one per line")}
           <textarea className="field" rows={2} name="urls" value={manual} maxLength={7504} onChange={e=>write(e.target.value)} placeholder="https://…"/>
         </label>}
+        {!space&&!research&&<label>{t("Identificador de sección HTML (opcional)","HTML section ID (optional)")}
+          <input className="field" name="section_id" maxLength={512} placeholder="id"/>
+          <small className="block help">{t("Para una sola página, escribe el identificador que sigue a #. Solo se lee el texto HTML estático.","For one page enter the identifier after #. Only static HTML text is read.")}</small>
+        </label>}
         {!research && <label>{t("Páginas adicionales enlazadas desde las fuentes del mismo sitio","Additional pages linked from sources on the same site")}
           <select className="field" name="follow_links" defaultValue="0">
             <option value="0">{t("Solo la selección","Selected sources only")}</option>
@@ -228,7 +236,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       {results.answer?.status==="pending"&&<p>{t("Síntesis pendiente. Puedes volver a intentarlo con los pasajes de esta lectura.","Answer pending. Retry using the passages from this reading.")} · {results.answer.code} {results.answer.retry_after_s&&results.answer.retry_after_s+" s"}</p>}
       <Synthesis results={results} extras={extras} add={add} t={t} continueWith={research?continueWith:null}/>
       {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
-        <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
+        <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> {row.section_id&&<span className="break-all">#{row.section_id} </span>}<ExtLink href={row.section_url||row.url}>{t("Fuente","Source")} ↗</ExtLink>
         {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
         {row.seed_index&&<p>{t("Referencia aportada ","Supplied reference ")+row.seed_index}</p>}
         {row.preferred_pick&&<p>{t("Lectura prioritaria","Priority read")} · {row.preferred_pick}</p>}

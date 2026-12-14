@@ -34,6 +34,7 @@ class EvidenceArgs(LinkedSelectors):
 
 
 class DirectArgs(LinkedSelectors):
+    section_id: str | None = Field(None, min_length=1, max_length=512, description="Exact HTML id, without #, for one direct page")
     urls: list[str] = Field(min_length=1, max_length=5, description="Distinct public HTTPS sources without credentials")
 
 
@@ -112,6 +113,8 @@ def compare(svc, args):
         urls = selected_links(svc, args)
         keys = args.keys
     args.verify_sources(urls)
+    if direct and args.section_id is not None:
+        return section_report(svc, args, urls, queries)
     request = dict(**args.filters(), urls=urls, queries=queries, exact=args.exact, fresh=True, context_chars=4000,
                    published_from=args.published_from, published_through=args.published_through)
     if args.resolve_doi:
@@ -124,6 +127,34 @@ def compare(svc, args):
     citation_coverage(report)
     if not direct and selected_links(svc, args) != urls:
         raise TantalusError("unavailable", "Check the selected leads and try again.", status=502)
+    return report
+
+
+def section_report(svc, args, urls, queries):
+    sid = args.section_id
+    if (len(urls)!=1 or args.follow_links or args.resolve_doi or len(sid.encode("utf-8"))>512
+            or sid.startswith("#") or ":~:" in sid or any(c.isspace() or not c.isprintable() for c in sid)
+            or "#" in args.urls[0] and unquote(urlsplit(args.urls[0]).fragment) != sid):
+        raise TantalusError("invalid", "Indica un enlace, su identificador sin # y ninguna página adicional ni DOI.")
+    url = urls[0]
+    fail = TantalusError("unavailable", "No se pudo comprobar esa sección HTML.", status=502)
+    try:
+        reply = family.call("magellan","magellan_read",dict(url=url,value="section",target=sid,
+            fresh=True,**args.filters()),timeout=35)
+    except Exception as exc:
+        raise fail from exc
+    p = reply.get("result") if isinstance(reply,dict) and reply.get("ok") else None
+    if (not isinstance(p,dict) or p.get("state")!="readable" or p.get("section_id")!=sid
+            or p.get("source_truncated") or p.get("url")!=url or p.get("final_url")!=url
+            or any(not isinstance(p.get(k),str) or not re.fullmatch("[a-f0-9]{64}",p[k])
+                   for k in ("snapshot","text_sha256"))):
+        raise fail
+    pin = ReadingPin(url=url,snapshot=p["snapshot"],text_sha256=p["text_sha256"])
+    report = recall(svc, RecallArgs(queries=queries,exact=args.exact,readings=[pin],
+        published_from=args.published_from,published_through=args.published_through,**args.filters()))
+    row = report["rows"][0]
+    row.update(section_id=sid, section_url=url+"#"+quote(sid,safe=""))
+    citation_coverage(report)
     return report
 
 

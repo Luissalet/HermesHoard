@@ -1227,6 +1227,7 @@ TOOLS: list[Tool] = [
          "Check citation_ranks and missing_indices after trimming, plus skipped and provider_issues. No saving.",
          space_channels.ResearchArgs, _ann(True, open_world=True), space_channels.research),
     Tool("web_evidence", "Contrastar enlaces públicos. Compare selected public HTTPS links without saving.\n"
+         "To isolate one static HTML section use one URL and section_id without #. No DOI or linked expansion. Keep row.url unchanged for citations and use section_url to visit.\n"
          "Use up to five distinct URLs and up to three short passage queries. Supply domain filters again to restrict evidence after redirects. No web discovery or saved space. Optional follow_links adds up to six same-origin HTTPS paths. Check via, citation_ranks and missing_indices. "
          "Check states, omissions, time_range in milliseconds on WebVTT and truncation. Narrow large requests.",
          space_sources.DirectArgs, _ann(True, open_world=True), space_sources.compare),
