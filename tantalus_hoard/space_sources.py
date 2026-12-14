@@ -349,7 +349,7 @@ class CitationArgs(SourceRules):
     context_chars: int = Field(400, ge=0, le=2000, description="Characters before and after the quotation")
 
 
-def citation(svc, args):
+def citation(svc, args, *, expand=False):
     if svc.config.offline:
         raise TantalusError("invalid", "Sin conexión.")
     url = public_link(args.url)
@@ -393,6 +393,12 @@ def citation(svc, args):
     if (p.get("document_format") == "pdf" and "file_sha256" in result
             and result.get("page", 0) > 0 and final.startswith("https://")):
         result["document_format"] = "pdf"
+    if expand and p.get("reader") != "webvtt" and (bounds or not p.get("units")):
+        # Include only verified text from the same document unit.
+        lo, hi = bounds or (0, p["text_length"])
+        begin = max(offset, lo)
+        end = min(offset+len(body), hi, args.end+args.context_chars)
+        result.update(start=begin, end=end, text=body[begin-offset:end-offset], before="", after="")
     if args.excerpt is not None or args.excerpt_start is not None:
         value = args.excerpt
         window = result["before"] + result["text"] + result["after"]

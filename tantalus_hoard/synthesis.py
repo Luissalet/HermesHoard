@@ -184,7 +184,7 @@ def comparison_request(criteria, checked):
     return labels, documents
 
 
-def synthesize(svc, args):
+def synthesize(svc, args, *, nearby=0):
     if args.numbered and args.criteria:
         raise TantalusError("invalid", "Elige síntesis con citas numeradas o comparación por criterios.")
     question = args.question.strip()
@@ -195,10 +195,12 @@ def synthesize(svc, args):
         space_sources.public_link(item.url)
         if item.end-item.start != len(item.text) or not item.text.strip():
             raise TantalusError("invalid", "Revisa las posiciones de los pasajes.")
-        requests.append(space_sources.CitationArgs(**item.model_dump(), context_chars=0, **args.filters()))
+        requests.append(space_sources.CitationArgs(**item.model_dump(), context_chars=nearby, **args.filters()))
     args.verify_sources([item.url for item in requests])
     with ThreadPoolExecutor(max_workers=3) as pool:
-        checked = list(pool.map(lambda request: space_sources.citation(svc, request), requests))
+        checked = list(pool.map(lambda request: space_sources.citation(svc, request, expand=bool(nearby)), requests))
+    if sum(len(x["text"]) for x in checked) > 8000:
+        raise TantalusError("invalid", "Demasiado texto para la síntesis.")
     if args.criteria:
         criteria, documents = comparison_request(args.criteria, checked)
     numbered = numbered_quotes(checked) if args.numbered else None
