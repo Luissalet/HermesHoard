@@ -1561,7 +1561,7 @@
   },
   {
     "name": "web_synthesis",
-    "description": "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\nProvide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
+    "description": "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\nProvide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1638,6 +1638,24 @@
           "maxItems": 32,
           "title": "Exclude Domains",
           "type": "array"
+        },
+        "criteria": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Instead of findings compare 2–5 snapshots by up to four criteria. At most twelve cells.",
+          "title": "Criteria"
         },
         "question": {
           "maxLength": 600,

@@ -83,3 +83,45 @@ def test_synthesis_budget():
     assert 300 <= llm.reserve_hub_call() <= 301 and llm.calls == 1
     now[0] += 300
     assert llm.reserve_hub_call() == 0 and llm.calls == 2
+
+
+def test_compare_per_snapshot(radar_svc, monkeypatch):
+    def ask(messages, **kwargs):
+        data = json.loads(messages[1]["content"])
+        assert "example" not in messages[1]["content"]
+        assert [x["document"] for x in data["excerpts"]] == [1,2,1]
+        assert data["criteria"][1] == dict(number=2, label="Mes")
+        return dict(ok=True, json=dict(cells=[
+            dict(criterion=1, **PAIR[1]), dict(criterion=1, **PAIR[0]),
+            dict(criterion=1, id=3, quote=FIRST["text"]),
+            dict(criterion=True, **PAIR[0]), dict(criterion=2, id=1, quote="Moon light"),
+            dict(criterion=2, id=2, quote="in July"), dict(criterion=3, **PAIR[1]), None]))
+    monkeypatch.setattr(synthesis.family, "call", read)
+    monkeypatch.setattr(synthesis.family, "chat", ask)
+    r = tool(radar_svc, "web_synthesis", question="¿Qué comparan?", passages=[FIRST,SECOND,FIRST],
+             criteria=["Luz", " Mes "])
+    assert [d["url"] for d in r["documents"]] == [FIRST["url"],SECOND["url"]]
+    assert (r["cited"],r["missing"],r["discarded"]) == (3,1,5)
+    first, second = r["comparisons"]
+    assert first["cells"][0]["start"] == 43 and first["cells"][1]["text"] == "Moon light"
+    assert second["cells"][0] is None and second["cells"][1]["end"] == SECOND["end"]
+
+
+@pytest.mark.parametrize("criteria,items", [(["X"," x "],[FIRST,SECOND]),([" "],[FIRST,SECOND]),
+    (["X"],[FIRST,FIRST]),(["x"*101],[FIRST,SECOND])])
+def test_bad_compare_does_not_prompt(radar_svc, monkeypatch, criteria, items):
+    monkeypatch.setattr(synthesis.family, "call", read)
+    monkeypatch.setattr(synthesis.family, "chat", lambda *a, **k: pytest.fail("unexpected model call"))
+    with pytest.raises(TantalusError):
+        tool(radar_svc, "web_synthesis", question="¿Qué comparan?", passages=items, criteria=criteria)
+
+
+def test_comparison_dimensions():
+    docs = [dict(passage(str(i)+".example", "reading", str(i)),
+                 final_url="https://"+str(i)+".example/", source_truncated=False) for i in range(6)]
+    for count,size in [(4,4),(6,1)]:
+        with pytest.raises(TantalusError):
+            synthesis.comparison_request(list("abcd")[:size], docs[:count])
+    labels, index = synthesis.comparison_request(list("abcd"), docs[:3])
+    report = synthesis.compare_cells([], labels, docs[:3], index)
+    assert report["status"] == "insufficient" and report["missing"] == 12
