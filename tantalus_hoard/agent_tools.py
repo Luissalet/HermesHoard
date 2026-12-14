@@ -1348,6 +1348,7 @@ TOOLS: list[Tool] = [
     Tool("offer_research", "Comparar precios con envío en España. Find the lowest verified delivered price for one item.\n"
          "Provide product query, postcode, province, optional aliases, languages, gtins and URLs. Product queries support model numbers, capacity, color, size, condition, exclusions and ISBN. max_total_eur includes delivery and fees. A stricter EUR limit in the query wins. Report over_budget_count if best is empty. Indexed prices are unverified. An advertised subtotal comes from the seller listing at the postcode, remains pending and never ranks. Automatic Cardmarket references via Slabr include price_date and a language link, separate from delivered totals. External market_references are unverified. Public resale listings show shipping floors, protection fees and condition separately. "
          "Check product_criteria for base games, whole beans and quantities, plus languages for accepted editions. "
+         "With search enabled, amazon_catalog adds public Amazon.es product links. See store_coverage.amazon_catalog and checked_amazon. "
          "With search enabled set product_paths to try product URLs. Inspect store_coverage.product_paths, checked_paths and issues. "
          "A URL pattern is only a lead. "
          "Set expand_stores to add short Spanish queries and visit different hosts first. store_coverage measures candidates, not verified prices. Sends destination to shops and uses disposable guest carts, never places orders. "

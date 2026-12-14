@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+In the delivery comparison, select **Look up the product on Amazon.es** to include public product links from one results window. The count shows how many of these candidates Hermes checked. A listing alone cannot win. Links-only mode skips this search.
+
 Select **Find product pages by URL path** in the delivery comparison to look for common shop paths. This can be combined with short searches. Submitted links stay first. For board games, extra words in the cart title can indicate a different edition. An ambiguous title stays pending. Check how many product paths were examined and whether the store actually confirmed the item and shipping.
 
 For a board game, specify the base game and its language separately in the query. For whole beans include the pack weight. Check the criteria shown above the offers. An unconfirmed edition or a conflicting weight cannot win.

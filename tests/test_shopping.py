@@ -184,7 +184,7 @@ def test_product_paths_only_with_search(monkeypatch):
         assert tool == "quote"
         return BASE
     monkeypatch.setattr(sh, "magellan", engine)
-    result = sh.research(None, ARGS.model_copy(update=dict(product_paths=True, market=False, resale=False)))
+    result = sh.research(None, ARGS.model_copy(update=dict(product_paths=True, amazon_catalog=True, market=False, resale=False)))
     assert result["best"] and "product_paths" not in result["store_coverage"]
 
 
@@ -224,3 +224,68 @@ def test_board_game_title_codes(language, code, fmt):
         assert result["state"] == expected
         if expected == "pending":
             assert result["reason"] == "variant_unconfirmed"
+
+
+def test_catalog_links_and_continuation(monkeypatch):
+    s = SimpleNamespace(offer_batches=sh.offer_batches.OfferBatches())
+    a = sh.ResearchArgs(query="Wave 10203 negro con envío a Madrid", urls=[URL], postcode="28001", province="Madrid",
+                        amazon_catalog=True, resale=False, market=False, limit=2)
+    product = "https://www.amazon.es/dp/B012345678"
+    listing = "https://www.amazon.es/Wave/s"
+    title = "Wave 10203 negro"
+    search = "https://www.amazon.es/s?k=wave+10203"
+    other = "https://other.example/products/wave"
+    browser = []
+    def engine(tool, args):
+        if tool == "quote":
+            return dict(BASE, url=args["url"], title="Wave 10203 blanco")
+        if tool == "browser":
+            browser.append(args)
+            if args["op"] == "open":
+                assert args["url"] == search
+            return dict(url=search, session="test", items=[
+                dict(role="link", name=title, href=product.replace("/dp/", "/Wave/dp/") + "/ref=abc?tag=ref"),
+                dict(role="link", name="23 €", href=product),
+                dict(role="link", name="Funda para " + title, href=product[:-1] + "9"),
+                dict(role="button", name=title, href=product[:-1] + "0")])
+        return dict(hits=[dict(url=x, title=title) for x in (listing, product+"?ref=test", other)])
+    monkeypatch.setattr(sh, "magellan", engine)
+    monkeypatch.setattr(sh, "compare", lambda *_: {"offers": []})
+    result = sh.research(s, a)
+    assert [r["url"] for r in result["offers"]] == [URL, product]
+    assert result["store_coverage"]["amazon_catalog"] == result["store_coverage"]["checked_amazon"] == 1
+    assert result["candidate_count"] == 3 and not result["best"]
+    assert result["remaining"] == [other]
+    next_args = a.model_copy(update={"continuation": result["continuation"]})
+    with pytest.raises(sh.TantalusError):
+        sh.research(s, next_args.model_copy(update={"amazon_catalog": False}))
+    assert sh.research(s, next_args)["checked"] == 3
+    assert [x["op"] for x in browser] == ["open", "observe", "close"]
+    assert "28001" not in str(browser) and "Madrid" not in str(browser)
+
+
+@pytest.mark.parametrize("fail", ["redirect", "changed", "error", "empty"])
+def test_catalog_closes_on_failure(monkeypatch, fail):
+    ops = []
+    def engine(tool, args):
+        ops.append(args["op"])
+        if fail == "error" and args["op"] == "observe":
+            raise TimeoutError
+        url = "https://www.amazon.es/s?k=wave"
+        if fail == "redirect" or (fail == "changed" and args["op"] == "observe"):
+            url += "2"
+        return dict(session="test", url=url, items=[])
+    monkeypatch.setattr(sh, "magellan", engine)
+    issues = []
+    assert sh.amazon_links("wave", issues) == {}
+    assert ops[-1] == "close" and bool(issues)
+    assert ("observe" in ops) == (fail != "redirect")
+
+
+@pytest.mark.parametrize("href", [
+    "https://www.amazon.es.evil.example/dp/B012345678", "http://amazon.es/dp/B012345678",
+    "https://user@amazon.es/dp/B012345678", "https://www.amazon.es:999/dp/B012345678",
+    "https://amazon.es/redirect?next=/dp/B012345678", "https://amazon.es/dp/B012345678/x",
+    "https://amazon.es/dp/B0123456789", "https://amazon.es/dp/B01234567"])
+def test_catalog_rejects_non_products(href):
+    assert not sh.amazon_item(href)

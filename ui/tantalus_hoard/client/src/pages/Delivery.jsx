@@ -52,7 +52,7 @@ export function Delivery({ query, tr, language }) {
       const [observed_on,language,price,url]=line.trim().split(/\s+/);
       return {observed_on,language:language?.toLowerCase(),price_eur:Number(price?.replace(",",".")),url};
     }) : [];
-    const args = {query, urls, product_paths:!form.has("only") && form.has("product_paths"), expand_stores:!form.has("only") && form.has("expand_stores"), limit:Number(form.get("limit")), market:form.has("market"), market_references, resale:form.has("resale"), gtins:form.get("gtins").trim().split(/[,;\s]+/).filter(Boolean), postcode:form.get("postcode"), province:form.get("province"), city:form.get("city"),
+    const args = {query, urls, amazon_catalog:!form.has("only") && form.has("amazon_catalog"), product_paths:!form.has("only") && form.has("product_paths"), expand_stores:!form.has("only") && form.has("expand_stores"), limit:Number(form.get("limit")), market:form.has("market"), market_references, resale:form.has("resale"), gtins:form.get("gtins").trim().split(/[,;\s]+/).filter(Boolean), postcode:form.get("postcode"), province:form.get("province"), city:form.get("city"),
       languages:language.toLowerCase().split(/[, /]+/).filter(Boolean), search:!form.has("only"), variant:form.get("variant")};
     if(form.get("max_total_eur")) args.max_total_eur=Number(form.get("max_total_eur"));
     if (!args.search && !urls.length) {setErr(tr("Añade un enlace.", "Add a link."));return;}
@@ -82,6 +82,7 @@ export function Delivery({ query, tr, language }) {
         </select>
       </Field>
       <label className="flex items-center gap-2"><input name="expand_stores" type="checkbox"/>{tr("Ampliar la búsqueda por modelo y comprobar sitios distintos primero (salvo si solo usas tus enlaces)", "Add short model searches and check different sites first (except in links-only mode)")}</label>
+      <label className="flex items-center gap-2"><input name="amazon_catalog" type="checkbox"/>{tr("Buscar el producto en Amazon.es (salvo si solo usas tus enlaces)", "Look up the product on Amazon.es (except in links-only mode)")}</label>
       <label className="flex items-center gap-2"><input name="product_paths" type="checkbox"/>{tr("Buscar fichas por ruta de producto (salvo si solo usas tus enlaces)", "Find product pages by URL path (except in links-only mode)")}</label>
       <label className="flex items-center gap-2"><input name="resale" type="checkbox" defaultChecked/>{tr("Incluir reventa y comprobar protección y estado", "Include resale, buyer fees and condition")}</label>
       <label className="flex items-center gap-2"><input name="market" type="checkbox" defaultChecked/>{tr("Consultar Shopping, recogida, referencias por idioma y eBay si incluyes reventa","Check Shopping, pickup, language prices and eBay when resale is enabled")}</label>
@@ -100,6 +101,7 @@ export function Delivery({ query, tr, language }) {
       <h3>{results.best ? tr("Menor total comprobado","Lowest verified total")+" · "+money(results.best.total) :(results.over_budget_count||results.below_budget_count)?tr("Sin total confirmado dentro del presupuesto","No verified total within budget"):tr("Sin total confirmado","No confirmed total")}</h3>
       {results.product_criteria&&<ProductCriteria criteria={results.product_criteria} languages={results.languages} tr={tr}/>}
       {results.store_coverage && <p className="help">{tr("Sitios comprobados", "Sites checked")} {results.store_coverage.checked_hosts} / {results.store_coverage.candidate_hosts}{results.store_coverage.expanded && " · "+tr("Candidatos adicionales", "Additional candidates")+" "+results.store_coverage.additional_candidates}</p>}
+      {results.store_coverage?.amazon_catalog!=null && <p className="help">{tr("Fichas del catálogo de Amazon.es comprobadas","Amazon.es catalog pages checked")} · {results.store_coverage.checked_amazon} / {results.store_coverage.amazon_catalog} · {tr("Los precios anunciados no confirman el total con envío.","Listed prices cannot confirm the delivered total.")}</p>}
       {results.store_coverage?.product_paths!=null && <p className="help">{tr("Rutas de producto comprobadas","Product paths checked")} · {results.store_coverage.checked_paths} / {results.store_coverage.product_paths} · {tr("La ruta no acredita el producto ni los gastos.","Paths alone cannot confirm the item or charges.")}</p>}
       {results.budget && <p>{tr("Presupuesto con envío", "Delivered budget")} {results.budget.minimum!=null && " ≥ "+money(results.budget.minimum)} {results.budget.amount!=null && (results.budget.inclusive?" ≤ ":" < ")+money(results.budget.amount)}</p>}
       {results.identifier_checks?.map(c=><section className="panel space-y-1 identifier-sources" key={c.code}>
