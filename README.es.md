@@ -12,6 +12,8 @@ En **Comparar con envío a España**, incluye el ISBN en la consulta o añade c�
 
 Para fuentes largas, marca **Frases exactas** y elige hasta cinco pasajes por frase y documento. La muestra indica el número de aparición de cada coincidencia elegida y el total de coincidencias del texto capturado.
 
+Para localizar dos frases juntas, marca **Frases exactas** y escribe la segunda en **Junto a esta frase**. Las dos se resaltan en un pasaje de hasta 480 caracteres. Revisa la distancia, el contexto y la posición antes de añadirlo a la síntesis.
+
 Abre **Buscar en estas capturas** para probar hasta tres frases nuevas en las fuentes leídas. Se conservan las versiones y los filtros de publicación de la lectura. No se envía otra búsqueda pública. Revisa cada pasaje y añade los que necesites a la síntesis. Si una captura ha caducado, repite la lectura.
 
 En cada fuente leída, abre **Buscar en la captura** para localizar una frase por número de aparición sin volver a descargarla. Revisa la coincidencia resaltada y añade el pasaje cotejado a la lista para la síntesis. El recuento cubre solo el texto de la captura.

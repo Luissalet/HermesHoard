@@ -465,7 +465,17 @@ function samePassage(x,y){
   return x.snapshot===y.snapshot && x.start===y.start && x.end===y.end;
 }
 
+function PairedText({span}){
+  if(!span.nearby) return span.text;
+  const {start,end,near_start,near_end}=span.nearby;
+  const [a,b,c,d]=(start<near_start?[start,end,near_start,near_end]:[near_start,near_end,start,end]).map(i=>i-span.start);
+  const chars=Array.from(span.text);
+  const cut=(i,j)=>chars.slice(i,j).join("");
+  return <>{cut(0,a)}<mark>{cut(a,b)}</mark>{cut(b,c)}<mark>{cut(c,d)}</mark>{cut(d)}</>;
+}
+
 function Recall({results,extras,add,t}){
+  const [near,editNear]=useState("");
   const [literal,match]=useState(false);
   const [detail,show]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const readings=[];
@@ -481,7 +491,7 @@ function Recall({results,extras,add,t}){
     try {
       if(!queries.length||queries.length>3||queries.some(q=>Array.from(q).length>180))
         throw new Error(t("Escribe de una a tres frases de hasta 180 caracteres.","Enter one to three phrases of up to 180 characters."));
-      show(await api.call("web_recall",{...results.filters,...results.readingOptions,readings,queries,exact:literal,passages_per_query:literal?Number(form.get("sample")):1}));
+      show(await api.call("web_recall",{...results.filters,...results.readingOptions,readings,queries,exact:literal,...(literal&&near.trim()?{near:near.trim()}:{}),passages_per_query:literal?Number(form.get("sample")):1}));
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="space-y-2">
@@ -491,9 +501,13 @@ function Recall({results,extras,add,t}){
         <label>{t("Hasta tres frases, una por línea. Sin volver a consultar la web.","Up to three phrases, one per line. No new web search.")}
           <textarea className="field" rows={3} name="recall_phrases" required/></label>
         <label className="block"><input type="checkbox" name="literal" checked={literal} onChange={e=>match(e.target.checked)}/> {t("Frases exactas","Exact phrases")}</label>
+        {literal&&<label>{t("Junto a esta frase (opcional)","Near this phrase (optional)")}
+          <input className="field" name="near" maxLength={240} value={near} onChange={e=>editNear(e.target.value)}/>
+          <small className="block help">{t("En cualquier orden, en los mismos 480 caracteres.","In either order, within the same 480 characters.")}</small>
+        </label>}
         {literal&&<label>{t("Pasajes por frase y documento","Passages per phrase and document")}
           <select className="field" name="sample">
-            {[1,2,3,4,5].map(n=><option key={n} value={n}>{n===1?t("Primera coincidencia","First match"):t("Hasta ","Up to ")+n}</option>)}
+            {[1,2,3,4,5].map(n=><option key={n} value={n}>{n===1?(near.trim()?t("Pareja más cercana","Closest pair"):t("Primera coincidencia","First match")):t("Hasta ","Up to ")+n}</option>)}
           </select>
         </label>}
         <button className="btn">{busy?t("Buscando…","Searching…"):t("Revisar capturas","Check snapshots")}</button>
@@ -513,7 +527,8 @@ function Recall({results,extras,add,t}){
             <b>{detail.queries[x.query_index-1]}</b>
             {x.occurrence_index&&<small> · {t("Aparición ","Occurrence ")+x.occurrence_index+t(" de "," of ")+x.occurrence_total}</small>}
             {x.match==="partial"&&<small> · {t("Coincidencia parcial","Partial match")}</small>}
-            <blockquote>{x.text}</blockquote>
+            {x.nearby&&<small> · {t("Caracteres entre frases","Characters between phrases")} · {x.nearby.gap}</small>}
+            <blockquote><PairedText span={x}/></blockquote>
             <small>{x.page&&t("Página ","Page ")+x.page+" · "}{x.time_range&&x.time_range.start_ms+" – "+x.time_range.end_ms+" ms · "}[{x.start}, {x.end})</small>
             <Citation row={row} passage={x} filters={results.filters} extras={extras} add={add} t={t}/>
             <button type="button" className="btn" disabled={included||extras.length>=12} onClick={()=>add(old=>[...old,passage])}>

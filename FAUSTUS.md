@@ -14,6 +14,8 @@ For a portable copy of a synthesis or comparison, set `report_language` to es or
 
 For `web_synthesis` findings, set `numbered=true` to select original spans by number instead of asking the model to reproduce text. Omit criteria. Up to 400 spans are allowed. The quote_id is local to this response. For verification retain the URL, snapshot, text_sha256, start, end and literal text. Inspect each interpretation against its evidence.
 
+For proximity search use `web_recall` with exact=true and near, a second literal phrase of up to 240 characters. Check nearby.start, end, near_start and near_end as absolute half-open Unicode ranges, and gap as the distance between phrases. Pairs can appear in either order. A match does not imply a semantic relationship.
+
 For separated matches in `web_recall`, set exact=true and passages_per_query from 2 to 5. Each passage then includes occurrence_index and occurrence_total within its reading for this query. The sample can omit intervening matches. Keep the original URL, snapshot and text_sha256 when passing selected spans to web_synthesis.
 
 Use `web_recall` with 1 to 12 readings (url, snapshot, text_sha256), queries (1 to 3) and optional exact. Repeat the original domains, date range and resolve_doi options. Each snapshot must be distinct. Rows correspond to the supplied order, including unavailable versions. Only the pinned text is searched. Verify selected passages with web_citation before drawing conclusions.

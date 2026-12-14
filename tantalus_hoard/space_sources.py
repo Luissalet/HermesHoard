@@ -289,8 +289,31 @@ class ReadingPin(BaseModel):
 
 
 class RecallArgs(Selectors):
+    near: str | None = Field(None, min_length=1, max_length=240,
+        description="Second literal phrase in the same window, either order. Requires exact.")
     passages_per_query: int = Field(1, ge=1, le=5, strict=True, description="Separate windows per phrase and source. Above one requires exact.")
     readings: list[ReadingPin] = Field(min_length=1, max_length=12)
+
+
+def checked_pair(span, pair, query, near, fail):
+    keys = ("start", "end", "near_start", "near_end", "gap")
+    if (not isinstance(pair, dict) or any(type(pair.get(k)) is not int for k in keys)
+            or len(span["text"]) > 480):
+        raise fail
+    a, b, c, d, gap = (pair[k] for k in keys)
+    offset = span["start"]
+    if (not offset <= a < b <= span["end"] or not offset <= c < d <= span["end"]
+            or gap != max(a-d, c-b) or gap < 0):
+        raise fail
+
+    def fold(s):
+        # Match Go's per-code-point lowercase, including dotted I and sigma.
+        return "".join(ch.lower()[0] for ch in s)
+
+    if (fold(span["text"][a-offset:b-offset]) != fold(query)
+            or fold(span["text"][c-offset:d-offset]) != fold(near)):
+        raise fail
+    return {k: pair[k] for k in keys}
 
 
 def recall(svc, args):
@@ -304,6 +327,10 @@ def recall(svc, args):
     args.verify_sources(urls)
     request = dict(**args.filters(), urls=urls, revisions=revisions, queries=queries, exact=args.exact,
                    published_from=args.published_from, published_through=args.published_through)
+    if args.near is not None:
+        if not args.exact or not args.near.strip():
+            raise TantalusError("invalid", "Use a second phrase with exact matching.")
+        request["near"] = args.near.strip()
     if args.passages_per_query>1:
         request["limit"] = args.passages_per_query
     fail = TantalusError("unavailable", "Could not verify the selected snapshots.", status=502)
@@ -318,7 +345,7 @@ def recall(svc, args):
     for pin, row, page in zip(args.readings, report["rows"], result["pages"]):
         if row["state"] == "readable" and (row["snapshot"] != pin.snapshot or row["text_sha256"] != pin.text_sha256):
             raise fail
-        if args.passages_per_query == 1 or row["state"] != "readable":
+        if (args.passages_per_query == 1 and args.near is None) or row["state"] != "readable":
             continue
         seen = {}
         for span, original in zip(row["passages"], page.get("passages") or []):
@@ -331,9 +358,11 @@ def recall(svc, args):
                     or queries[question-1].replace("İ", "i").casefold() not in span["text"].replace("İ", "i").casefold()):
                 raise fail
             seen[question] = (index, span["end"], total, count+1)
+            if args.near is not None:
+                span["nearby"] = checked_pair(span, original.get("nearby"), queries[question-1], request["near"], fail)
             span.update(occurrence_index=index, occurrence_total=total)
     citation_coverage(report)
-    return dict(report, local=True)
+    return dict(report, local=True, **({"near": request["near"]} if args.near is not None else {}))
 
 
 class CitationArgs(SourceRules):
