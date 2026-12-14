@@ -209,6 +209,7 @@ def instant(svc, args):
 
 
 class ResearchPlanArgs(SourceRules):
+    suggest_parts: bool = Field(False, strict=True, description="Suggest up to four facts to verify in the initial question")
     suggest_sources: bool = Field(False, strict=True, description="Suggest web index locales and preferred domains for initial research")
     passages: list[synthesis.Excerpt] | None = Field(None, min_length=1, max_length=12,
         description="Original pinned excerpts for a follow-up, up to 8000 characters total")
@@ -304,11 +305,26 @@ def preferred_sites(args, values, *, suggestions=False):
             if suggestions:
                 continue
             raise TantalusError("invalid", "Elige dominios públicos dentro de los filtros de fuentes.") from None
+        if suggestions and any(site.endswith("." + d) or d.endswith("." + site) for d in selected):
+            continue
         if site not in selected:
             selected.append(site)
         if len(selected) == 2:
             break
     return selected
+
+
+def _proposed_parts(raw):
+    # Reject the entire breakdown if any part is missing or unusable.
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 4 or any(not isinstance(v,str) for v in raw):
+        return []
+    try:
+        labels = synthesis.part_labels(raw)
+    except TantalusError:
+        return []
+    if any("://" in v or "site:" in v.casefold() or v.startswith("!") for v in labels):
+        return []
+    return labels
 
 
 def research_plan(svc, args):
@@ -317,11 +333,16 @@ def research_plan(svc, args):
         raise TantalusError("invalid", "Se necesita conexión y una pregunta.")
     fail = TantalusError("unavailable", "No se pudo preparar la propuesta. Puedes escribir las consultas.", status=502)
     if args.passages:
+        if args.suggest_parts:
+            raise TantalusError("invalid", "Propón apartados al preparar la pregunta inicial.")
         return continue_research(svc, args, question, fail)
     if args.previous_queries:
         raise TantalusError("invalid", "Selecciona citas para continuar desde búsquedas anteriores.")
     try:
-        reply = family.call("magellan", "magellan_plan", {"query": question}, timeout=110)
+        request = {"query": question}
+        if args.suggest_parts:
+            request["suggest_parts"] = True
+        reply = family.call("magellan", "magellan_plan", request, timeout=110)
     except Exception as exc:
         raise fail from exc
     result = reply.get("result") if isinstance(reply, dict) and reply.get("ok") else None
@@ -329,6 +350,8 @@ def research_plan(svc, args):
     if not isinstance(plan, dict) or not (queries := _suggestions(plan.get("queries"))):
         raise fail
     hints = {}
+    if args.suggest_parts:
+        hints["answer_parts"] = _proposed_parts(plan.get("answer_parts"))
     if args.suggest_sources:
         languages = plan.get("languages")
         if isinstance(languages, list):

@@ -2307,7 +2307,7 @@
   },
   {
     "name": "web_research_plan",
-    "description": "Proponer búsquedas. Suggest public queries and local passage phrases using the family model.\nFor initial plans, suggest_sources=true adds languages and preferred_domains within the supplied restrictions. Review before applying. Start with a question. For follow-up add passages like web_synthesis, domain filters and optional previous_queries. Check leads and literal citation for each suggestion. Review suggestions before web_research. No browsing. Omit empty passage_queries. Retain the original question for synthesis and keep any domain restrictions.",
+    "description": "Proponer búsquedas. Suggest public queries and local passage phrases using the family model.\nUse suggest_parts=true for suggested answer_parts on initial questions. Check each label before using it, omit empty lists. For initial plans, suggest_sources=true adds languages and preferred_domains within the supplied restrictions. Review before applying. Start with a question. For follow-up add passages like web_synthesis, domain filters and optional previous_queries. Check leads and literal citation for each suggestion. Review suggestions before web_research. No browsing. Omit empty passage_queries. Retain the original question for synthesis and keep any domain restrictions.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -2384,6 +2384,12 @@
           "maxItems": 32,
           "title": "Exclude Domains",
           "type": "array"
+        },
+        "suggest_parts": {
+          "default": false,
+          "description": "Suggest up to four facts to verify in the initial question",
+          "title": "Suggest Parts",
+          "type": "boolean"
         },
         "suggest_sources": {
           "default": false,

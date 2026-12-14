@@ -40,11 +40,12 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
     try {
       const question=form.elements.plan_question.value.trim();
       if(question.length<2) throw new Error(t("Escribe una pregunta.","Enter a question."));
-      const result=await api.call("web_research_plan",{question,suggest_sources:true,...(scoped?rules:domainOptions(new FormData(form)))});
+      const result=await api.call("web_research_plan",{question,suggest_sources:true,suggest_parts:form.elements.suggest_parts.checked,...(scoped?rules:domainOptions(new FormData(form)))});
       suggest(result);
     } catch(e){warn(e);} finally {prepare(false);}
   }
   function applyPlan(form){
+    if(form.elements.apply_parts?.checked) form.elements.plan_parts.value=proposal.answer_parts.join("\n");
     if(form.elements.apply_sites?.checked) form.elements.preferred_domains.value=proposal.preferred_domains.join(", ");
     if(form.elements.apply_locales?.checked) form.elements.language.value=proposal.languages.join(", ");
     form.elements.questions.value=proposal.queries.join("\n");
@@ -115,6 +116,9 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
               <textarea name="plan_question" rows={2} className="field" maxLength={600} onChange={()=>suggest(null)}/>
             </label>
             <Parts name="plan_parts" t={t}/>
+            <label className="ss-check">
+              <input type="checkbox" name="suggest_parts" onChange={()=>suggest(null)}/>{t("Proponer apartados","Suggest question parts")}
+            </label>
             <button type="button" className="btn" onClick={e=>plan(e.currentTarget.form)}>
               {planning?t("Preparando…","Preparing…"):t("Proponer búsquedas","Suggest searches")}
             </button>
@@ -125,6 +129,14 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
                 <strong>{t("Frases locales","Local phrases")}</strong>
                 <ul>{proposal.passage_queries.map(v=><li key={v}>{v}</li>)}</ul>
               </>}
+              {!!proposal.answer_parts?.length&&<>
+                <strong>{t("Apartados propuestos","Suggested parts")}</strong>
+                <ol>{proposal.answer_parts.map(v=><li key={v}>{v}</li>)}</ol>
+                <label className="ss-check">
+                  <input type="checkbox" name="apply_parts"/>{t("Sustituir los apartados por estos","Replace question parts with these")}
+                </label>
+              </>}
+              {proposal.answer_parts?.length===0&&<p>{t("Sin propuesta de apartados. Puedes escribirlos arriba.","No parts suggested. You can enter them above.")}</p>}
               {!!proposal.preferred_domains?.length&&<label className="ss-check">
                 <input type="checkbox" name="apply_sites"/>{t("Usar estos dominios preferentes","Use these preferred domains")} · {proposal.preferred_domains.join(", ")}
               </label>}
