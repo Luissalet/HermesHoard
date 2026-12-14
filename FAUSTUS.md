@@ -27,6 +27,8 @@ In `web_evidence` and `search_space_evidence`, optional `follow_links` (0–6) a
 
 On `web_search`, `web_research` and `search_space_scan` with the web channel, use `languages` instead of `language` for up to three index locales. Combine up to six domain and locale pairs. Videos use the first locale. `discovery.index_locales` reports matching index routes when available. It does not identify the language of a page.
 
+To ask a follow-up with `web_research_plan`, add `passages` as in `web_synthesis`, the same domain rules and optionally up to three `previous_queries`. Inspect `leads[].citation` and `passage_index` (one-based). Only suggestions supported by a checked quote are retained. Empty queries mean no usable suggestions. Review queries before browsing and keep the original source restrictions. Include earlier passages in the next synthesis when relevant.
+
 Call `web_research_plan` with a `question` to prepare up to three public queries and local phrases without browsing. Review and edit the suggestions before passing `queries` and nonempty `passage_queries` to `web_research`. Preserve domain filters. Use the original question in `web_synthesis`.
 
 In `web_research`, optional `seed_urls` specifies up to five distinct public HTTPS references within `limit`. They share the reading budget and domain and date restrictions with discovered sources. Inspect `references` for the state and optional selected row key of each. `seed_index` is the one-based input position. Use `web_evidence` for links alone.
