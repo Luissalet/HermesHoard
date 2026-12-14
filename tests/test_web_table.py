@@ -63,3 +63,32 @@ def test_late_non_decimal(radar_svc,monkeypatch):
         tool(radar_svc,"web_table",url=URL,separator="csv",measure_column=2)
     r = tool(radar_svc,"web_table",url=URL,separator="csv",filter_column=1,equals="b",measure_column=2)
     assert r["matched"]==0 and "statistics" not in r
+
+def test_json_table(radar_svc, monkeypatch):
+    s='a\tb\n"""ES"""\t12\nnull\t2\n\t3\n'
+    response=fake(s,document_format="json",table=dict(count=4,columns=2,header_rows=1,json_pointer="/1"))
+    def call(app, name, request, timeout):
+        if name=="magellan_table" and "revision" not in request:
+            assert request["target"]=="/1"
+        return response(app,name,request,timeout)
+    monkeypatch.setattr(web_table.family,"call",call)
+    result=tool(radar_svc,"web_table",url=URL,separator="json",json_pointer="/1",measure_column=2,filter_column=1,equals='"ES"')
+    assert result["statistics"]["sum"]=="12" and result["json_pointer"]=="/1" and result["header"]==["a","b"]
+    second=tool(radar_svc,"web_table",url=URL,snapshot=result["snapshot"],measure_column=2,filter_column=1,equals="")
+    assert second["statistics"]["sum"]=="3" and second["excluded_header"]
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_table",url=URL,snapshot=result["snapshot"],json_pointer="/1")
+
+
+@pytest.mark.parametrize("pointer", ["abc","/bad~", "/bad~2", "/"*21, "/"+"字"*175])
+def test_bad_pointer(radar_svc,monkeypatch,pointer):
+    monkeypatch.setattr(web_table.family,"call",lambda *a,**kw:pytest.fail("unexpected request"))
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_table",url=URL,separator="json",json_pointer=pointer)
+
+
+def test_pointer_mismatch(radar_svc, monkeypatch):
+    monkeypatch.setattr(web_table.family,"call",fake("x\n1\n",document_format="json",table=dict(count=2,columns=1,header_rows=1,json_pointer="/a")))
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_table",url=URL,separator="json",json_pointer="/b")
+    assert tool(radar_svc,"web_table",url=URL,separator="json",json_pointer="/a")["matched"]==1

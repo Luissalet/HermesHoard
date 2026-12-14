@@ -6,12 +6,13 @@ import { ErrorBox, ExtLink } from "../components/ui.jsx";
 export function WebTable({t,rules={}}){
   const [busy,wait]=useState(false),[error,warn]=useState(null),[report,set]=useState(null);
   const [detail,show]=useState(null),[pin,keep]=useState(null);
+  const [format,select]=useState("csv");
   const scoped=Object.keys(rules).length>0;
   async function load(args){
     wait(true);warn(null);show(null);
     try {
       const result=await api.call("web_table",args);
-      const {separator,...rest}=args;
+      const {separator,json_pointer,...rest}=args;
       const request={...rest,snapshot:result.snapshot};
       keep({url:args.url,snapshot:result.snapshot});
       set({...result,request});
@@ -22,7 +23,10 @@ export function WebTable({t,rules={}}){
     const f=new FormData(e.target);
     const args={url:f.get("data_url").trim(),header:f.has("header"),...(scoped?rules:domainOptions(f))};
     if(pin&&pin.url===args.url) args.snapshot=pin.snapshot;
-    else args.separator=f.get("separator");
+    else {
+      args.separator=f.get("separator");
+      if(args.separator==="json"&&f.get("json_pointer")) args.json_pointer=f.get("json_pointer");
+    }
     if(f.get("measure_column")) args.measure_column=Number(f.get("measure_column"));
     if(f.get("filter_column")){
       args.filter_column=Number(f.get("filter_column"));
@@ -44,17 +48,21 @@ export function WebTable({t,rules={}}){
   const stat=report?.statistics;
   const number=(name,label)=><label>{label}<input className="field" type="number" min="1" max="100000" name={name}/></label>;
   return <details className="ss-evidence panel space-y-3">
-    <summary className="cursor-pointer font-semibold">{t("Consultar una tabla CSV o TSV","Query a CSV or TSV table")}</summary>
+    <summary className="cursor-pointer font-semibold">{t("Consultar una tabla CSV, TSV o JSON","Query a CSV, TSV or JSON table")}</summary>
     <form onSubmit={submit} onChange={e=>{
       set(null);show(null);warn(null);
-      if(["data_url","separator"].includes(e.target.name)) keep(null);
+      if(["data_url","separator","json_pointer"].includes(e.target.name)) keep(null);
     }}>
       <fieldset disabled={busy} className="space-y-2">
         <label>{t("Archivo público HTTPS","Public HTTPS file")}<input type="url" required name="data_url" className="field" maxLength={1500} placeholder="https://…"/></label>
-        <label>{t("Separador","Delimiter")}<select className="field" name="separator">
+        <label>{t("Formato","Format")}<select className="field" name="separator" value={format} onChange={e=>select(e.target.value)}>
           <option value="csv">{t("Coma","Comma")}</option><option value="semicolon">{t("Punto y coma","Semicolon")}</option>
-          <option value="tsv">{t("Tabulador","Tab")}</option></select></label>
-        <label className="ss-check"><input type="checkbox" name="header"/>{t("La primera fila es la cabecera","Use the first row as the header")}</label>
+          <option value="tsv">{t("Tabulador","Tab")}</option><option value="json">JSON</option></select></label>
+        {format==="json"&&<>
+          <label>{t("Ruta JSON Pointer (opcional)","JSON Pointer (optional)")}<input className="field" name="json_pointer" maxLength={512} placeholder="/items"/></label>
+          <p className="help">{t('Lista de objetos, en la raíz si dejas la ruta vacía. Se excluye la cabecera ordenada. Al filtrar usa comillas para el texto, por ejemplo "ES". Un campo ausente queda en blanco.','Array of objects at the selected path or root. Sorted headers are excluded. Filter strings with quotes, e.g. "ES". Missing fields are blank.')}</p>
+        </>}
+        <label hidden={format==="json"} className={format==="json"?"":"ss-check"}><input disabled={format==="json"} type="checkbox" name="header"/>{t("La primera fila es la cabecera","Use the first row as the header")}</label>
         {scoped?<DomainSummary rules={rules} t={t}/>:<DomainFields t={t}/>}
         <p className="help">{t("Columnas desde 1. Para calcular, usa números con punto decimal. Para filtrar, el texto debe coincidir exactamente.","Columns start at 1. Use decimal points for calculations and exact text for filtering.")}</p>
         <div className="ss-pair">
@@ -70,6 +78,7 @@ export function WebTable({t,rules={}}){
     </form>
     <ErrorBox error={error}/>
     {report&&<section aria-live="polite" className="min-w-0 space-y-2">
+      {report.document_format==="json"&&<p className="break-all">JSON · {report.json_pointer||t("raíz","root")}</p>}
       <strong>{report.matched} {t("coincidencias","matches")} · {report.count} {t("filas en el archivo","file rows")} · {report.columns} {t("columnas","columns")}</strong>
       <p><ExtLink href={report.url}>{t("Fuente","Source")} ↗</ExtLink> <small>SHA-256 · {report.file_sha256}</small></p>
       {stat&&<div className="space-y-2">
