@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+En investigación web, indica uno o dos dominios preferentes y elige hasta dos o tres lecturas prioritarias en total. Deja espacio para otra fuente tras tus referencias. Compara los intentos con los resultados conservados y revisa el dominio final de cada página legible.
+
 Al separar un pasaje en frases, las citas numeradas mantienen juntas las fechas alemanas y las abreviaturas habituales de mes y versión. Revisa la fecha y el hecho al que corresponde.
 
 En las citas de investigación, **Buscar la cita en el original** abre la página del PDF o intenta resaltar el texto en un navegador compatible. Los informes enlazan desde la etiqueta de la cita. Si el texto se repite o la fuente ha cambiado, comprueba la captura y sus posiciones.

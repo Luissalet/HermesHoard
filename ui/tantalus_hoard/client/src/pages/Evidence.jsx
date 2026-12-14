@@ -82,6 +82,11 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         const refs=f.get("seed_urls").split("\n").map(x=>x.trim()).filter(Boolean);
         if(refs.length>selection.limit) throw new Error(t("Aumenta las fuentes que mostrar o quita referencias.","Increase the result limit or remove references."));
         if(refs.length) selection.seed_urls=refs;
+        const priority=Number(f.get("preferred_reads"));
+        if(priority){
+          if(!sites.length||priority+refs.length>=selection.limit)throw new Error(t("Indica dominios preferentes y deja espacio para otra fuente tras las referencias.","Enter preferred sites and allow room for one more result after references."));
+          selection.preferred_reads=priority;
+        }
       }
       if(!research) selection.follow_links=Number(f.get("follow_links"));
       if(research&&!selection.channels.length) throw new Error(t("Selecciona al menos un canal.","Select at least one channel."));
@@ -141,6 +146,13 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
           <label>{t("Dominios preferentes del canal web (hasta 2)","Preferred web domains (up to 2)")}<input className="field" name="preferred_domains" maxLength={404} placeholder="example.org, example.com"/>
             <small className="block help">{t("Se mantienen las demás fuentes permitidas. Las sugerencias del modelo requieren revisión.","Other permitted sources remain eligible. Review model suggestions.")}</small>
           </label>
+          <label>{t("Lecturas prioritarias entre esos dominios","Priority reads across these domains")}
+            <select className="field" name="preferred_reads" defaultValue="0">
+              <option value="0">{t("Orden habitual","Default order")}</option>
+              <option value="2">{t("Hasta dos páginas","Up to two pages")}</option>
+              <option value="3">{t("Hasta tres páginas","Up to three pages")}</option>
+            </select>
+          </label>
           <label className="ss-check"><input type="checkbox" name="prefer_open_pdf"/>{t("Priorizar documentos abiertos en Estudios","Prefer open documents in Papers")}</label>
           <label className="ss-check"><input type="checkbox" name="fresh"/>{t("Renovar resultados","Refresh results")}</label>
         </>}
@@ -191,6 +203,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       <p>{results.read_count} / {results.rows.length} {t("fuentes leídas","sources read")} · {results.omitted} {t("pasajes omitidos","omitted passages")}</p>
       {research && <>
         {results.search_queries && <p className="break-words">{t("Búsqueda pública","Public search")} · {results.search_queries.join(" / ")}</p>}
+        {results.priority&&<p>{t("Lecturas prioritarias","Priority reads")} · {results.priority.attempted} / {results.priority.requested} · {t("Resultados conservados","Retained results")} {results.priority.retained}</p>}
         {results.references?.map(ref=><div key={ref.seed_index}>
           <ExtLink href={ref.url}>{t("Referencia aportada ","Supplied reference ")+ref.seed_index} ↗</ExtLink>
           {" · "}{states[ref.state]||ref.state} · {ref.key?t("Fuente ","Source ")+ref.key:t("Fuera de la selección","Outside selection")}
@@ -206,6 +219,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
         {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
         {row.seed_index&&<p>{t("Referencia aportada ","Supplied reference ")+row.seed_index}</p>}
+        {row.preferred_pick&&<p>{t("Lectura prioritaria","Priority read")} · {row.preferred_pick}</p>}
         {row.preferred_domain&&<p>{t("Destino en dominio preferente","Final host in preferred domain")} · {row.preferred_domain}</p>}
         {row.discovery&&<Provenance source={row.discovery} t={t}/>}
         {row.matched_paper_title&&<p>{t("Título cotejado en la página ","Title matched on page ")}{row.title_page}
