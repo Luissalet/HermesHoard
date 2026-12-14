@@ -1561,7 +1561,7 @@
   },
   {
     "name": "web_synthesis",
-    "description": "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\nProvide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. For findings set numbered=true to select original sentence spans by ID. Omit criteria in this mode. Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
+    "description": "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\nProvide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. For findings set numbered=true to select original sentence spans by ID. Omit criteria in this mode. Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. Set report_language to es or en to include downloadable Word and Markdown reports with the same evidence. Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1638,6 +1638,23 @@
           "maxItems": 32,
           "title": "Exclude Domains",
           "type": "array"
+        },
+        "report_language": {
+          "anyOf": [
+            {
+              "enum": [
+                "es",
+                "en"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Include Word and Markdown copies with Spanish or English labels",
+          "title": "Report Language"
         },
         "numbered": {
           "default": false,

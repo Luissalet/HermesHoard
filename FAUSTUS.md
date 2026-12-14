@@ -10,6 +10,8 @@ For a supplied GTIN or an ISBN in `offer_research`, check `identifier_checks`. E
 
 For `web_search` and `search_space_scan` with channels, `web_evidence` and `search_space_evidence`, pass optional `include_domains` (1–6) and `exclude_domains` (up to 32) as ASCII host names. Omit unused lists. Subdomains match and exclusions win. Repeat filters for each call. Check `outside_domains` after redirects. These rules restrict evidence, not network access.
 
+For a portable copy of a synthesis or comparison, set `report_language` to es or en in `web_synthesis`. This selects the labels. Claims and quotations keep their original language. The response includes report_files with file name, MIME type and SHA-256. HTTP includes base64 data. MCP supplies two embedded resources keyed by the hash. Inspect the interpretation and links before sharing.
+
 For `web_synthesis` findings, set `numbered=true` to select original spans by number instead of asking the model to reproduce text. Omit criteria. Up to 400 spans are allowed. The quote_id is local to this response. For verification retain the URL, snapshot, text_sha256, start, end and literal text. Inspect each interpretation against its evidence.
 
 For separated matches in `web_recall`, set exact=true and passages_per_query from 2 to 5. Each passage then includes occurrence_index and occurrence_total within its reading for this query. The sample can omit intervening matches. Keep the original URL, snapshot and text_sha256 when passing selected spans to web_synthesis.

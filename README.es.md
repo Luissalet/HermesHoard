@@ -24,6 +24,8 @@ En **Investigar por preguntas**, elige pasajes en **Sintetizar y contrastar cita
 
 Para consultar documentos en otros idiomas o con cifras repetidas, marca **Elegir citas numeradas** en la síntesis. Hermes divide los pasajes en oraciones o tramos de hasta 480 caracteres. El modelo elige números y Hermes muestra el texto original en su posición. Revisa si la cita respalda toda la interpretación. La comparación por criterios utiliza su propia selección.
 
+Después de una síntesis o comparación por criterios, pulsa **Descargar Word** o **Descargar Markdown**. Ambos archivos incluyen el resultado, las citas, enlaces a las fuentes, posiciones del texto y referencias de las capturas. La descarga aprovecha la respuesta ya generada sin volver a consultar el modelo ni las páginas.
+
 Tras leer fuentes web, abre **Sintetizar y contrastar citas**. Revisa la selección, escribe una pregunta y genera la síntesis. El modelo del Hub recibe la pregunta, los pasajes elegidos y los criterios si los hay. Hermes coteja las citas literales con las capturas. Revisa la interpretación y comprueba si las fuentes son independientes.
 
 Al contrastar fuentes web en Buscar o en una búsqueda guardada puedes leer hasta seis páginas adicionales enlazadas desde esos sitios. El informe indica de dónde procede cada enlace y qué fuentes contienen un pasaje completo por consulta. Las páginas adicionales son temporales y no modifican las pistas guardadas.

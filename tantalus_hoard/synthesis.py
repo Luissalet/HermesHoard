@@ -4,10 +4,11 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import re
 from urllib.parse import urlsplit
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import space_sources
+from . import research_files, space_sources
 from .errors import TantalusError
 from .hoard_link import family
 from .source_rules import SourceRules
@@ -24,6 +25,7 @@ class Excerpt(BaseModel):
 
 
 class SynthesisArgs(SourceRules):
+    report_language: Literal["es", "en"] | None = Field(None, description="Include Word and Markdown copies with Spanish or English labels")
     numbered: bool = Field(False, strict=True, description="Choose numbered spans from the original passages for findings")
     criteria: list[str] | None = Field(None, min_length=1, max_length=4,
         description="Instead of findings compare 2–5 snapshots by up to four criteria. At most twelve cells.")
@@ -226,12 +228,14 @@ def synthesize(svc, args):
         svc.llm.failures += 1
         raise TantalusError("unavailable", "El modelo del Hub no devolvió una síntesis utilizable.", status=503)
     if args.criteria:
-        return dict(compare_cells(data["cells"], criteria, checked, documents), model=reply.get("model"))
+        report = dict(compare_cells(data["cells"], criteria, checked, documents), model=reply.get("model"))
+        return research_files.attach(question, report, args.report_language)
     findings = []
     for item in data["findings"][:5]:
         result = supported_finding(item, checked, numbered)
         if result:
             findings.append(result)
-    return dict(checked=len(checked), findings=findings, **({"numbered":True} if args.numbered else {}), discarded=len(data["findings"])-len(findings),
+    report = dict(checked=len(checked), findings=findings, **({"numbered":True} if args.numbered else {}), discarded=len(data["findings"])-len(findings),
                 model=reply.get("model"), status="review" if findings else "insufficient",
                 note="Only literal citations were checked. Review the interpretation and independence of sources.")
+    return research_files.attach(question, report, args.report_language)

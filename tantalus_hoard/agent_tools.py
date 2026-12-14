@@ -1181,8 +1181,9 @@ TOOLS: list[Tool] = [
          "Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. "
          "For findings set numbered=true to select original sentence spans by ID. Omit criteria in this mode. "
          "Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. "
+         "Set report_language to es or en to include downloadable Word and Markdown reports with the same evidence. "
          "Only literal citations are checked. Inspect interpretations, discarded findings and source independence.",
-         synthesis.SynthesisArgs, _ann(True), synthesis.synthesize),
+         synthesis.SynthesisArgs, _ann(True), synthesis.synthesize, capped=False),
     Tool("web_table", "Consultar una tabla pública y calcular estadísticas.\nRead a direct UTF-8 HTTPS file with separator csv, tsv or semicolon, or reuse its snapshot. "
          "Columns and record numbers start at 1. Optional header excludes record 1. Match filter_column and equals exactly, "
          "compute sum, mean (12 decimals) and extrema over every matching decimal in measure_column. Use web_citation on returned row text and offsets.",
