@@ -3,7 +3,7 @@ from collections import Counter
 import re
 from typing import Literal
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import spaces, space_sources
 from .compare import _fold
@@ -178,6 +178,44 @@ def instant(svc, args):
                          discovery=data))
     return dict(hits=rows, errors={text(k, 90):text(v, 120) for k,v in list(errors.items())[:24]},
                 skipped=len(hits)-len(rows), via="magellan", channels=args.channels)
+
+
+class ResearchPlanArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(min_length=2, max_length=600, description="Question for the family model. No browsing.")
+
+
+def _suggestions(raw):
+    suggestions, seen = [], set()
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, str):
+            continue
+        value = " ".join(item.split())
+        key = value.casefold()
+        if (not value or len(value) > 180 or key in seen or "://" in key or "site:" in key or key.startswith("!")):
+            continue
+        seen.add(key)
+        suggestions.append(value)
+        if len(suggestions) == 3:
+            break
+    return suggestions
+
+
+def research_plan(svc, args):
+    question = args.question.strip()
+    if svc.config.offline or len(question) < 2:
+        raise TantalusError("invalid", "Se necesita conexión y una pregunta.")
+    fail = TantalusError("unavailable", "No se pudo preparar la propuesta. Puedes escribir las consultas.", status=502)
+    try:
+        reply = family.call("magellan", "magellan_plan", {"query": question}, timeout=110)
+    except Exception as exc:
+        raise fail from exc
+    result = reply.get("result") if isinstance(reply, dict) and reply.get("ok") else None
+    plan = result.get("plan") if isinstance(result, dict) else None
+    if not isinstance(plan, dict) or not (queries := _suggestions(plan.get("queries"))):
+        raise fail
+    return dict(question=question, queries=queries, passage_queries=_suggestions(plan.get("passage_queries")),
+                model=text(result.get("model"), 100), note="Review suggestions before public search. No sources checked.")
 
 
 class ResearchArgs(space_sources.Selectors):

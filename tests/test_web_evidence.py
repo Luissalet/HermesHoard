@@ -447,3 +447,31 @@ def test_citation_page(radar_svc, monkeypatch, change):
         return
     r = tool(radar_svc, "web_citation_page", **args)
     assert r["verified"] and r["page"] == 5 and len(r["image"]) > 320000 and r["width"] == 800
+
+
+@pytest.mark.parametrize("bad", [None, "missing", "empty", "wrong", "error"])
+def test_public_plan(radar_svc, monkeypatch, bad):
+    def fetch(app, name, request, timeout):
+        assert (app, name) == ("magellan","magellan_plan") and request == dict(query="Prueba uno")
+        plan = dict(queries=["Uno", " uno ", "!one", "site:x", 42, "a"*181, "Dos", "Tres", "Cuatro"],
+                    passage_queries=["local  a", "LOCAL A", "https://a.example", "segunda"], prefer=["example.org"])
+        if bad == "missing":
+            plan = {}
+        if bad == "empty":
+            plan["queries"] = []
+        if bad == "wrong":
+            plan["queries"] = "suggestion"
+        return dict(ok=bad!="error", result=dict(model="test", plan=plan))
+    monkeypatch.setattr(space_channels.family, "call", fetch)
+    if bad:
+        with pytest.raises(TantalusError):
+            tool(radar_svc, "web_research_plan", question=" Prueba uno ")
+        return
+    r = tool(radar_svc, "web_research_plan", question=" Prueba uno ")
+    assert r["queries"] == ["Uno","Dos","Tres"] and r["passage_queries"] == ["local a","segunda"]
+    assert r["question"] == "Prueba uno" and r["model"] == "test" and "prefer" not in r
+
+
+def test_research_plan_needs_question(radar_svc):
+    with pytest.raises(TantalusError):
+        tool(radar_svc,"web_research_plan",question="   ")
