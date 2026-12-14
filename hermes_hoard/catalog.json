@@ -2130,7 +2130,7 @@
   },
   {
     "name": "web_research_plan",
-    "description": "Proponer búsquedas. Suggest public queries and local passage phrases using the family model.\nSend only the question. Review suggestions before web_research. No browsing. Omit empty passage_queries. Retain the original question for synthesis and keep any domain restrictions.",
+    "description": "Proponer búsquedas. Suggest public queries and local passage phrases using the family model.\nStart with a question. For follow-up add passages like web_synthesis, domain filters and optional previous_queries. Check leads and literal citation for each suggestion. Review suggestions before web_research. No browsing. Omit empty passage_queries. Retain the original question for synthesis and keep any domain restrictions.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -2138,8 +2138,111 @@
       "openWorldHint": false
     },
     "inputSchema": {
+      "$defs": {
+        "Excerpt": {
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "maxLength": 1500,
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            },
+            "snapshot": {
+              "pattern": "^[a-f0-9]{64}$",
+              "title": "Snapshot",
+              "type": "string"
+            },
+            "text_sha256": {
+              "pattern": "^[a-f0-9]{64}$",
+              "title": "Text Sha256",
+              "type": "string"
+            },
+            "start": {
+              "minimum": 0,
+              "title": "Start",
+              "type": "integer"
+            },
+            "end": {
+              "exclusiveMinimum": 0,
+              "title": "End",
+              "type": "integer"
+            },
+            "text": {
+              "maxLength": 1500,
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "url",
+            "snapshot",
+            "text_sha256",
+            "start",
+            "end",
+            "text"
+          ],
+          "title": "Excerpt",
+          "type": "object"
+        }
+      },
       "additionalProperties": false,
       "properties": {
+        "include_domains": {
+          "description": "Only these public ASCII domains and subdomains. Omit for unrestricted sources.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Include Domains",
+          "type": "array"
+        },
+        "exclude_domains": {
+          "description": "Omit these domains and subdomains even if included.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Exclude Domains",
+          "type": "array"
+        },
+        "passages": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Excerpt"
+              },
+              "maxItems": 12,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Original pinned excerpts for a follow-up, up to 8000 characters total",
+          "title": "Passages"
+        },
+        "previous_queries": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Queries"
+        },
         "question": {
           "description": "Question for the family model. No browsing.",
           "maxLength": 600,

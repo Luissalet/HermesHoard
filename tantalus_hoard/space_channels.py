@@ -3,9 +3,9 @@ from collections import Counter
 import re
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
-from . import spaces, space_sources
+from . import spaces, space_sources, synthesis
 from .compare import _fold
 from .errors import TantalusError
 from .hoard_link import family
@@ -207,7 +207,10 @@ def instant(svc, args):
                 skipped=len(hits)-len(rows), via="magellan", channels=args.channels)
 
 
-class ResearchPlanArgs(BaseModel):
+class ResearchPlanArgs(SourceRules):
+    passages: list[synthesis.Excerpt] | None = Field(None, min_length=1, max_length=12,
+        description="Original pinned excerpts for a follow-up, up to 8000 characters total")
+    previous_queries: list[str] | None = Field(None, min_length=1, max_length=3)
     model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=2, max_length=600, description="Question for the family model. No browsing.")
 
@@ -228,11 +231,73 @@ def _suggestions(raw):
     return suggestions
 
 
+def continue_research(svc, args, question, fail):
+    previous = args.previous_queries or []
+    if (any(not q.strip() or len(q)>180 or len(q.encode("utf-8"))>500 for q in previous)
+            or sum(len(p.text) for p in args.passages)>8000):
+        raise TantalusError("invalid", "Revisa las búsquedas anteriores y el límite de 8000 caracteres.")
+    pins = []
+    for item in args.passages:
+        if item.end-item.start != len(item.text) or not item.text.strip():
+            raise TantalusError("invalid", "Revisa las posiciones de los pasajes.")
+        args.verify_sources([public_link(item.url)])
+        pins.append(item.model_dump(exclude={"text"}))
+    request = dict(query=question, pinned=pins, queries=previous, **args.filters())
+    try:
+        reply = family.call("magellan", "magellan_plan", request, timeout=110)
+    except Exception as exc:
+        raise fail from exc
+    payload = reply.get("result") if isinstance(reply,dict) and reply.get("ok") else None
+    if not isinstance(payload,dict) or not isinstance(payload.get("leads"),list):
+        raise fail
+    leads = []
+    plan = payload.get("plan") or {}
+    if not isinstance(plan,dict):
+        raise fail
+    queries = _suggestions(plan.get("queries"))
+    known = {" ".join(q.casefold().split()) for q in previous}
+    for item in payload["leads"][:3]:
+        if not isinstance(item,dict) or item.get("query") not in queries:
+            continue
+        query = item["query"]
+        if query.casefold() in known or any(c in query for c in "@:/\\"):
+            continue
+        proof = item.get("evidence")
+        if not isinstance(proof,dict):
+            continue
+        index = proof.get("source")
+        if type(index) is not int or not 0<=index<len(pins):
+            continue
+        pin = pins[index]
+        a,b = proof.get("start"), proof.get("end")
+        if (type(a) is not int or type(b) is not int or not pin["start"]<=a<b<=pin["end"]
+                or any(pin[k]!=proof.get(k) for k in ("url","snapshot","text_sha256"))
+                or args.passages[index].text[a-pin["start"]:b-pin["start"]]!=proof.get("text")):
+            continue
+        matched = space_sources.citation(svc,space_sources.CitationArgs(
+            **dict(pin,start=a,end=b), text=proof["text"], context_chars=0, **args.filters()))
+        lead = dict(query=query, reason=text(item.get("reason"),350), passage_index=index+1,
+                    citation={k:matched[k] for k in ("url","snapshot","text_sha256","start","end","text","page") if k in matched})
+        phrase = item.get("phrase")
+        if phrase in _suggestions(plan.get("passage_queries")):
+            lead["phrase"] = phrase
+        leads.append(lead)
+        known.add(query.casefold())
+    return dict(question=question, queries=[item["query"] for item in leads], leads=leads,
+                passage_queries=_suggestions([item.get("phrase") for item in leads]),
+                model=text(payload.get("model"),100), discarded=len(payload["leads"])-len(leads),
+                note="Review public queries before searching. Keep the same filters. Only literal support was checked.")
+
+
 def research_plan(svc, args):
     question = args.question.strip()
     if svc.config.offline or len(question) < 2:
         raise TantalusError("invalid", "Se necesita conexión y una pregunta.")
     fail = TantalusError("unavailable", "No se pudo preparar la propuesta. Puedes escribir las consultas.", status=502)
+    if args.passages:
+        return continue_research(svc, args, question, fail)
+    if args.previous_queries:
+        raise TantalusError("invalid", "Selecciona citas para continuar desde búsquedas anteriores.")
     try:
         reply = family.call("magellan", "magellan_plan", {"query": question}, timeout=110)
     except Exception as exc:

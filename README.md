@@ -16,6 +16,8 @@ Under **Search → Web → Query a CSV or TSV table**, enter a direct public HTT
 
 To compare sources by topic, enter one to four criteria on separate lines under **Synthesize and compare quotes**. Select passages from two to five snapshots, with up to twelve combinations. Each cell shows a literal quote or a gap. A gap means that no checked quote was selected. Check relevance and context before relying on the comparison.
 
+In **Research by question**, select passages under **Synthesize and compare quotes** and choose **Suggest a follow-up**. The Hub model receives your question, earlier searches and chosen excerpts. Review the quotes and choose **Edit follow-up**. You can change the queries before searching again. The selected passages stay available for the next synthesis unless removed or the domain or date filters change.
+
 Open **Synthesize and compare quotes** after reading web sources. Review the selected excerpts, enter a question and generate a synthesis. The Hub model receives your question, the selected excerpts and any comparison criteria. Hermes checks literal quotes against snapshots. Check the interpretation and source independence yourself.
 
 When comparing web sources in Search or a saved search, choose up to six extra pages linked from the same sites. The reading shows each link's origin and lists the source numbers with a complete passage for each query. The extra pages are temporary and do not change the saved leads.

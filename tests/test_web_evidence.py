@@ -571,3 +571,48 @@ def test_matching_indices(radar_svc,monkeypatch):
     assert search["hits"][0]["discovery"]["index_locales"] == ["ja","es-ES"]
     with pytest.raises(TantalusError):
         tool(radar_svc,"web_search",query="luz",languages=["en","ja"])
+
+
+@pytest.mark.parametrize("bad", ["hash", "offset", "literal", "source", "duplicate", "none", "ok"])
+def test_continue_from_passages(radar_svc, monkeypatch, bad):
+    passage = dict(url="https://example.org/a",snapshot="a"*64,text_sha256="b"*64,
+                   text="東京🌎 title here", start=20, end=34)
+    def ask(app, name, request, timeout):
+        assert request["include_domains"]==["example.org"]
+        if name=="magellan_read":
+            assert bad=="ok" and request["text_offset"]==24
+            return dict(ok=True, result=dict(passage, state="readable", text_length=34, final_url=passage["url"],
+                                             text_offset=24,text="title here"))
+        assert app=="magellan" and name=="magellan_plan"
+        assert request["queries"]==["previous"] and "text" not in request["pinned"][0]
+        proof = dict(passage, text="title here", start=24, source=0)
+        if bad=="offset":
+            proof["start"]+=1
+        if bad=="literal":
+            proof["text"]="other text"
+        if bad=="hash":
+            proof["text_sha256"]="c"*64
+        if bad=="source":
+            proof["source"]=False
+        if bad=="none":
+            return dict(ok=True,result=dict(leads=[]))
+        query="Previous" if bad=="duplicate" else "new"
+        return dict(ok=True, result=dict(plan=dict(queries=[query],passage_queries=["local"]),
+                    leads=[dict(query=query,phrase="local",reason="check",evidence=proof)]))
+    monkeypatch.setattr(space_channels.family,"call",ask)
+    r=tool(radar_svc,"web_research_plan",question="¿Otra búsqueda?",passages=[passage],
+           previous_queries=["previous"],include_domains=["example.org"])
+    if bad!="ok":
+        assert not r["leads"] and not r["queries"] and not r["passage_queries"]
+        return
+    assert r["queries"]==["new"] and r["passage_queries"]==["local"]
+    assert r["leads"][0]["citation"]["start"]==24 and r["leads"][0]["passage_index"]==1
+
+
+def test_restricted_follow_up(radar_svc, monkeypatch):
+    monkeypatch.setattr(space_channels.family,"call",lambda *a,**kw:pytest.fail("unexpected call"))
+    p=dict(url="https://example.org/a",snapshot="a"*64,text_sha256="b"*64,text="example",start=1,end=8)
+    for opts in [dict(passages=[p],exclude_domains=["example.org"]),dict(previous_queries=["query"]),
+                 dict(passages=[dict(p,start=0)]),dict(passages=[p],previous_queries=[" "])]:
+        with pytest.raises(TantalusError):
+            tool(radar_svc,"web_research_plan",question="Otra pregunta",**opts)

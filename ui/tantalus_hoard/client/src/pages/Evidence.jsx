@@ -12,6 +12,17 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
   const [results,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const [keys,choose]=useState([]);
   const [extras,add]=useState([]);
+  const [carry,retain]=useState([]);
+  const researchForm=React.useRef(null);
+  function continueWith(draft){
+    const form=researchForm.current;
+    form.elements.questions.value=draft.queries.join("\n");
+    form.elements.passage_queries.value=draft.passage_queries.join("\n");
+    form.elements.plan_question.value=draft.question;
+    retain(draft.passages);
+    suggest(null);set(null);add([]);warn(null);
+    form.elements.questions.focus();
+  }
   const [proposal,suggest]=useState(null), [planning,prepare]=useState(false);
   async function plan(form){
     prepare(true);suggest(null);warn(null);
@@ -25,7 +36,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
   function applyPlan(form){
     form.elements.questions.value=proposal.queries.join("\n");
     form.elements.passage_queries.value=proposal.passage_queries.join("\n");
-    suggest(null);warn(null);set(null);add([]);
+    suggest(null);warn(null);set(null);add([]);retain([]);
   }
 
   const count=keys.length+typed.length;
@@ -55,14 +66,22 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
       if(research&&!selection.channels.length) throw new Error(t("Selecciona al menos un canal.","Select at least one channel."));
       const result=await api.call(research?"web_research":space?"search_space_evidence":"web_evidence",{...selection,queries,...(scoped ? rules : domainOptions(f)),
         exact:f.has("exact"),resolve_doi:f.has("resolve_doi"),published_from:f.get("published_from"),published_through:f.get("published_through")});
+      add(carry);retain([]);
       set({...result,question:research?f.get("plan_question").trim():"",filters:scoped?rules:domainOptions(f)});
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-3 ss-evidence">
     <summary className="cursor-pointer font-semibold">{research?t("Investigar por preguntas","Research by question"):t("Contrastar fuentes","Compare sources")}</summary>
     <p className="help">{research?t("Busca fuentes públicas y lee más páginas si faltan coincidencias. Se priorizan las preguntas pendientes. No se guarda ninguna ficha.","Search public sources and read more pages when matches are missing. Uncovered questions take priority. No card is saved."):t("Selecciona hasta cinco enlaces HTTPS públicos sin credenciales. Magellan abre las páginas y busca los pasajes. No se envían las notas ni se modifican las fichas.", "Select up to five public HTTPS links without credentials. Magellan reads the pages and locates passages. Notes stay private and entries are unchanged.")}</p>
-    <form className="space-y-2" onSubmit={submit} onChange={()=>{set(null);warn(null)}}>
+    <form ref={researchForm} className="space-y-2" onSubmit={submit} onChange={e=>{
+      set(null);warn(null);
+      if(["include_domains","exclude_domains","published_from","published_through"].includes(e.target.name)) retain([]);
+    }}>
       <fieldset disabled={busy||planning} className="space-y-2">
+        {carry.length>0&&<div className="ss-actions">
+          <span>{carry.length} {t("pasajes anteriores para la próxima síntesis","earlier passages for the next synthesis")}</span>
+          <button type="button" className="btn" onClick={()=>retain([])}>{t("Quitar pasajes anteriores","Remove earlier passages")}</button>
+        </div>}
         {research && <>
           <details className="space-y-2">
             <summary>{t("Planificar a partir de una pregunta","Plan from a question")}</summary>
@@ -142,7 +161,7 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
         <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
       </>}
       {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
-      <Synthesis results={results} extras={extras} add={add} t={t}/>
+      <Synthesis results={results} extras={extras} add={add} t={t} continueWith={research?continueWith:null}/>
       {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
         <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
         {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
@@ -280,7 +299,8 @@ function Comparison({report,results,extras,add,t}){
   </section>;
 }
 
-function Synthesis({results,extras,add,t}){
+function Synthesis({results,extras,add,t,continueWith}){
+  const [draft,suggest]=useState(null);
   const [report,set]=useState(null), [busy,wait]=useState(false), [error,warn]=useState(null);
   const items=[];
   for(const row of results.rows){
@@ -301,6 +321,8 @@ function Synthesis({results,extras,add,t}){
     const form=new FormData(event.currentTarget);
     const criteria=form.get("criteria").split("\n").map(x=>x.trim()).filter(Boolean);
     const passages=form.getAll("passage").map(i=>items[Number(i)]);
+    const follow=continueWith&&event.nativeEvent.submitter?.name==="follow";
+    suggest(null);
     set(null);warn(null);
     if(!passages.length || passages.length>12){
       warn(new Error(t("Selecciona de 1 a 12 pasajes.","Select 1 to 12 passages.")));
@@ -308,13 +330,19 @@ function Synthesis({results,extras,add,t}){
     }
     wait(true);
     try {
+      if(follow){
+        const result=await api.call("web_research_plan",{...results.filters,question:form.get("question"),
+          passages,previous_queries:results.search_queries||results.queries});
+        suggest({...result,passages});
+        return;
+      }
       set(await api.call("web_synthesis",{...results.filters,question:form.get("question"),passages,...(criteria.length?{criteria}:{})}));
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="panel space-y-2">
     <summary className="cursor-pointer font-semibold">{t("Sintetizar y contrastar citas","Synthesize and compare quotes")}</summary>
     <p>{t("Se cotejan los pasajes con sus capturas. El modelo del Hub recibe la pregunta, los criterios y el texto seleccionado.","The excerpts are checked against snapshots. The Hub model receives your question, criteria and selected text.")}</p>
-    <form onSubmit={submit} onChange={()=>{set(null);warn(null)}}>
+    <form onSubmit={submit} onChange={()=>{set(null);warn(null);suggest(null)}}>
       <fieldset disabled={busy} className="space-y-2">
         <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={results.question||(results.search_queries||results.queries).join(" · ")}/></label>
         <label>{t("Criterios de comparación opcionales","Optional comparison criteria")}
@@ -326,9 +354,25 @@ function Synthesis({results,extras,add,t}){
           <span>{extras.includes(item)&&t("Añadido · ","Added · ")}{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
         </label>)}
         <button className="btn">{busy?t("Contrastando…","Comparing…"):t("Generar síntesis","Generate synthesis")}</button>
+        {continueWith&&<>
+          <p className="help">{t("Para investigar lo que falta, usa la pregunta y los pasajes elegidos. El modelo recibe también las consultas anteriores. Los criterios solo se usan para la comparación.","To plan a follow-up, use the question and selected passages. The model also sees the previous queries. Criteria apply only to comparisons.")}</p>
+          <button className="btn" name="follow">{t("Proponer otra ronda","Suggest a follow-up")}</button>
+        </>}
       </fieldset>
     </form>
     <ErrorBox error={error}/>
+    {draft&&<section aria-live="polite" className="space-y-2">
+      {draft.leads.map(item=><article key={item.query} className="panel space-y-1">
+        <strong>{item.query}</strong><p>{item.reason}</p>
+        <ExtLink href={item.citation.url}>{new URL(item.citation.url).hostname} ↗</ExtLink>
+        <blockquote>{item.citation.text}</blockquote>
+        <small>[{item.citation.start}, {item.citation.end})</small>
+        {item.phrase&&<p>{t("Frase local","Local phrase")} · {item.phrase}</p>}
+      </article>)}
+      {draft.leads.length?<><p>{t("Revisa las consultas públicas. Se sustituyen la pregunta, las búsquedas y las frases locales. Conservas los pasajes seleccionados para la siguiente síntesis.","Review public queries. The question, searches and local phrases will be replaced. Selected passages carry over to the next synthesis.")}</p>
+        <button type="button" className="btn" onClick={()=>continueWith(draft)}>{t("Editar nueva ronda","Edit follow-up")}</button>
+      </>:<p>{t("Sin propuestas con cita verificable.","No suggestions with verified quotations.")}</p>}
+    </section>}
     {report?.comparisons&&<Comparison {...{report,results,extras,add,t}}/>}
     {report?.findings&&<section aria-live="polite" className="space-y-2">
       <strong>{report.checked} {t("pasajes cotejados","passages checked")} · {report.discarded} {t("conclusiones descartadas","discarded findings")}</strong>
