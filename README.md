@@ -2,6 +2,8 @@
 
 # Hermes's Hoard
 
+On research citations, **Find quote in original** links to the PDF page or asks a compatible browser to highlight the text. In a report, use the citation label. Repeated text or changes on the live page can affect the match. Check the snapshot and offsets.
+
 In the delivery comparison, select **Look up the product on Amazon.es** to include public product links from one results window. The count shows how many of these candidates Hermes checked. A listing alone cannot win. Links-only mode skips this search.
 
 Select **Find product pages by URL path** in the delivery comparison to look for common shop paths. This can be combined with short searches. Submitted links stay first. For board games, extra words in the cart title can indicate a different edition. An ambiguous title stays pending. Check how many product paths were examined and whether the store actually confirmed the item and shipping.

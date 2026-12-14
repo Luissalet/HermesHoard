@@ -1,5 +1,7 @@
 # Hermes y Faustus
 
+In `web_citation` and `web_synthesis`, `jump_url` can link to quoted public text or a PDF page. Check `jump_kind` for `text` or `pdf`. Keep the original URL, snapshot and offsets for verification. Browsers can miss a phrase or select another occurrence. A live page can change.
+
 In `offer_research`, set `amazon_catalog=true` to send the product term to Amazon.es and read one public results window. Repeat it with the continuation. Inspect `store_coverage.amazon_catalog`, `checked_amazon` and `issues`. Links and advertised prices cannot confirm delivery. Links-only mode skips this search.
 
 In `offer_research`, set `product_paths=true` to add a store path search. It can be combined with `expand_stores` and is ignored with `search=false`. Inspect `store_coverage.product_paths`, `checked_paths` and `issues`. A path is a discovery hint, never a quote.

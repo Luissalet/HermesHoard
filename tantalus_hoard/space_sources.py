@@ -5,7 +5,7 @@ from datetime import date
 import hashlib
 from ipaddress import ip_address
 import re
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -378,6 +378,41 @@ class CitationArgs(SourceRules):
     context_chars: int = Field(400, ge=0, le=2000, description="Characters before and after the quotation")
 
 
+def add_locator(target, kind):
+    """Provide a navigation hint. The source URL and snapshot stay unchanged."""
+    url = target.get("final_url", "")
+    if "#" in url or not url.startswith("https://"):
+        return
+    if kind == "pdf" and type(target.get("page")) is int and target["page"] > 0:
+        link = url + "#page=" + str(target["page"])
+    elif kind == "text":
+        # A text fragment cannot match across block boundaries. Prefer a
+        # complete line over the cut edges of a multi-paragraph passage.
+        lines = [" ".join(line.split()) for line in target["text"].splitlines()]
+        inside = [line for line in lines[1:-1] if len(line) >= 24]
+        text = max(inside or lines, key=len, default="")
+        words = list(re.finditer(r"\w+", text))
+        if not words:
+            return
+        text = text[words[0].start():words[-1].end()]
+        if len(text) < 24:
+            return
+        spans = [text]
+        # Range delimiters belong to the directive, never to the quoted text.
+        if len(text) > 160:
+            first = next((w.end() for w in re.finditer(r"\w+", text) if w.end() >= 48), None)
+            last = next((w.start() for w in reversed(list(re.finditer(r"\w+", text)))
+                         if w.start() <= len(text)-48), None)
+            if first is None or last is None or first >= last:
+                return
+            spans = [text[:first], text[last:]]
+        link = url + "#:~:text=" + ",".join(quote(s, safe="").replace("-", "%2D") for s in spans)
+    else:
+        return
+    if len(link) <= 2000:
+        target.update(jump_url=link, jump_kind=kind)
+
+
 def citation(svc, args, *, expand=False):
     if svc.config.offline:
         raise TantalusError("invalid", "Sin conexión.")
@@ -447,6 +482,10 @@ def citation(svc, args, *, expand=False):
             raise invalid
         result["selection"] = dict(url=url, snapshot=args.snapshot, text_sha256=args.text_sha256,
                                    start=begin, end=end, text=value)
+    if result.get("document_format") == "pdf":
+        add_locator(result, "pdf")
+    elif not (p.get("reader") or p.get("document_format") or p.get("file_sha256") or p.get("units")):
+        add_locator(result, "text")
     return result
 
 

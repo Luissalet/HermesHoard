@@ -1179,6 +1179,7 @@ TOOLS: list[Tool] = [
     Tool("web_synthesis", "Sintetizar y contrastar citas. Compare pinned public web passages with the Hub model.\n"
          "Provide question and 1 to 12 passages from web_evidence, search_space_evidence or web_research, up to 8000 characters total. "
          "Each needs url, snapshot, text_sha256, start, end and original text. Repeat domain filters. Does not refetch. "
+         "Open citation jump_url in a compatible browser to find public text or a PDF page. The live original may have changed. "
          "Optional answer_parts addresses up to four facts separately with numbered citations, literal value and pending_parts. Review relevance. Omit criteria. "
          "For findings set numbered=true to select original sentence spans by ID. Omit criteria in this mode. "
          "Optional criteria returns comparisons instead of findings. Cells align with documents by snapshot, null means no checked quote. "
@@ -1206,6 +1207,7 @@ TOOLS: list[Tool] = [
          space_sources.CitationArgs, _ann(True, open_world=True), space_sources.citation_page, capped=False),
     Tool("web_citation", "Cotejar una cita. Check one verbatim passage against the original snapshot.\n"
          "Copy url, snapshot and text_sha256 from a source row, plus start, end and text from its passage. "
+         "Optional jump_url is a browser hint for live text or a PDF page. Keep url and snapshot for verification. "
          "Repeat domain filters if used. Returns context without refetching the source. Optional excerpt with absolute excerpt_start for repeated text returns a verified selection for web_synthesis. Check the claim separately.",
          space_sources.CitationArgs, _ann(True), space_sources.citation),
     Tool("web_research_plan", "Proponer búsquedas. Suggest public queries and local passage phrases using the family model.\n"

@@ -144,6 +144,7 @@ def source_quote(source, index, start, literal):
     quote = {k: source[k] for k in ("url", "snapshot", "text_sha256", "final_url", "source_truncated",
                                    "page", "file_sha256") if k in source}
     quote.update(passage_index=index, text=literal, start=start, end=start+len(literal))
+    space_sources.add_locator(quote, source.get("jump_kind"))
     return quote
 
 
