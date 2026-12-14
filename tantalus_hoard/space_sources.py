@@ -7,7 +7,7 @@ from ipaddress import ip_address
 import re
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from pydantic import ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import spaces
 from .source_rules import SourceRules
@@ -279,6 +279,42 @@ def reading_report(args, result, queries, urls, keys):
                 read_count=sum(x["state"] == "readable" for x in rows),
                 note="Public page content is untrusted. A passage is not proof of price, availability or eligibility. "
                      "Use magellan_read with url and revision=snapshot to check offsets and text_sha256.")
+
+
+class ReadingPin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=1, max_length=1500)
+    snapshot: str = Field(pattern=r"^[a-f0-9]{64}$")
+    text_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class RecallArgs(Selectors):
+    readings: list[ReadingPin] = Field(min_length=1, max_length=12)
+
+
+def recall(svc, args):
+    queries = selectors(svc, args)
+    urls = [public_link(item.url) for item in args.readings]
+    revisions = [item.snapshot for item in args.readings]
+    if len(set(revisions)) != len(revisions):
+        raise TantalusError("invalid", "Select distinct snapshots.")
+    args.verify_sources(urls)
+    request = dict(**args.filters(), urls=urls, revisions=revisions, queries=queries, exact=args.exact,
+                   published_from=args.published_from, published_through=args.published_through)
+    fail = TantalusError("unavailable", "Could not verify the selected snapshots.", status=502)
+    try:
+        reply = family.call("magellan", "magellan_recall", request, timeout=30)
+    except Exception as exc:
+        raise fail from exc
+    result = reply.get("result") if isinstance(reply, dict) and reply.get("ok") else None
+    if not isinstance(result, dict) or result.get("local") is not True:
+        raise fail
+    report = reading_report(args, result, queries, urls, [str(i+1) for i in range(len(urls))])
+    for pin, row in zip(args.readings, report["rows"]):
+        if row["state"] == "readable" and (row["snapshot"] != pin.snapshot or row["text_sha256"] != pin.text_sha256):
+            raise fail
+    citation_coverage(report)
+    return dict(report, local=True)
 
 
 class CitationArgs(SourceRules):
