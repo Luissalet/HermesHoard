@@ -208,6 +208,6 @@ Desde Buscar, **Fichas recientes** guarda en el navegador las últimas fichas ab
 
 ## Referencias de precio y sesiones guardadas
 
-El radar compara cada oferta con el precio medio de las cadenas. Descarta los precios alejados del habitual del formato y no usa el de la propia tienda como referencia. Si la única cadena pide mucho más que el resto de tiendas, la referencia es el precio normal de estas. El evento guarda `reference_price` y `reference_from`.
+El radar compara cada oferta con el precio mediano de las cadenas. Descarta los precios alejados del habitual del formato y no usa el de la propia tienda como referencia. Si la única cadena pide mucho más que el resto de tiendas, la referencia es el precio normal de estas. El evento guarda `reference_price` y `reference_from`.
 
 `x_status` devuelve `session_expires_ts` y `session_days_left`. Hermes avisa siete días y un día antes de que caduque la sesión de X o de Facebook, y una vez cuando se pierde. Solo guarda la fecha de la cookie, nunca su valor.
