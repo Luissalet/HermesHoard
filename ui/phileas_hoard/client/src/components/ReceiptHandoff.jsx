@@ -13,7 +13,9 @@ const copy = {
     inventoryOutcome: "Inventario", ledgerOutcome: "Conciliación", applied: "Cantidades aplicadas",
     noApplied: "No se han aplicado cantidades.", matched: "Importe conciliado", remaining: "Importe por conciliar",
     noReceived: "La recepción figura con cantidad cero en todas las líneas.",
-    failed: "No se ha podido completar el envío. Reinténtalo." },
+    failed: "No se ha podido completar el envío. Reinténtalo.", refused: "El destino no ha aceptado el envío. Revisa los datos.",
+    amount_exceeds_movement: "El importe supera lo que queda por conciliar en ese movimiento.", currency_mismatch: "El movimiento está en otra moneda.",
+    expense_not_found: "Ese movimiento ya no existe o no es un gasto.", unknown_place: "Esa ubicación ya no existe.", not_found: "Esa ubicación ya no existe." },
   en: { inventory: "Send to inventory", ledger: "Reconcile movement", paid: "Paid",
     pending: "The destination is still processing the delivery.", check: "Check again", saved: "Delivery confirmed",
     missing: "Enter the revision of the destination record.", project: "Link a project to the order to send the receipt.",
@@ -21,7 +23,9 @@ const copy = {
     inventoryOutcome: "Inventory", ledgerOutcome: "Reconciliation", applied: "Applied quantities",
     noApplied: "No quantities applied.", matched: "Matched amount", remaining: "Amount left to reconcile",
     noReceived: "All quantities in this receipt are zero.",
-    failed: "Could not complete the delivery. Try again." },
+    failed: "Could not complete the delivery. Try again.", refused: "The destination refused the request. Check the details.",
+    amount_exceeds_movement: "The amount is more than what is left to reconcile on that movement.", currency_mismatch: "The movement is in another currency.",
+    expense_not_found: "That movement no longer exists or is not an expense.", unknown_place: "That location no longer exists.", not_found: "That location no longer exists." },
 };
 
 function Outcome({ handoff, receipt, ledger, currency, lang, scale, t }) {
@@ -87,7 +91,8 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
       }
       const errors = { missing_destination_revision: "missing", missing_purchase_project: "project",
         missing_document_revision: "documentRevision", missing_received_quantities: "noReceived" };
-      setState(result.status === "pending" ? "pending" : errors[result.detail] || "failed");
+      const refused = result.status === "failed" && !result.retryable && (t[result.code] ? result.code : "refused");
+      setState(result.status === "pending" ? "pending" : errors[result.detail] || refused || "failed");
     } catch {
       setState("failed");
     } finally {

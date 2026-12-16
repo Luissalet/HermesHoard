@@ -1,7 +1,7 @@
 """Import ordered lines and record each partial delivery against its shipment."""
 
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from urllib.parse import quote
 
@@ -27,6 +27,7 @@ class QuantityLine(Increment):
 
 
 class PurchaseLine(QuantityLine):
+    title: str | None = None
     quantity: FiniteFloat = Field(ge=0)
     expected_minor: int | None = None
 
@@ -61,6 +62,7 @@ class PackageReceipt(ShipmentQuery):
     package: str
     request_id: str
     lines: list[Increment] | None = None
+    received_on: date | None = Field(None, description="Day it arrived, when it was not today")
 
 
 class ReceiptPackageEdit(ShipmentQuery):
@@ -71,6 +73,7 @@ class ReceiptPackageEdit(ShipmentQuery):
 class ReceiptEdit(ShipmentQuery):
     request_id: str
     lines: list[Increment] = Field(min_length=1)
+    received_on: date | None = Field(None, description="Day it arrived, when it was not today")
 
 
 class RevisedQuantity(BaseModel):
@@ -260,7 +263,17 @@ def active_order_quantities(store):
             for row in rows]
 
 
-def record_receipt(store, row, request_id, ordered_lines, package=None):
+def arrival(day):
+    """The moment kept for a delivery: now, or noon of the day it is said to have arrived."""
+    now = datetime.now().astimezone()
+    if day is None or day == now.date():
+        return now.astimezone(timezone.utc).isoformat()
+    if day > now.date():
+        raise HTTPException(422, detail="future_delivery_date")
+    return datetime.combine(day, time(12)).astimezone().isoformat()
+
+
+def record_receipt(store, row, request_id, ordered_lines, package=None, received_on=None):
     extra = row.get("extra") or {}
     order = extra.get("purchase_order")
     known = {line["line_id"]: line for line in order["lines"]} if order else {}
@@ -269,7 +282,7 @@ def record_receipt(store, row, request_id, ordered_lines, package=None):
     lines = [{**known[line.line_id], "quantity": line.quantity} for line in ordered_lines]
     for line in lines:
         line.pop("expected_minor", None)
-    receipt = {"id": request_id, "received_at": datetime.now(timezone.utc).isoformat(), "lines": lines}
+    receipt = {"id": request_id, "received_at": arrival(received_on), "lines": lines}
     order["receipts"].append(receipt)
     row = store.update_shipment(row["id"], extra=extra)
     result = {**receipt, "url": receipt_url(row["id"], request_id)}
@@ -285,7 +298,7 @@ def receive(modules, args):
     store = svc.store
 
     def write():
-        return record_receipt(store, store.shipment(args.shipment), args.request_id, args.lines)
+        return record_receipt(store, store.shipment(args.shipment), args.request_id, args.lines, received_on=args.received_on)
 
     return family.once(store.db, "shipment_receive_lines", args, write)
 
@@ -298,7 +311,7 @@ def receive_package_plan(modules, args):
         _, order = lookup(modules, args.shipment)
         _, package = lookup(modules, args.package)
         if args.lines:
-            return record_receipt(store, order, args.request_id, args.lines, package)
+            return record_receipt(store, order, args.request_id, args.lines, package, args.received_on)
         if args.lines is not None:
             return family.failed(args.request_id, "missing_received_quantities")
         plans = package_plans.for_order(store, order, package["id"])
@@ -306,7 +319,7 @@ def receive_package_plan(modules, args):
                    for plan in plans for line in plan["lines"] if line["remaining"] > 0]
         if not pending:
             return family.failed(args.request_id, "no_pending_package_lines")
-        return record_receipt(store, order, args.request_id, pending, package)
+        return record_receipt(store, order, args.request_id, pending, package, args.received_on)
 
     return family.once(store.db, "shipment_receive_package_plan", args, write)
 
@@ -472,7 +485,7 @@ OPERATIONS = {
     "shipment_purchase_lines": (ShipmentQuery, get, "Read ordered, received and pending quantities and the expected packages and recorded deliveries for each line."),
     "shipment_purchase_line_add": (LineAdd, add_line, "Add a local purchase line to an existing shipment."),
     "shipment_purchase_quantity_set": (OrderedQuantity, set_ordered_quantity, "Change the ordered quantity of a line while keeping its receipts and package plans."),
-    "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its original purchase lines."),
+    "shipment_receive_lines": (ReceiptEdit, receive, "Record a partial shipment receipt against its purchase lines, today or on the day it arrived."),
     "shipment_correct_receipt": (ReceiptCorrection, correct, "Correct recorded quantities on an existing receipt in Hermes."),
     "shipment_receive_package_plan": (PackageReceipt, receive_package_plan, "Record expected or explicitly received quantities of a package as a linked receipt."),
     "shipment_package_plan_set": (PackagePlanEdit, set_package_plan, "Set the expected order quantities for a tracked package."),
