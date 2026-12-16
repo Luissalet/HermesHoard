@@ -58,3 +58,41 @@ def test_receipt_handoff_recovers_the_destination_after_a_lost_reply(tmp_path, m
             assert line["quantity"] == 1.25 and sent["payload"]["shipment"] == registered["result"]
         data = client.get("/api/shipment-purchase-lines", params={"shipment": shipment}).json()["order"]
         assert data["receipts"][0]["handoffs"][result["request_id"]]["result"] == confirmed
+
+
+def test_a_refused_payment_can_be_sent_again_with_other_amounts(tmp_path, monkeypatch):
+    monkeypatch.setenv("PHILEAS_OFFLINE", "1")
+    monkeypatch.setenv("HOARD_EVENTS", "0")
+    app = create_app(tmp_path, port=5221)
+    with TestClient(app, base_url="http://localhost:5221") as client:
+        client.put("/api/modules/shipments", json={"enabled": True}).raise_for_status()
+        svc = app.state.modules["shipments"].app.state.services
+        item = {"uri": "hoard://cookhoard/item/sample", "revision": "4"}
+        order = {"v": 1, "request_id": "order", "flow_id": "flow", "origin": item, "scope": {"sphere": "personal"},
+                 "project": {"uri": "hoard://atlas/project/sample", "revision": "1"},
+                 "payload": {"order_ref": "QA order", "currency": "EUR",
+                             "lines": [{"line_id": "a", "item": item, "quantity": 3, "unit": "kg"}]}}
+        shipment = client.post("/api/shipment-purchase-lines", json=order).json()["result"]["uri"].rsplit("/", 1)[-1]
+        client.post("/api/shipment-purchase-receipts", json={
+            "shipment": shipment, "request_id": "parcel", "lines": [{"line_id": "a", "quantity": 2}]}).raise_for_status()
+        target = {"uri": "hoard://ledger/tx/sample", "revision": "2"}
+        sent = []
+
+        def receiver(app, tool, args):
+            ident = args["request_id"]
+            if tool == "family_delivery_get":
+                return {"ok": True, "result": {"status": "missing", "request_id": ident}}
+            paid = args["payload"]["lines"][0]["paid_minor"]
+            sent.append(paid)
+            if paid > 500:
+                return {"ok": True, "result": {"status": "failed", "request_id": ident,
+                                               "code": "amount_exceeds_movement", "retryable": False}}
+            return {"ok": True, "result": {"status": "done", "request_id": ident, "result": target, "outputs": [], "details": {}}}
+
+        monkeypatch.setattr(svc, "_hub_call", receiver)
+        args = {"shipment": shipment, "receipt": "parcel", "movement": target, "payments": {"a": 900}}
+        assert client.post("/api/shipment-delivery-ledger", json=args).json()["code"] == "amount_exceeds_movement"
+        corrected = client.post("/api/shipment-delivery-ledger", json={**args, "payments": {"a": 400}}).json()
+        assert corrected["status"] == "done"
+        assert client.post("/api/shipment-delivery-ledger", json={**args, "payments": {"a": 400}}).json() == corrected
+        assert sent == [900, 400]

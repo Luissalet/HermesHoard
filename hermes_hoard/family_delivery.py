@@ -105,6 +105,17 @@ async def resolve(target, scope):
     return None
 
 
+def rejected(response):
+    """The destination refused the request and wrote nothing, so the same transfer can be sent again with other data."""
+    return response.get("status") == "failed" and not response.get("retryable")
+
+
+def forget(db, request_id):
+    with db.transaction():
+        db.execute("DELETE FROM family_outbox WHERE request_id = ?", (request_id,))
+        db.execute("DELETE FROM family_deliveries WHERE request_id = ?", (request_id,))
+
+
 def outgoing_request_id(operation, identity):
     return "hermes-" + key([operation, identity])
 
