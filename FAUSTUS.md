@@ -134,6 +134,8 @@ La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módul
 
 `shipment_send_delivery_lines` envía las cantidades de una recepción a una ubicación de despensa o inventario. `shipment_reconcile_receipt` concilia los importes de esa recepción en unidades monetarias menores con un movimiento. Ambas herramientas conservan la referencia confirmada por el destino. `shipment_package_receipts` muestra las conciliaciones confirmadas con la URI y el localizador del movimiento.
 
+`shipment_receive_lines` y `shipment_receive_package_plan` aceptan `received_on` para apuntar el día en que llegó la entrega. Las líneas de `track_purchase_lines` pueden llevar `title`, que se muestra en la ficha y viaja al inventario. Si el destino rechaza un envío, se puede repetir con otros importes o cantidades.
+
 `shipment_send_receipts_inventory` envía las recepciones de un pedido a la ubicación indicada. Si indicas `package`, solo se envían las recepciones vinculadas a ese paquete. Devuelve cada resultado y el total de envíos confirmados, en curso, con error o ya dirigidos a otra ubicación.
 
 `shipment_pickup_to_agenda` envía la fecha de recogida a Agenda con un hito estable. `agenda_apply_change` aplica una edición recibida de Agenda al envío original y devuelve su localizador y revisión.
@@ -203,3 +205,9 @@ Desde Buscar, **Fichas recientes** guarda en el navegador las últimas fichas ab
 `product_memory_get` consulta la ficha central de un vigilante o producto a partir de su dirección. `product_memory_save` publica el título, el estado y la dirección en el ámbito personal. Si el servicio no responde y el cliente conserva el envío, la operación devuelve `queued`.
 
 `watcher_family_search` busca fichas de la familia en la memoria central. `watcher_from_family` lee la ficha de origen, crea o recupera el vigilante y devuelve la dirección exacta en Hermes. El vigilante conserva un enlace de vuelta y publica la referencia mediante el servicio de enlaces de la familia.
+
+## Referencias de precio y sesiones guardadas
+
+El radar compara cada oferta con el precio medio de las cadenas. Descarta los precios alejados del habitual del formato y no usa el de la propia tienda como referencia. Si la única cadena pide mucho más que el resto de tiendas, la referencia es el precio normal de estas. El evento guarda `reference_price` y `reference_from`.
+
+`x_status` devuelve `session_expires_ts` y `session_days_left`. Hermes avisa siete días y un día antes de que caduque la sesión de X o de Facebook, y una vez cuando se pierde. Solo guarda la fecha de la cookie, nunca su valor.
