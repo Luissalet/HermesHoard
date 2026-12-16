@@ -88,7 +88,7 @@ async def deliver(modules, args, *, ledger):
         raise HTTPException(422, detail="missing_destination_revision")
     inventory_items = order.get("inventory_items", {})
     received = [{"line_id": line["line_id"], "item": inventory_items.get(line["line_id"], line["item"]),
-                 "quantity": line["quantity"], "unit": line["unit"]}
+                 "quantity": line["quantity"], "unit": line["unit"], **({"label": line["title"]} if line.get("title") else {})}
                 for line in receipt["lines"] if line["quantity"] > 0]
     if ledger:
         quantities = {}

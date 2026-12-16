@@ -9,19 +9,19 @@ import ReceiptInventoryBatch from "./ReceiptInventoryBatch.jsx";
 import ReceiptCorrection from "./ReceiptCorrection.jsx";
 import InventoryItemForm from "./InventoryItemForm.jsx";
 import PurchaseLineForm, { ProjectForm, requestId } from "./PurchaseLineForm.jsx";
-import { fillMissingQuantities } from "./receipt-draft.js";
+import { fillMissingQuantities, localDay } from "./receipt-draft.js";
 
 const PurchasePackagePlans = lazy(() => import("./PurchasePackagePlans.jsx"));
 
 const copy = {
   es: { title: "Líneas del pedido", origin: "Pedido de origen", ordered: "Pedida", received: "Recibida", pending: "Pendiente", surplus: "Recibido de más",
-    quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
+    arrived: "Día de llegada", quantity: "Cantidad de esta entrega", record: "Registrar entrega", receipts: "Entregas registradas",
     fill: "Rellenar cantidades pendientes", loadingPlans: "Cargando paquetes previstos…", returnPending: "Volver a recepciones pendientes",
     returnHistory: "Volver al historial de recepciones", failed: "No se ha podido registrar la entrega. Reinténtalo.", saved: "Entrega registrada.",
     source: "Artículo de origen", lineLink: "Copiar enlace de la línea", loading: "Cargando líneas del pedido…",
     loadError: "No se han podido cargar las líneas del pedido.", retry: "Reintentar", link: "Copiar enlace de la recepción", missingLine: "No se ha encontrado esa línea en el pedido.", missingReceipt: "No se ha encontrado esa recepción en el envío." },
   en: { title: "Order lines", origin: "Original order", ordered: "Ordered", received: "Received", pending: "Pending", surplus: "Received in excess",
-    quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
+    arrived: "Arrival day", quantity: "Quantity in this delivery", record: "Record delivery", receipts: "Recorded deliveries",
     fill: "Fill outstanding quantities", loadingPlans: "Loading expected packages…", returnPending: "Back to pending receipts",
     returnHistory: "Back to receipt history", failed: "Could not record the delivery. Try again.", saved: "Delivery recorded.",
     source: "Original item", lineLink: "Copy line link", loading: "Loading order lines…",
@@ -38,6 +38,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
   const t = copy[lang] || copy.es;
   const { data, error: loadError, reload } = useLoad(() => load(shipment), [shipment]);
   const [values, setValues] = useState({});
+  const [day, setDay] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -95,7 +96,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
   async function record(event) {
     event.preventDefault();
     if (!lines.length || busy) return;
-    const draft = JSON.stringify(lines);
+    const draft = JSON.stringify([lines, day]);
     if (attempt.current?.draft !== draft) {
       attempt.current = { draft, id: requestId("receipt") };
     }
@@ -105,11 +106,12 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
     try {
       const response = await fetch("/api/shipment-purchase-receipts", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ shipment, request_id: attempt.current.id, lines }),
+        body: JSON.stringify({ shipment, request_id: attempt.current.id, lines, received_on: day || undefined }),
       });
       if (!response.ok || (await response.json()).status !== "done") throw new Error();
       await reload();
       setValues({});
+      setDay("");
       attempt.current = null;
       setSaved(true);
     } catch {
@@ -157,6 +159,10 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
             shipment={shipment} reload={reload} />
           <InventoryItemForm shipment={shipment} line={line} lang={lang} reload={reload} />
         </div>)}
+        {lines.length > 0 && <label className="flex flex-wrap items-center gap-2">
+          <span>{t.arrived}</span>
+          <input type="date" form={draftForm} value={day} max={localDay()} disabled={busy} onChange={(event) => setDay(event.target.value)} />
+        </label>}
         {order.lines.some((line) => line.pending > 0) && <Busy type="submit" form={draftForm} className="btn btn-sm"
           busy={busy} disabled={!lines.length}>{t.record}</Busy>}
       <Suspense fallback={<p className="help" role="status">{t.loadingPlans}</p>}>

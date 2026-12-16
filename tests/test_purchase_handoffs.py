@@ -96,3 +96,33 @@ def test_a_refused_payment_can_be_sent_again_with_other_amounts(tmp_path, monkey
         assert corrected["status"] == "done"
         assert client.post("/api/shipment-delivery-ledger", json={**args, "payments": {"a": 400}}).json() == corrected
         assert sent == [900, 400]
+
+
+def test_a_delivery_keeps_its_day_and_the_names_of_its_lines(tmp_path, monkeypatch):
+    monkeypatch.setenv("PHILEAS_OFFLINE", "1")
+    monkeypatch.setenv("HOARD_EVENTS", "0")
+    app = create_app(tmp_path, port=5221)
+    with TestClient(app, base_url="http://localhost:5221") as client:
+        client.put("/api/modules/shipments", json={"enabled": True}).raise_for_status()
+        svc = app.state.modules["shipments"].app.state.services
+        item = {"uri": "hoard://cookhoard/menu-purchase/sample", "locator": "line:a", "revision": "4"}
+        order = {"v": 1, "request_id": "order", "flow_id": "flow", "origin": item, "scope": {"sphere": "personal"},
+                 "project": {"uri": "hoard://atlas/project/sample", "revision": "1"},
+                 "payload": {"order_ref": "QA order", "currency": "EUR",
+                             "lines": [{"line_id": "a", "title": "Example tape", "item": item, "quantity": 3, "unit": "ud"}]}}
+        shipment = client.post("/api/shipment-purchase-lines", json=order).json()["result"]["uri"].rsplit("/", 1)[-1]
+        first = {"shipment": shipment, "request_id": "parcel", "received_on": "2026-01-15", "lines": [{"line_id": "a", "quantity": 2}]}
+        receipt = client.post("/api/shipment-purchase-receipts", json=first).json()["details"]["receipt"]
+        assert receipt["received_at"].startswith("2026-01-15T12:00:00") and receipt["lines"][0]["title"] == "Example tape"
+        assert client.post("/api/shipment-purchase-receipts", json={**first, "request_id": "late", "received_on": "2999-01-01"}).status_code == 422
+        sent = []
+
+        def receiver(app, tool, args):
+            sent.append(args)
+            return {"ok": True, "result": {"status": "done", "request_id": args["request_id"], "result": item, "outputs": [], "details": {}}}
+
+        monkeypatch.setattr(svc, "_hub_call", receiver)
+        place = {"uri": "hoard://homehoard/container/box", "revision": "1"}
+        client.post("/api/shipment-delivery-inventory", json={"shipment": shipment, "receipt": "parcel", "place": place}).raise_for_status()
+        assert sent[0]["payload"]["lines"][0]["label"] == "Example tape"
+        assert sent[0]["payload"]["received_at"] == receipt["received_at"]

@@ -6,6 +6,7 @@ import { ReceiptLedgerHandoff } from "./ReceiptHandoff.jsx";
 import { requestId } from "./PurchaseLineForm.jsx";
 import PackagePicker from "./PackagePicker.jsx";
 import { clock, locale } from "../format.js";
+import { localDay } from "./receipt-draft.js";
 
 const endpoint = "/api/shipment-receipt-packages";
 const copy = {
@@ -13,14 +14,14 @@ const copy = {
     change: "Cambiar paquete", unlink: "Quitar vínculo", loaded: "Paquete vinculado.", removed: "Vínculo quitado.",
     saveError: "No se ha podido guardar el vínculo.", reverseError: "No se han podido consultar las recepciones de este paquete.",
     receive: "Registrar lo previsto", remaining: "Por recibir", receivedAll: "Previsión recibida", received: "Recibido",
-    partial: "Registrar otras cantidades", amount: "Cantidad recibida", savePartial: "Registrar estas cantidades", inventory: "Inventario",
+    partial: "Registrar otras cantidades", arrived: "Día de llegada", amount: "Cantidad recibida", savePartial: "Registrar estas cantidades", inventory: "Inventario",
     today: "Volver a Hoy", receiptHistory: "Ver historial del paquete", loadingPlans: "Cargando previsión…", emptyPlans: "Este paquete no tiene previsiones.",
     recorded: "Recepción registrada.", recordError: "No se ha podido registrar la recepción. Reinténtalo." },
   en: { title: "Receipts in this package", plans: "Expected in this package", shipment: "Package", receipt: "Receipt", link: "Link package",
     change: "Change package", unlink: "Unlink package", loaded: "Package linked.", removed: "Package unlinked.",
     saveError: "Could not save the package link.", reverseError: "Could not load the receipts in this package.",
     receive: "Record expected delivery", remaining: "Still to receive", receivedAll: "Expected delivery received", received: "Received",
-    partial: "Record different quantities", amount: "Received quantity", savePartial: "Record these quantities", inventory: "Inventory",
+    partial: "Record different quantities", arrived: "Arrival day", amount: "Received quantity", savePartial: "Record these quantities", inventory: "Inventory",
     today: "Back to Today", receiptHistory: "View package history", loadingPlans: "Loading expected delivery…", emptyPlans: "This package has no expected deliveries.",
     recorded: "Delivery recorded.", recordError: "Could not record the delivery. Try again." },
 };
@@ -63,13 +64,17 @@ export function ReceiptPackage({ shipment, receipt, lang, reload }) {
 
 function PackageQuantities({ plan, t, busy, onRecord }) {
   const [values, setValues] = useState({});
+  const [day, setDay] = useState("");
   const lines = Object.entries(values).map(([line_id, value]) => ({ line_id, quantity: Number(value) }))
     .filter((line) => line.quantity > 0);
 
   async function submit(event) {
     event.preventDefault();
     if (busy || !lines.length) return;
-    if (await onRecord(lines)) setValues({});
+    if (await onRecord(lines, day)) {
+      setValues({});
+      setDay("");
+    }
   }
 
   return <details>
@@ -80,6 +85,10 @@ function PackageQuantities({ plan, t, busy, onRecord }) {
         <input type="number" step="any" min="0" value={values[line.line_id] ?? ""} disabled={busy}
           onChange={(event) => setValues({ ...values, [line.line_id]: event.target.value })} />
       </label>)}
+      <label className="flex flex-wrap items-center gap-2">
+        <span>{t.arrived}</span>
+        <input type="date" value={day} max={localDay()} disabled={busy} onChange={(event) => setDay(event.target.value)} />
+      </label>
       <Busy className="btn btn-sm min-h-11" type="submit" busy={busy} disabled={!lines.length}>{t.savePartial}</Busy>
     </form>
   </details>;
@@ -120,9 +129,9 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
     return () => cancelAnimationFrame(frame);
   }, [focusPlans, plansLoaded]);
 
-  async function record(order, lines) {
+  async function record(order, lines, day) {
     if (busy) return false;
-    const draft = { shipment: order, package: shipment, lines };
+    const draft = { shipment: order, package: shipment, lines, received_on: day || undefined };
     const signature = JSON.stringify(draft);
     if (attempts.current.get(order)?.signature !== signature) {
       attempts.current.set(order, { signature, id: requestId("package-receipt") });
@@ -177,7 +186,7 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
                 <Busy className="btn btn-sm min-h-11" type="button" disabled={!!busy}
                   busy={busy === plan.order.shipment} onClick={() => void record(plan.order.shipment)}>{t.receive}</Busy>
               </> : <p className="help">{t.receivedAll}</p>}
-              <PackageQuantities plan={plan} t={t} busy={!!busy} onRecord={(lines) => record(plan.order.shipment, lines)} />
+              <PackageQuantities plan={plan} t={t} busy={!!busy} onRecord={(lines, day) => record(plan.order.shipment, lines, day)} />
             </li>;
           })}
         </ul> : <p className="help" role="status">{error ? t.reverseError : data ? t.emptyPlans : t.loadingPlans}</p>}
