@@ -289,6 +289,7 @@ class XTips:
         self.clock = clock
         self._lock = threading.Lock()
         self.last_summary: dict[str, Any] = {}
+        self.sessions: Any = None              # SessionWatch: when the saved login expires
 
     # -- settings
     def interval_s(self) -> float:
@@ -362,6 +363,7 @@ class XTips:
                 "next_run_ts": float(self.get("x.next_run_ts", "0") or 0) or None,
                 "session": self.get("x.session", "") or "unknown",
                 "session_checked_ts": float(self.get("x.session_ts", "0") or 0) or None,
+                **(self.sessions.status("x") if self.sessions is not None else {}),
                 "sources": srcs, "last": self.last_summary}
 
 
