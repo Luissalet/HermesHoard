@@ -31,6 +31,7 @@ from __future__ import annotations
 import os
 import sys
 import threading
+import logging
 import time
 from contextlib import contextmanager
 from datetime import datetime
@@ -96,6 +97,9 @@ def _wait_profile_free(profile: Path, timeout_s: float = 20.0) -> bool:
             pass
         time.sleep(0.3)
     return False
+
+
+log = logging.getLogger("tantalus.fetch")
 
 
 class Fetcher(_CommonsFetcher):
@@ -181,9 +185,13 @@ class Fetcher(_CommonsFetcher):
             out["error"] = self._rung_unavailable_text(self.profile) if rung is not None else "the browser rung is disabled"
             return out
 
+        seen: dict[str, Any] = {}
+
         def has_session(ctx: Any) -> Optional[bool]:
+            from ..session_watch import read_session
             try:
-                return any(c.get("name") == "auth_token" for c in ctx.cookies(["https://x.com"]))
+                seen["logged_in"], seen["expires"] = read_session("x", ctx.cookies(["https://x.com"]))
+                return seen["logged_in"]
             except Exception:  # noqa: BLE001
                 return None
 
@@ -247,6 +255,18 @@ class Fetcher(_CommonsFetcher):
                 return out
             finally:
                 rung._gate.release()
+                self.report_session("x", seen.get("logged_in"), seen.get("expires"))
+
+    #: Set by the services: ``(site, logged_in, expires_ts)`` after each read that looked at a saved session.
+    on_session: Any = None
+
+    def report_session(self, site: str, logged_in: Optional[bool], expires_ts: Optional[float]) -> None:
+        if self.on_session is None or logged_in is None:
+            return
+        try:
+            self.on_session(site, logged_in, expires_ts)
+        except Exception as exc:  # noqa: BLE001 - a notice never spoils a read
+            log.warning("session notice failed: %s", exc)
 
     def open_plain_window(self, url: str, *, timeout_s: float = 900.0, popen: Any = None) -> dict[str, Any]:
         """Open ``url`` in an ordinary window of the shared profile: the browser started as a plain program, with no

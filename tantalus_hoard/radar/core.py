@@ -11,8 +11,8 @@ reads them for every availability watcher that turns it on (``config.radar.enabl
 * the product pages (``/p/<slug>``) of the matching products, a few per cycle, oldest first.
 
 Each (shop, product link) is one ``radar_offers`` row. A row that turns buyable raises ``RESTOCK`` / ``PREORDER_OPEN``
-with the shop as the retailer; a chain always alerts, any other shop only at a sane price (the cheapest chain price
-or the watcher's MSRP × the scalper multiplier) and in an allowed edition language. A chain offer on a site the fetcher
+with the shop as the retailer; a chain always alerts, any other shop only at a sane price (what the chains normally ask,
+see ``Radar.reference``, or the watcher's MSRP × the scalper multiplier) and in an allowed edition language. A chain offer on a site the fetcher
 can read (GAME, El Corte Inglés) is checked on the shop's own page before alerting. Releases raise ``RELEASE``: when a
 matching release enters the calendar, three days before, and on the day (with where to buy and where it is already gone).
 The first cycle of a watcher records everything quietly except a release that is today or within three days.
@@ -26,6 +26,7 @@ import re
 import threading
 import time
 from datetime import date, datetime, timedelta, timezone
+from statistics import median, median_low
 from typing import Any, Callable, Optional
 
 from ..hoard_link.money import format_money
@@ -65,6 +66,8 @@ SHELF_PRICE = {"etb": 69.99, "elite trainer box": 69.99, "booster bundle": 34.99
 
 def shelf_price(fmt: str) -> Optional[float]:
     return SHELF_PRICE.get(fold(fmt or "").strip())
+REFERENCE_SPREAD = 1.35                 # a price this much over the usual one is an outside seller's, not the product's
+REFERENCE_MAX_AGE_S = 120 * 86400       # older prices only count when there is nothing newer
 # Sealed TCG stock sells out in minutes: a cycle reads only the shop pages that changed signals (about eight requests, one
 # every POLITE_INTERVAL_S), so a short cycle stays light for the aggregator. ``radar.interval_min`` /
 # ``radar.release_interval_min`` override these.
@@ -694,15 +697,41 @@ class Radar:
             n += 1
         return n
 
-    def reference_price(self, watcher: dict[str, Any], o: st.RadarOffer) -> Optional[float]:
-        """What the product costs at a chain (the cheapest chain price ever seen for it), else the watcher's MSRP."""
-        if o.product_key:
-            row = self.db.one("SELECT MIN(price) AS p FROM radar_offers WHERE watcher_id = ? AND product_key = ? AND chain = 1 "
-                              "AND price > 0 AND currency = 'EUR' AND kind != 'variant'", (watcher["id"], o.product_key))
-            if row and row["p"]:
-                return float(row["p"])
+    def reference(self, watcher: dict[str, Any], o: st.RadarOffer) -> tuple[Optional[float], str]:
+        """What the product normally costs and where that comes from: ``chain``, ``shops``, ``msrp`` or "" (nothing known).
+
+        A chain's site also lists outside sellers and an aggregator can file a loose pack under the box, so one chain price is
+        not taken at face value: the offer's own shop never vouches for itself, prices far from the shelf price of the format
+        (or the watcher's MSRP) are left out, and what stays is the middle price of the chains. A single chain price well
+        above what most shops ask is an outside seller's."""
         msrp = ((watcher.get("config") or {}).get("policies") or {}).get("msrp")
-        return float(msrp) if msrp else None
+        msrp = float(msrp) if msrp else None
+        usual = shelf_price(o.fmt) or msrp
+        rows = self.db.query("SELECT store_slug, chain, price, last_seen_ts FROM radar_offers WHERE watcher_id = ? AND product_key = ? "
+                             "AND price > 0 AND currency = 'EUR' AND kind != 'variant' AND store_slug != ?",
+                             (watcher["id"], o.product_key, o.store_slug)) if o.product_key else []
+        recent = [r for r in rows if r["last_seen_ts"] >= self.clock() - REFERENCE_MAX_AGE_S] or rows
+
+        def by_shop(chain: bool) -> list[float]:
+            best: dict[str, float] = {}
+            for r in recent:
+                if bool(r["chain"]) is chain and (not usual or usual * 0.5 <= r["price"] <= usual * REFERENCE_SPREAD):
+                    best[r["store_slug"]] = min(best.get(r["store_slug"], r["price"]), r["price"])
+            return sorted(best.values())
+
+        chains, shops = by_shop(True), by_shop(False)
+        market = median(shops) if len(shops) >= 3 else None
+        if chains:
+            price = median_low(chains)
+            if market and price > market * REFERENCE_SPREAD:
+                return round(market, 2), "shops"
+            return float(price), "chain"
+        if msrp:
+            return msrp, "msrp"
+        return None, ""
+
+    def reference_price(self, watcher: dict[str, Any], o: st.RadarOffer) -> Optional[float]:
+        return self.reference(watcher, o)[0]
 
     def _offer_event(self, watcher: dict[str, Any], o: st.RadarOffer, cfg: dict[str, Any], *, chain: bool, prev_state: Optional[str],
                      now: float) -> int:
@@ -712,7 +741,7 @@ class Radar:
         lang_ok = (not langs) or (o.lang.upper() in langs) or (not o.lang and chain)
         reasons: list[str] = []
         status, severity, confidence = "confirmed", ("high" if chain else "medium"), (85 if chain else 75)
-        ref = self.reference_price(watcher, o)
+        ref, ref_from = self.reference(watcher, o)
         mult = float(cfg.get("price_multiplier") or policies.get("scalper_multiplier") or 1.5)
         if o.kind == "variant":
             status = "logged"
@@ -785,7 +814,7 @@ class Radar:
             verb = "venta por invitación"
         summary = f"{o.store}: {verb} — {o.title}" + (f" ({what})" if what else "") + (f" · {money(o.price, o.currency)}" if o.price else "")
         if ref and not chain and o.price:
-            summary += f" · en cadena {money(ref)}"
+            summary += {"chain": f" · en cadena {money(ref)}", "shops": f" · lo normal en tiendas {money(ref)}"}.get(ref_from, f" · PVP {money(ref)}")
         summary += f" · según {'su propia web' if first_hand else o.source}"
         if direct in BUYABLE:
             summary += " · comprobado en la web de la tienda"
@@ -797,7 +826,7 @@ class Radar:
             "url": o.url or (f"{st.NET}/p/{o.product_key}" if o.product_key else st.NET), "title": f"{o.store} · {o.title}"[:200],
             "summary": summary[:600], "detected_at": now,
             "data": {"retailer": o.store, "store_slug": o.store_slug, "chain": chain, "source": o.source, "aggregator": not first_hand, "radar": True,
-                     "product_key": o.product_key, "lang": o.lang, "fmt": o.fmt, "reference_price": ref, "direct_check": direct,
+                     "product_key": o.product_key, "lang": o.lang, "fmt": o.fmt, "reference_price": ref, "reference_from": ref_from, "direct_check": direct,
                      "not_alerted_because": reasons, "image": o.image,
                      "aggregator_url": f"{st.NET}/p/{o.product_key}" if o.product_key else ""}})
         if status == "confirmed":

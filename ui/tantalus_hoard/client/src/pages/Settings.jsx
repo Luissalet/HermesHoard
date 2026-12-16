@@ -319,6 +319,8 @@ function XSettings({ settings, setSetting, busy: settingBusy }) {
       {st && (
         <div className="flex flex-wrap items-center gap-2">
           <Chip title={t("x_session")}>{t("x_session")}: {t(`x_session_${session}`) || session}</Chip>
+          {st.session_expires_ts && <span className={st.session_days_left <= 7 ? "text-[color:var(--danger,#c33)]" : "help"}>
+            {t("x_session_until")} {new Date(st.session_expires_ts * 1000).toLocaleDateString()}</span>}
           {st.last_run_ts && <span className="help">· <Rel ts={st.last_run_ts} /></span>}
           <label className="flex items-center gap-1 help">{t("x_every")}
             <select className="field" style={{ width: "auto" }} value={String(Math.round(st.interval_s || 120))} disabled={settingBusy["x.interval_s"]}

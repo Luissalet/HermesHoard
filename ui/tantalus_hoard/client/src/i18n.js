@@ -652,6 +652,7 @@ const D = {
   x_read_now: ["Leer X ahora", "Read X now"],
   x_session: ["Sesión", "Session"],
   x_session_ok: ["funciona", "working"],
+  x_session_until: ["Caduca el", "Expires on"],
   x_session_login: ["sin sesión", "not logged in"],
   x_session_unknown: ["sin comprobar", "not checked"],
   x_every: ["Cada", "Every"],

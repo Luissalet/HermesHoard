@@ -118,6 +118,11 @@ class Services:
         # posts of stock hunters on X (accounts and lists of the information watchers), read every couple of minutes
         from .xfeed import XTips
         self.x = XTips(self.store, self.engine, self.fetcher, self.db.get_setting, self.db.set_setting, clock=clock_fn)
+        from .session_watch import SessionWatch
+        self.sessions = SessionWatch(self.store, self.engine.dispatch, self.db.get_setting, self.db.set_setting,
+                                     lang=self.engine._lang, clock=clock_fn)
+        self.fetcher.on_session = self.sessions.observe
+        self.x.sessions = self.sessions
         from .cart import CartRunner
         self.cart = CartRunner(self.store, self.engine.dispatch, self.db.get_setting, self.db.set_setting, clock=clock_fn)
         from .market import Market

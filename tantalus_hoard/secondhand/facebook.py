@@ -31,6 +31,7 @@ from typing import Any, Callable, Optional
 
 from ..errors import TantalusError
 from ..model import RawListing
+from ..session_watch import read_session
 from .distance import estimate_distance_km
 from .price import normalize_price
 
@@ -285,13 +286,15 @@ class FacebookSource:
         except TypeError:
             return self.fetcher.browser_session()
 
-    @staticmethod
-    def logged_in(context: Any) -> bool:
+    def logged_in(self, context: Any) -> bool:
         try:
-            cookies = context.cookies(FACEBOOK_URL)
+            ok, expires = read_session("facebook", context.cookies(FACEBOOK_URL))
         except Exception:  # noqa: BLE001
             return False
-        return any(c.get("name") == "c_user" for c in cookies or [])
+        report = getattr(self.fetcher, "report_session", None)
+        if callable(report):
+            report("facebook", ok, expires)
+        return ok
 
     def ensure_ready(self) -> tuple[bool, str]:
         """``(ready, message)``. Not ready explains what the user has to do (log in by hand once)."""
