@@ -80,7 +80,8 @@ async def deliver(modules, args, *, ledger):
     def save(response):
         remember(svc, row["id"], args.receipt, operation, response)
 
-    if svc.store.db.one("SELECT 1 FROM family_outbox WHERE request_id = ?", (envelope["request_id"],)):
+    refused = family.rejected(family.status(svc.store.db, envelope["request_id"]))
+    if not refused and svc.store.db.one("SELECT 1 FROM family_outbox WHERE request_id = ?", (envelope["request_id"],)):
         return await family.deliver(svc, app, operation, envelope, save)
     resolved = await family.resolve(target, order["scope"])
     if not resolved:
@@ -109,7 +110,10 @@ async def deliver(modules, args, *, ledger):
             raise HTTPException(422, detail="missing_received_quantities")
         payload = {"shipment": origin, "lines": received, "received_at": receipt["received_at"], "place": resolved}
     envelope["payload"] = payload
+    if refused:
+        family.forget(svc.store.db, envelope["request_id"])
     return await family.deliver(svc, app, operation, envelope, save)
+
 
 async def send_individual(modules, lock, args, *, ledger):
     async with lock:
@@ -118,7 +122,8 @@ async def send_individual(modules, lock, args, *, ledger):
 
 def inventory_attempts(svc, uri):
     rows = svc.store.db.query(
-        """SELECT o.arguments, json_extract(d.response, '$.status') AS status
+        """SELECT o.arguments, json_extract(d.response, '$.status') AS status,
+                  COALESCE(json_extract(d.response, '$.retryable'), 1) AS retryable
            FROM family_outbox AS o LEFT JOIN family_deliveries AS d ON d.request_id = o.request_id
            WHERE json_extract(o.arguments, '$.origin.uri') = ?
              AND json_type(o.arguments, '$.payload.place.uri') = 'text'
@@ -128,6 +133,8 @@ def inventory_attempts(svc, uri):
     )
     by_receipt = {}
     for row in rows:
+        if row["status"] == "failed" and not row["retryable"]:
+            continue  # Refused by the destination: the next attempt is built again from the receipt.
         request = json.loads(row["arguments"])
         ident = request["origin"]["locator"].removeprefix("receipt:")
         by_receipt.setdefault(ident, []).append((request, row["status"]))
