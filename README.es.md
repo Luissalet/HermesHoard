@@ -281,3 +281,5 @@ python scripts/qa_server.py       # datos aislados, modo offline configurado, pu
 ```
 
 Licencia: MIT (véase `LICENSE`).
+
+La herramienta de solo lectura `hermes_link_health` acepta una llamada HTTP autenticada sin argumentos. Devuelve el ID y el estado de la app sin consultar los datos de los módulos ni arrancar sus motores.

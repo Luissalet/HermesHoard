@@ -7,14 +7,26 @@ from starlette.responses import JSONResponse, Response
 
 
 class NativeResponse(Response):
-    def __init__(self, module, path, *, name, product, on_quit):
+    def __init__(self, module, path, *, name, product, on_quit, append_tool=None):
         super().__init__()
         self.module, self.path = module, path
         self.name, self.product, self.on_quit = name, product, on_quit
+        self.append_tool = append_tool
 
     def decorate(self, body, headers):
         key, path, product, name = self.module.spec["id"], self.path, self.product, self.name
         ctype = headers.get("content-type", "")
+        if self.append_tool is not None and "json" in ctype:
+            try:
+                payload = json.loads(body)
+            except (ValueError, UnicodeError):
+                return body
+            if isinstance(payload, dict) and isinstance(payload.get("tools"), list):
+                name = self.append_tool["name"]
+                payload["tools"] = [tool for tool in payload["tools"]
+                                    if not isinstance(tool, dict) or tool.get("name") != name]
+                payload["tools"].append(self.append_tool)
+                return json.dumps(payload).encode()
         if "text/html" in ctype:
             body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + name + " · " + self.module.spec["name"] + "</title>").encode(), body, count=1)
             body = re.sub(rb'data-hoard-app="[^"]*"', f'data-hoard-app="{product}"'.encode(), body)
@@ -52,7 +64,8 @@ class NativeResponse(Response):
             native = module.app
             module.requests[task] = self.path.endswith("/live")
         child_scope = dict(scope, path="/" + self.path, raw_path=("/" + self.path).encode(), root_path="")
-        headers = [(k, v) for k, v in scope["headers"] if k != b"authorization"]
+        excluded = (b"authorization", b"accept-encoding") if self.append_tool else (b"authorization",)
+        headers = [(k, v) for k, v in scope["headers"] if k not in excluded]
         token_path = module.data_dir / "mcp-token"
         if token_path.exists():
             headers.append((b"authorization", b"Bearer " + token_path.read_text(encoding="utf-8").strip().encode()))
@@ -66,6 +79,7 @@ class NativeResponse(Response):
                 hdr = {k.decode().lower(): v.decode() for k, v in message.get("headers", [])}
                 ctype = hdr.get("content-type", "")
                 buffered = "text/html" in ctype or self.path in ("manifest.webmanifest", "sw.js") or (module.spec["id"] == "disk" and "javascript" in ctype)
+                buffered = buffered or (self.append_tool is not None and start["status"] == 200 and "json" in ctype)
                 if "text/event-stream" in ctype:
                     module.requests[task] = True
                 if hdr.get("location", "").startswith("/"):

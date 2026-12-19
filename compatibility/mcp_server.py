@@ -39,10 +39,13 @@ async def call_tool(name,arguments):
     item=next((t for t in CONFIG['tools'] if t['schema']['name']==name),None)
     if item is None:raise ValueError('Unknown native tool: '+name)
     data_dir=Path(os.environ.get(CONFIG['owner'].upper()+'_DATA_DIR') or ROOT/'data')
-    settings_file=data_dir/('fusion-modules.json' if CONFIG['owner']=='borges' else 'modules.json')
-    settings=json.loads(settings_file.read_text(encoding='utf-8')) if settings_file.exists() else {}
-    native_dir=settings.get('data_paths',{}).get(item['module'])
-    token_file=Path(native_dir)/'mcp-token' if native_dir else ROOT/item['token_file']
+    if item.get('token_scope')=='owner':
+        token_file=data_dir/'mcp-token'
+    else:
+        settings_file=data_dir/('fusion-modules.json' if CONFIG['owner']=='borges' else 'modules.json')
+        settings=json.loads(settings_file.read_text(encoding='utf-8')) if settings_file.exists() else {}
+        native_dir=settings.get('data_paths',{}).get(item['module'])
+        token_file=Path(native_dir)/'mcp-token' if native_dir else ROOT/item['token_file']
     token=token_file.read_text(encoding='utf-8').strip()
     base=os.environ.get('HOARD_COMPAT_URL') or CONFIG['owner_url']
     timeout=native_timeout(name,arguments or {},item['schema'])

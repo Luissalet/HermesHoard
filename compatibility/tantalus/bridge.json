@@ -4,6 +4,25 @@
   "tools": [
     {
       "schema": {
+        "name": "tantalus_link_health",
+        "description": "Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      "module": "products",
+      "token_file": "data/mcp-token",
+      "token_scope": "owner"
+    },
+    {
+      "schema": {
         "name": "fleet_status",
         "description": "Watcher cadence and confirmed outcomes — flota, último éxito, bloqueo humano.\nPublished metadata only: no configuration, URLs, notes, queries or log bodies.\nSinónimos: flota, vigilante parado, último éxito, bloqueo humano, cadencia de vigilancia.",
         "annotations": {

@@ -281,3 +281,5 @@ python scripts/qa_server.py       # isolated data, offline module settings, fixe
 ```
 
 License: MIT (see `LICENSE`).
+
+The read-only `hermes_link_health` tool takes no arguments. Its authenticated HTTP call returns the app ID and status without checking the module data or starting the engines.

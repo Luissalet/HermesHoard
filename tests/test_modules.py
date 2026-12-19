@@ -34,6 +34,29 @@ def test_defaults_catalog_and_renamed_collision_routes(tmp_path):
         assert c.post("/api/agent/call", json={"name": "hermes_modules"}).status_code == 401
 
 
+def test_link_health_leaves_both_engines_off(tmp_path, monkeypatch):
+    from hermes_hoard import app as server
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("The health probe tried to start a module")
+
+    monkeypatch.setattr(server, "factory", forbidden)
+    app = create_app(tmp_path, port=5221)
+    with client(app) as c:
+        headers = {"Authorization": "Bearer " + app.state.token}
+        catalogue = c.get("/api/agent/tools").json()["tools"]
+        probe = next(row for row in catalogue if row["name"] == "hermes_link_health")
+        assert probe["annotations"]["readOnlyHint"] is True
+        assert not probe["inputSchema"].get("required")
+        request = {"name": probe["name"], "arguments": {}}
+        assert c.post("/api/agent/call", json=request).status_code == 401
+        result = c.post("/api/agent/call", json=request, headers=headers)
+        assert result.status_code == 200
+        assert result.json() == {"ok": True, "app": "hermes", "status": "ready"}
+        assert not (tmp_path / "products").exists()
+        assert not (tmp_path / "shipments").exists()
+
+
 @pytest.mark.parametrize("module", ["products", "shipments"])
 def test_full_native_api_and_namespaced_mcp(module, tmp_path):
     app = create_app(tmp_path, port=5221)

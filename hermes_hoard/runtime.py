@@ -22,6 +22,8 @@ from pydantic import BaseModel, StrictBool, ValidationError
 
 DRAIN_S = 10.0     # how long turning a module off waits for calls in flight before cancelling them
 
+from .link_health import ALIAS_PROBES, alias_probe_call, cold_alias_catalogue
+
 
 class Toggle(BaseModel):
     enabled: StrictBool
@@ -116,6 +118,13 @@ def _local_path(stored, data_dir, windows=os.name == "nt"):
         return Path(text)
     parts = [p for p in text.replace("\\", "/").split("/") if p]
     return data_dir.joinpath(*parts[parts.index("native"):]) if "native" in parts else None
+
+
+def link_health_definition(product):
+    return {"name": product + "_link_health",
+            "description": "Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}}
 
 
 def create_runtime(*, name, product, root, data_dir, specs, factory, port):
@@ -221,6 +230,9 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         verdict = check_request(request.method, dict(request.headers), port, allowed_hosts, strict_ports=True)
         if verdict:
             return JSONResponse({"error": verdict[1]}, status_code=verdict[0])
+        probe_response = await alias_probe_call(request, token, modules)
+        if probe_response is not None:
+            return probe_response
         if request.url.path in ("/api/copilot/info", "/api/copilot/proxy"):
             # The canonical launcher uses root URLs; keep each native page's
             # original assistant identity and persisted conversation space.
@@ -284,7 +296,9 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         persist()
         return await module_list()
 
+    link_health = link_health_definition(product)
     controls = [
+        link_health,
         {"name": product + "_modules", "description": "List modules, their enabled state and data locations. Does not start engines.",
          "inputSchema": {"type": "object", "properties": {}}},
         {"name": product + "_set_module", "description": "Explicitly enable or disable one module. All modules default OFF. Enable only when the user requests this function.",
@@ -308,6 +322,10 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         authorize(request)
         payload = await request.json()
         tool, args = payload.get("name"), payload.get("arguments") or {}
+        if tool == link_health["name"]:
+            if payload.get("arguments") not in (None, {}):
+                raise HTTPException(400, "Link health takes no arguments.")
+            return {"ok": True, "app": product, "status": "ready"}
         if tool == product + "_modules":
             return await module_list()
         if tool == product + "_set_module":
@@ -473,6 +491,9 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         if module.app is None and not path.startswith("api/"):
             return RedirectResponse("/#" + key, status_code=303)
         from .native_response import NativeResponse
-        return NativeResponse(module, path, name=name, product=product, on_quit=persist)
+        probe = ALIAS_PROBES.get(key) if request.method == "GET" and path.rstrip("/") == "api/agent/tools" else None
+        if probe and module.app is None:
+            return JSONResponse(cold_alias_catalogue(root, key, probe, catalog))
+        return NativeResponse(module, path, name=name, product=product, on_quit=persist, append_tool=probe)
 
     return app

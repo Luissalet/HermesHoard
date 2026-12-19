@@ -6,6 +6,8 @@ Each original engine retains its `app_id`, `tool_server_id`, mapped data folder�
 
 Hermes origins: products→tantalus and shipments→phileas. Their conversation spaces and tool-server identities remain independent.
 
+The authenticated `tantalus_link_health` and `phileas_link_health` HTTP tools use the corresponding compatibility routes. The static compatibility catalogue and the two health calls remain available while the native modules are OFF. Other calls still require explicit module activation. The manifests point to the shell's token; existing alias registrations can still authenticate with their native tokens. The probes never forward a call into either native app.
+
 Verification: synthetic native ASGI apps use the real copilot transport with httpx.MockTransport, exercise every original identity, persisted space, root/prefixed info/proxy, context injection and OFF file/engine invariance. Tests do not start recorders, audio engines, hardware backends, production services or real model calls. Existing stream/shutdown/MCP tests cover the surrounding module lifetime. Talos additionally exercises its disk adapter with a synthetic engine and checks audio construction order with a synthetic factory.
 
 

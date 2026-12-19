@@ -4,6 +4,25 @@
   "tools": [
     {
       "schema": {
+        "name": "phileas_link_health",
+        "description": "Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      "module": "shipments",
+      "token_file": "data/mcp-token",
+      "token_scope": "owner"
+    },
+    {
+      "schema": {
         "name": "phileas_overview",
         "description": "Parcels on their way with estimated arrival, today, needs attention. Mis envíos y cuándo llegan.\nActive shipments sorted by estimated day, what arrives today, problems (incidence, failed attempt, pickup waiting, late), deliveries of the last week, notifications since the last visit. Sinónimos: paquetes, pedidos, seguimiento, qué me llega, cuándo llega, envíos pendientes, tracking.",
         "annotations": {
