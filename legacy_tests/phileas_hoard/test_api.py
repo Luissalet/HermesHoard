@@ -40,8 +40,8 @@ def test_agent_needs_the_token(client):
     r = client.post("/api/agent/call", json={"name": "phileas_overview"}, headers=client.bearer)
     assert r.status_code == 200 and "active" in r.json()
     tools = client.get("/api/agent/tools").json()["tools"]
-    assert tools == tool_catalog()
-    assert all(len(t["description"].splitlines()[0]) <= 110 for t in tools)
+    assert [t for t in tools if t.get("x-common") != "proposals"] == tool_catalog()
+    assert all(len(t["description"].splitlines()[0]) <= 110 for t in tools if t.get("x-common") != "proposals")
 
 
 def test_manual_add_and_settings(client):

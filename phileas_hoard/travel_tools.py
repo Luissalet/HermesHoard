@@ -27,6 +27,44 @@ class TripArg(BaseModel):
     trip: str = TRIP
 
 
+class TripFileAddArgs(BaseModel):
+    path: str = Field(..., min_length=1, max_length=1000, description="Path of the file on this computer: PDF, image, text, .ics or .pkpass.")
+    trip: str = Field("", max_length=120, description="Trip id (t_…) or its exact title. Not needed with a segment.")
+    segment: str = Field("", max_length=60, description="Segment id (g_…) when the file is for one booking, e.g. a boarding pass.")
+    name: str = Field("", max_length=160, description="Name to show, e.g. «Tarjeta de embarque».")
+    source: str = Field("", max_length=300, description="Family address the file comes from (hoard://…), if any.")
+
+
+class TripFileUpdateArgs(BaseModel):
+    file: str = Field(..., min_length=1, max_length=60, description="File id (f_…); the ids are in trip_get and trip_files.")
+    name: Optional[str] = Field(None, max_length=160)
+    segment: Optional[str] = Field(None, max_length=60, description="Segment id to attach it to; empty = the whole trip.")
+
+
+class TripFileDeleteArgs(BaseModel):
+    file: str = Field(..., min_length=1, max_length=60)
+    confirm: bool = False
+
+
+def run_trip_files(svc: Services, a: "TripArg") -> dict[str, Any]:
+    trip = svc.tstore.find_trip(a.trip)
+    return {"trip": trip["id"], "files": svc.trip_files.of_trip(trip["id"])}
+
+
+def run_trip_file_add(svc: Services, a: TripFileAddArgs) -> dict[str, Any]:
+    return {"file": svc.trip_files.add_path(a.path, name=a.name, trip=a.trip, segment=a.segment, source=a.source)}
+
+
+def run_trip_file_update(svc: Services, a: TripFileUpdateArgs) -> dict[str, Any]:
+    return {"file": svc.trip_files.update(a.file, name=a.name, segment=a.segment)}
+
+
+def run_trip_file_delete(svc: Services, a: TripFileDeleteArgs) -> dict[str, Any]:
+    row = svc.trip_files.get(a.file)
+    _confirm(a.confirm, f"file {row['name']}")
+    return svc.trip_files.delete(a.file)
+
+
 class TripsListArgs(BaseModel):
     filter: Literal["upcoming", "ongoing", "past", "cancelled", "active", "all"] = "upcoming"
 
@@ -396,6 +434,14 @@ TRAVEL_TOOLS: list[Tool] = [
     Tool("trip_documents_check", "Will the ID card or passport in Kafka still be valid when the trip ends? Comprobar documentos.\n"
          "Asks Kafka through the hub; if Kafka is down the status is unknown, never an error. Document numbers are never shown. " + SIN +
          " caduca mi pasaporte, DNI en regla para viajar, documentos para el viaje.", TripArg, _ann(True, open_world=True), run_docs),
+    Tool("trip_files", "Boarding passes, tickets and photos kept with a trip, by segment. Archivos y tarjetas de embarque del viaje.",
+         TripArg, _ann(True), run_trip_files),
+    Tool("trip_file_add", "Keep a boarding pass, ticket or photo with a trip or booking. Guardar un billete en el viaje.\n"
+         + SIN + " tarjeta de embarque, bono del hotel, entrada, foto del billete. It opens on the phone without a network.", TripFileAddArgs, _ann(False, idempotent=True), run_trip_file_add),
+    Tool("trip_file_update", "Rename a trip file or move it to another booking. Cambiar el nombre o la reserva de un archivo.",
+         TripFileUpdateArgs, _ann(False, idempotent=True), run_trip_file_update),
+    Tool("trip_file_delete", "Delete a trip file (confirm=true). Borrar un archivo del viaje.", TripFileDeleteArgs,
+         _ann(False, destructive=True), run_trip_file_delete),
     Tool("trip_people", "People sharing the trip's expenses: add, rename, remove, which one is the user. Personas del viaje.\n" + SIN +
          " añade a Marta al viaje, quién viaja, yo soy.", PeopleArgs, _ann(False, idempotent=True), run_people),
     Tool("trip_expenses", "A trip's shared expenses with each person's share, balances and transfers. Gastos del viaje.\n" + SIN +

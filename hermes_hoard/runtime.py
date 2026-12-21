@@ -25,6 +25,9 @@ DRAIN_S = 10.0     # how long turning a module off waits for calls in flight bef
 from .link_health import ALIAS_PROBES, alias_probe_call, cold_alias_catalogue
 
 
+PASSED = ("x-agent-id", "x-agent-session", "x-hoard-mode", "x-hoard-proposal")     # who calls, and whether its changes wait apart
+
+
 class Toggle(BaseModel):
     enabled: StrictBool
 
@@ -127,7 +130,7 @@ def link_health_definition(product):
             "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}}
 
 
-def create_runtime(*, name, product, root, data_dir, specs, factory, port):
+def create_runtime(*, name, product, root, data_dir, specs, factory, port, proposals=None):
     root, data_dir = Path(root), Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
     token_path = data_dir / "mcp-token"
@@ -138,6 +141,9 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     saved = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.exists() else {}
     paths = saved.get("data_paths", {})
     modules = {s["id"]: Module(s, _local_path(paths.get(s["id"]), data_dir) or data_dir / s["id"], factory) for s in specs}
+    from . import family_materials, proposals as proposal_kit
+    proposals = proposals or proposal_kit.create(data_dir)
+    proposals.modules = modules
     for key, module in modules.items():
         module.desired = key in saved.get("enabled", [])
     catalog = json.loads((root / "catalog.json").read_text(encoding="utf-8"))
@@ -181,6 +187,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             for module in reversed(list(modules.values())):
                 if module.app is not None:
                     await module.set_enabled(False)
+            proposals.close()
 
     app = FastAPI(title=name, lifespan=lifespan)
     # Besides loopback, the names listed in HERMES_ALLOWED_HOSTS ("*.ts.net" when the Hub publishes Hermes on a tailnet).
@@ -222,6 +229,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     trip_sources.install(app, modules)
     saved_search_path = data_dir / "saved-searches.json"
     saved_searches.install(app, saved_search_path)
+    family_materials.install(app, modules)
+    proposal_kit.install(app, proposals)
 
     @app.middleware("http")
     async def local_request_guard(request, call_next):
@@ -307,21 +316,55 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
 
     @app.get("/api/agent/tools")
     async def tools():
-        return {"service": product + "-hoard", "tools": controls
+        return {"service": product + "-hoard", "tools": tools_list(),
+                "instructions": "Independent modules, all OFF on first use. Never enable a collector merely to discover its tools. Existing tool names and schemas are preserved."}
+
+    def tools_list():
+        return (controls
                 + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL, trip_budget.TOOL,
                    preparation_agenda.TOOL, preparation_agenda.BATCH_TOOL, preparation_board.TOOL,
                    segment_departure.EDIT_TOOL, segment_departure_agenda.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS + trip_sources.TOOLS
                 + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS
-                + [destination_search.TOOL, today.PENDING_TOOL, receipt_history.TOOL]
-                + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog],
-                "instructions": "Independent modules, all OFF on first use. Never enable a collector merely to discover its tools. Existing tool names and schemas are preserved."}
+                + [destination_search.TOOL, today.PENDING_TOOL, receipt_history.TOOL] + proposals.catalog()
+                + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog])
+
+    host_writes = None
+
+    def _apart(tool, args, payload, headers):
+        """A call that belongs to a proposal: the common ``proposal_*`` tools, and the host's own writes when the agent works apart.
+        None = run it as always. The modules' tools go through the same store in their own router."""
+        nonlocal host_writes
+        said = lambda key, header: str(payload.get(key) or headers.get(header) or "").strip()  # noqa: E731
+        agent, session = said("agent", "x-agent-id"), said("session", "x-agent-session")
+        mode, wanted = str(args.pop("_mode", "") or said("mode", "x-hoard-mode")).lower(), str(args.pop("_proposal", "") or said("proposal", "x-hoard-proposal"))
+        try:
+            if proposals.has_tool(tool):
+                return proposals.call_tool(tool, args, agent=agent, session=session)
+            if "shipments" not in modules or modules["shipments"].app is None or not (mode or wanted or session):
+                return None
+            if host_writes is None:
+                host_writes = {t["name"] for t in tools_list() if t["name"] not in by_name and not (t.get("annotations") or {}).get("readOnlyHint")}
+            if tool in host_writes:
+                if tool in proposal_kit.HOST_TOOLS:
+                    run = proposals.plan(tool, args, write=True, agent=agent, session=session, mode=mode, proposal=wanted, reason=str(payload.get("reason") or ""))
+                    return run() if run is not None else None
+                if mode == "propose" or wanted:
+                    return JSONResponse({"error": f"{tool} cannot be kept as a proposal, so it was not run.", "code": "proposals_unsupported",
+                                         "hint": "Tell the person what you would change, or repeat it without the proposal if they agree."}, status_code=409)
+            return None
+        except (proposal_kit.AppError, proposal_kit.PhileasError) as error:
+            return JSONResponse(error.to_dict(), status_code=int(getattr(error, "status", 400)))
 
     @app.post("/api/agent/call")
     async def call(request: Request):
         authorize(request)
         payload = await request.json()
         tool, args = payload.get("name"), payload.get("arguments") or {}
+        if proposals.has_tool(tool) or tool not in by_name:
+            apart = await asyncio.to_thread(_apart, tool, args, payload, request.headers)
+            if apart is not None:
+                return apart
         if tool == link_health["name"]:
             if payload.get("arguments") not in (None, {}):
                 raise HTTPException(400, "Link health takes no arguments.")
@@ -473,7 +516,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         module_token_file = module.data_dir / "mcp-token"
         module_token = module_token_file.read_text(encoding="utf-8").strip() if module_token_file.exists() else ""
         response = await module.request("POST", "/api/agent/call", json=payload,
-                                        headers={"Host": f"127.0.0.1:{port}", "Authorization": "Bearer " + module_token})
+                                        headers={"Host": f"127.0.0.1:{port}", "Authorization": "Bearer " + module_token,
+                                                 **{h: request.headers[h] for h in PASSED if h in request.headers}})
         return JSONResponse(response.json(), status_code=response.status_code)
 
     @app.get("/")

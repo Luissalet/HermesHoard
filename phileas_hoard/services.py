@@ -83,6 +83,7 @@ NUMERIC = {"travel.gap_days": (0, 14), "travel.departure_hours": (1, 24), "trave
 
 
 from .memory_shadow import MemoryShadow
+from .travel.files import TripFiles
 
 
 class Services:
@@ -107,6 +108,7 @@ class Services:
         self.tstore = TravelStore(self.db, clock_fn)
         self.travel = Travel(self.store, self.tstore, self.notifier, setting=self.setting, set_setting=self.db.set_setting, emit=self._emit, clock=clock_fn,
                              chat=travel_chat or make_link_chat(config.backend_json_path, config.offline), call=hub_call or self._hub_call)
+        self.trip_files = self.travel.files = TripFiles(self.tstore, config.data_dir / "trip-files")
         self.engine = Engine(self.store, self.carriers, self.notifier, settings_get=self.db.get_setting, settings_set=self.db.set_setting,
                              emit=self._emit, clock=clock_fn, raw_dir=config.raw_dir, mail_source=self.mail, travel=self.travel)
         self.scheduler = Scheduler(self.engine, self.store, clock=clock_fn, enabled=config.scheduler,

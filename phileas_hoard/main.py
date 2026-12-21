@@ -11,7 +11,7 @@ from fastapi import FastAPI
 
 from . import __version__, family_related
 from .agenda import make_provider
-from .api import ROUTERS
+from .api import ROUTERS, agent_router
 from .config import Config
 from .hoard_link import family, fam_agenda
 from .hoard_link.guard import install_guard
@@ -49,7 +49,14 @@ def create_app(config: Config | None = None, services: Services | None = None) -
 
     install_error_handlers(app)
 
-    for router in ROUTERS:
+    proposals = getattr(config, "family_proposals", None)       # the host's store, when another app carries this one
+    if proposals is None:
+        from . import family_proposals
+        from .agent_tools import TOOLS, call_tool
+        from .hoard_link import fam_proposals
+        proposals = family_proposals.build(config.data_dir, lambda: app.state.services, tools=TOOLS, call=call_tool)
+        fam_proposals.install_fastapi(app, proposals)
+    for router in (*ROUTERS, agent_router(proposals)):
         app.include_router(router)
 
     install_pwa(app, name="Phileas's Hoard", short_name="Phileas", theme="#141c1b", background="#141c1b", cache="phileas-hoard",

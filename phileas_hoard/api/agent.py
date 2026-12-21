@@ -15,5 +15,7 @@ def _call(name: str, arguments: dict[str, Any], request: Request) -> Any:
     return call_tool(request.app.state.services, name, arguments)
 
 
-router = make_agent_router(tools_fn=tool_catalog, call_fn=_call, token_fn=lambda request: request.app.state.services.token,
-                           instructions=AGENT_INSTRUCTIONS, app_name="phileas", error_types=(PhileasError,))
+def agent_router(proposals: Any = None) -> Any:
+    """``proposals``: where an agent's changes wait for the person (the host's; standing alone, the app builds its own)."""
+    return make_agent_router(tools_fn=tool_catalog, call_fn=_call, token_fn=lambda request: request.app.state.services.token,
+                             instructions=AGENT_INSTRUCTIONS, app_name="phileas", error_types=(PhileasError,), proposals=proposals)

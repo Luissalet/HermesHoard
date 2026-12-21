@@ -21,6 +21,7 @@ class PreparationEdit(TripRef):
     title: str | None = None
     done: bool | None = None
     due: str | None = None
+    source: str | None = None
     remove: bool = False
 
 
@@ -132,6 +133,11 @@ def run(modules, args):
         task = {"id": uuid4().hex, "title": title, "done": bool(args.done)}
         if due:
             task["due"] = due
+        if (args.source or "").startswith("hoard://"):
+            known = next((item for item in tasks if item.get("source") == args.source), None)
+            if known is not None:                      # the same thing sent twice is one preparation
+                return result(args.trip, tasks, today, trip)
+            task["source"] = args.source
         tasks.append(task)
     else:
         task = next((item for item in tasks if item["id"] == args.task), None)

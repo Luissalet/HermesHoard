@@ -27,6 +27,8 @@ def _local(value: str) -> str:
 
 
 class Ops:
+    files: Any = None                      # the trip's boarding passes, tickets and photos (``travel.files.TripFiles``)
+
     # ================================================================== views
     def segment_view(self, seg: dict[str, Any], cfg: Any = None, now: Optional[float] = None) -> dict[str, Any]:
         cfg = cfg or self.cfg()
@@ -122,6 +124,7 @@ class Ops:
         passengers = sorted({p for s in segs for p in s.get("passengers") or []})
         return {"trip": card, "segments": views, "timeline": self.timeline(trip, segs, cfg.lang), "links": links,
                 "family_sources": (trip.get("extra") or {}).get("family_sources", []),
+                "files": self.files.of_trip(trip["id"]) if self.files else [],
                 "people": people, "suggested_people": [p for p in passengers if fold(p) not in {fold(x["name"]) for x in people}],
                 "expenses": self.expenses_view(trip["id"]), "mails": self._trip_mails(segs), "unassigned_hint": len(self.t.segments(unassigned=True))}
 
@@ -257,6 +260,8 @@ class Ops:
         if preparations:
             extra["preparations"] = [*extra.get("preparations", []), *preparations]
         self.t.update_trip(keep["id"], notes=notes, pinned=True, extra=extra)
+        if self.files:
+            self.files.move_trip(drop["id"], keep["id"])
         self.t.delete_trip(drop["id"])
         self.regroup(quiet=True)
         return self.trip_detail(keep["id"])

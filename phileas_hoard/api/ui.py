@@ -12,7 +12,8 @@ from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Request
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from ..agent_tools import TOOLS_BY_NAME, tool_catalog
@@ -68,6 +69,23 @@ def shipments_ics_file(request: Request, date_from: date | None = None, date_to:
 @router.get("/shipments/{sid}")
 def shipment_detail(request: Request, sid: str):
     return services(request).detail(sid)
+
+
+@router.get("/trip-files/{fid}")
+def trip_file(request: Request, fid: str, download: bool = False):
+    """The file itself. Its address never changes content, so a phone can keep it for when there is no network."""
+    row = services(request).trip_files.get(fid)
+    return FileResponse(row["path"], media_type=row["mime"], filename=row["name"],
+                        content_disposition_type="inline" if row["opens"] and not download else "attachment",
+                        headers={"Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/trip-files")
+async def trip_file_add(request: Request, name: str = "", trip: str = "", segment: str = ""):
+    """The body is the file (what a phone's file or camera picker gives)."""
+    data = await request.body()
+    return await run_in_threadpool(lambda: {"file": services(request).trip_files.add(
+        data, name, trip=trip, segment=segment, mime=request.headers.get("content-type", ""), source="upload")})
 
 
 @router.get("/stats")

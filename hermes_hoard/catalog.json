@@ -8354,6 +8354,173 @@
     "module": "shipments"
   },
   {
+    "name": "trip_files",
+    "description": "Boarding passes, tickets and photos kept with a trip, by segment. Archivos y tarjetas de embarque del viaje.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "trip": {
+          "description": "Trip id (t_…) or its exact title.",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Trip",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trip"
+      ],
+      "title": "TripArg",
+      "type": "object"
+    },
+    "module": "shipments"
+  },
+  {
+    "name": "trip_file_add",
+    "description": "Keep a boarding pass, ticket or photo with a trip or booking. Guardar un billete en el viaje.\nSinónimos: tarjeta de embarque, bono del hotel, entrada, foto del billete. It opens on the phone without a network.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "description": "Path of the file on this computer: PDF, image, text, .ics or .pkpass.",
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "trip": {
+          "default": "",
+          "description": "Trip id (t_…) or its exact title. Not needed with a segment.",
+          "maxLength": 120,
+          "title": "Trip",
+          "type": "string"
+        },
+        "segment": {
+          "default": "",
+          "description": "Segment id (g_…) when the file is for one booking, e.g. a boarding pass.",
+          "maxLength": 60,
+          "title": "Segment",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "description": "Name to show, e.g. «Tarjeta de embarque».",
+          "maxLength": 160,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "default": "",
+          "description": "Family address the file comes from (hoard://…), if any.",
+          "maxLength": 300,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "TripFileAddArgs",
+      "type": "object"
+    },
+    "module": "shipments"
+  },
+  {
+    "name": "trip_file_update",
+    "description": "Rename a trip file or move it to another booking. Cambiar el nombre o la reserva de un archivo.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "file": {
+          "description": "File id (f_…); the ids are in trip_get and trip_files.",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "segment": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Segment id to attach it to; empty = the whole trip.",
+          "title": "Segment"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "title": "TripFileUpdateArgs",
+      "type": "object"
+    },
+    "module": "shipments"
+  },
+  {
+    "name": "trip_file_delete",
+    "description": "Delete a trip file (confirm=true). Borrar un archivo del viaje.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "file": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "title": "TripFileDeleteArgs",
+      "type": "object"
+    },
+    "module": "shipments"
+  },
+  {
     "name": "trip_people",
     "description": "People sharing the trip's expenses: add, rename, remove, which one is the user. Personas del viaje.\nSinónimos: añade a Marta al viaje, quién viaja, yo soy.",
     "annotations": {
