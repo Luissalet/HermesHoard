@@ -22,3 +22,12 @@ browser/cart-runner/config.json
 .impeccable/
 OBJETIVOS.md
 PENDIENTES.md
+
+# Local notes, run output and databases: never published
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+.agora/
