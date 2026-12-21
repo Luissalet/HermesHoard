@@ -42,7 +42,7 @@ def test_linked_inventory_item_is_used_on_new_transfers_from_an_existing_receipt
         client.post("/api/shipment-delivery-inventory", json={
             "shipment": shipment, "receipt": "parcel", "place": destination,
         }).raise_for_status()
-        assert calls[0]["payload"]["lines"] == [{"line_id": line, "item": item, "quantity": 1.25, "unit": "m"}]
+        assert calls[0]["payload"]["lines"] == [{"line_id": line, "item": item, "quantity": 1.25, "unit": "m", "label": "QA cable"}]
         order = client.get("/api/shipment-purchase-lines", params={"shipment": shipment}).json()["order"]
         assert order["receipts"][0]["lines"][0]["item"] == original_line["item"]
         assert order["lines"][0]["inventory_item"] == item and order["lines"][0]["pending"] == 2.25

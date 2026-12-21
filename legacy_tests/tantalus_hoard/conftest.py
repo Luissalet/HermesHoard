@@ -143,3 +143,9 @@ def tool(svc: Services, tool_name: str, /, **arguments) -> Any:
     return call_tool(svc, tool_name, arguments)
 
 
+
+
+@pytest.fixture(autouse=True)
+def _a_windows_computer(monkeypatch):
+    """The open-window reader is written for Windows; its rules are tested on any computer with a scripted window."""
+    monkeypatch.setattr("tantalus_hoard.engine.WINDOWS_HOST", True)
