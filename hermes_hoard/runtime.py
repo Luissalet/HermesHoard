@@ -43,7 +43,7 @@ class Compress(GZipMiddleware):
     """Text goes compressed (a phone on mobile data loads a page with a third of the bytes); files keep their exact bytes and ranges."""
 
     async def __call__(self, scope, receive, send):
-        whole = scope["type"] == "http" and (re.search(r"/(trip-files|material|asset)\b", scope["path"]) or scope["path"].endswith((".png", ".ico", ".woff2", ".jpg")))
+        whole = scope["type"] == "http" and (re.search(r"/(trip-files|material|asset|image|file|media)\b", scope["path"]) or scope["path"].endswith((".png", ".ico", ".woff2", ".jpg", ".pdf", ".zip")))
         await (self.app if whole else super().__call__)(scope, receive, send)
 
 
@@ -212,8 +212,10 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
                         await modules[key].set_enabled(True)
                     except Exception:
                         pass  # The dashboard displays the module's error; others remain usable.
+            notebook.start()
             yield
         finally:
+            await asyncio.to_thread(notebook.close)
             for module in reversed(list(modules.values())):
                 if module.app is not None:
                     await module.set_enabled(False)
@@ -229,7 +231,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     app.state.token = token
     app.state.data_dir = data_dir
     from . import (
-        board, destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparation_agenda,
+        board, destination_search, expenses, family_intake, itinerary_archive, journal, pickup_agenda, pickup_deadlines, preparation_agenda,
         preparation_board, preparations,
         product_memory, purchase_handoffs, purchase_lines, purchases,
         receipt_history, saved_searches, search, segment_departure, segment_departure_agenda, shipment_transfers, today, trip_budget, trip_sources,
@@ -262,6 +264,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     trip_sources.install(app, modules)
     saved_search_path = data_dir / "saved-searches.json"
     saved_searches.install(app, saved_search_path)
+    notebook = journal.install(app, modules, data_dir)
     family_materials.install(app, modules)
     fam_gestures.install_fastapi(app, app_id=product, name=name, root=root)
     proposal_kit.install(app, proposals)

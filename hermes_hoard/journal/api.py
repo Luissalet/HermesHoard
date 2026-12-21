@@ -1,0 +1,129 @@
+"""The notebook's routes. A phone uses the first three; everything it sends can be sent again without doing harm."""
+from __future__ import annotations
+
+from fastapi import Body, Request
+from fastapi.responses import FileResponse, Response
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect
+
+from .store import DAY, fail
+
+KEEP = {"Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"}
+PIECE_MAX = 16 * 1024 * 1024
+
+
+def install(app, journal):
+    base = "/api/journal"
+
+    @app.get(base + "/state")
+    def state(book: str = ""):
+        return journal.state(book)
+
+    @app.put(base + "/entries/{ident}")
+    def put(ident: str, body: dict = Body(...)):
+        entry = journal.store.put_entry(ident, body, trips=journal.trips.all(), lang=journal.trips.lang())
+        journal.wake()
+        return {"ok": True, "entry": journal.view(entry), "gone": bool(entry["deleted_ts"]), "media": entry["media"],
+                "have": {part: journal.store.have(ident, part) for part in ("original", "reduced")}}
+
+    @app.put(base + "/entries/{ident}/media")
+    async def piece(request: Request, ident: str, part: str = "original", offset: int = 0, size: int = 0, sha: str = "", type: str = "", name: str = ""):
+        if int(request.headers.get("content-length") or 0) > PIECE_MAX:
+            fail(413, "piece_too_large")
+        data, cut = bytearray(), False
+        try:
+            async for chunk in request.stream():
+                data += chunk
+                if len(data) > PIECE_MAX:
+                    fail(413, "piece_too_large")
+        except ClientDisconnect:                            # the signal went: what did arrive counts
+            cut = True
+        out = await run_in_threadpool(journal.store.add_piece, ident, part, offset, bytes(data), size=size, sha=sha, mime=type, name=name)
+        if cut and not out["complete"]:
+            return Response(status_code=499)
+        if out["complete"]:
+            journal.wake()
+        return {"ok": True, **out}
+
+    @app.get(base + "/days/{day}")
+    def day(day: str, book: str = ""):
+        if not DAY.match(day):
+            fail(422, "invalid_day")
+        return journal.day(day, book)
+
+    @app.get(base + "/entries/{ident}")
+    def get(ident: str):
+        return {"ok": True, "entry": journal.view(journal.store.entry(ident))}
+
+    @app.patch(base + "/entries/{ident}")
+    def patch(ident: str, body: dict = Body(...)):
+        return {"ok": True, "entry": journal.view(change(journal, ident, body))}
+
+    @app.get(base + "/entries/{ident}/image")
+    def image(ident: str, w: int = 640):
+        return FileResponse(journal.image(ident, w), media_type="image/jpeg", headers=KEEP)
+
+    @app.get(base + "/entries/{ident}/file")
+    def file(ident: str, download: bool = False):
+        entry = journal.store.entry(ident, deleted=True)
+        path = journal.store.path(entry)
+        if path is None or not path.exists():
+            fail(404, "no_file")
+        return FileResponse(path, media_type=entry["mime"] or "application/octet-stream", filename=entry["name"] or (entry["local"].replace(":", "-") + entry["suffix"]),
+                            content_disposition_type="attachment" if download else "inline", headers=KEEP)
+
+    @app.patch(base + "/books/{ident}")
+    def book(ident: str, body: dict = Body(...)):
+        fields = {k: str(body[k]).strip()[:200] for k in ("title", "subtitle", "cover", "trip_id") if isinstance(body.get(k), str)}
+        if fields.get("title"):
+            fields["named"] = 1
+        elif "title" in fields:
+            fail(422, "title_required")
+        return {"ok": True, "book": journal.book_view(journal.store.set_book(ident, **fields))}
+
+    @app.post(base + "/books")
+    def new_book(body: dict = Body(...)):
+        title = str(body.get("title") or "").strip()[:200]
+        if not title:
+            fail(422, "title_required")
+        return {"ok": True, "book": journal.book_view(journal.store.add_book(title, trip_id=str(body.get("trip_id") or ""), named=True))}
+
+    @app.patch(base + "/settings")
+    def settings(body: dict = Body(...)):
+        if isinstance(body.get("places"), bool):
+            journal.store.set_setting("places", body["places"])
+        if isinstance(body.get("names"), list):
+            journal.store.set_setting("names", [str(n).strip()[:80] for n in body["names"] if str(n).strip()][:200])
+        return {"ok": True, "places": journal.keeps_places(), "names": journal.store.setting("names", [])}
+
+
+def change(journal, ident, body):
+    """What a person (or an agent) corrects in something already here."""
+    store = journal.store
+    entry = store.entry(ident, deleted=True)
+    if isinstance(body.get("local"), str):
+        entry = store.move_time(ident, body["local"])
+    fields = {}
+    for key in ("text", "place"):
+        if isinstance(body.get(key), str):
+            fields[key] = body[key].strip()[:20000 if key == "text" else 120]
+    if "place" in fields:
+        fields["place_from"] = "person"
+    if "lat" in body and body["lat"] is None:
+        fields.update(lat=None, lon=None, place="", place_from="")
+    elif isinstance(body.get("lat"), (int, float)) and isinstance(body.get("lon"), (int, float)) and abs(body["lat"]) <= 90 and abs(body["lon"]) <= 180:
+        fields.update(lat=float(body["lat"]), lon=float(body["lon"]), place_from="person")
+    if fields:
+        entry = store.update_entry(ident, person=True, **fields)
+    marks = {k: int(body[k]) for k in ("star", "aside") if isinstance(body.get(k), bool)}
+    if isinstance(body.get("deleted"), bool):
+        marks["deleted_ts"] = store.clock() if body["deleted"] else None
+    if isinstance(body.get("book"), str) and body["book"]:
+        marks["book_id"] = store.book(body["book"])["id"]
+    if marks:
+        entry = store.update_entry(ident, **marks)
+    if body.get("listen") is True and entry["kind"] == "voice":
+        entry = store.update_entry(ident, heard={"state": "waiting"})
+        journal.silent_until = 0
+    journal.wake()
+    return entry
