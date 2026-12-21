@@ -168,3 +168,27 @@ def test_every_target_waits_while_faustus_cannot_see_the_browser(svc):
     svc.engine.check_target(t["id"])
     reason = svc.store.target(t["id"])["extra"]["faustus_check"]["reason"]
     assert "no ve el navegador desde" in reason and "extensión" in reason
+
+
+def test_it_says_who_asks_and_reads_the_answer_of_a_stopped_request(svc):
+    w, t = make(svc, [page_text()])
+    fake, eye = attach(svc, [{"rows": [], "notes": ""}])
+    paused = {"type": "request_paused", "cause": {"kind": "extension"}, "checks_itself": True, "retry_after_s": 60,
+              "text": "No se ha hecho: la extensión del navegador no está conectada (3 veces seguidas)."}
+    created = []
+
+    def handler(request):
+        if request.url.path == "/api/hoard-copilot/conversations":
+            created.append(json.loads(request.content))
+        if request.url.path == "/api/chat_stream":
+            fake.turns.append(json.loads(request.content))
+            body = "".join(f"data: {json.dumps(event)}\n\n" for event in (paused, {"delta": paused["text"]})) + "data: [DONE]\n\n"
+            return httpx.Response(200, text=body, headers={"content-type": "text/event-stream"})
+        return fake.handler(request)
+    eye.transport = httpx.MockTransport(handler)
+    svc.engine.check_target(t["id"])
+    assert created[0]["origin"] == fake.turns[0]["origin"]
+    assert created[0]["origin"]["kind"] == "app" and created[0]["origin"]["key"] == f"look:{t['id']}"
+    verdict = eye.latest(t["id"])
+    assert not verdict["ok"] and verdict["error"] == paused["text"] and verdict["blind_since"]
+    assert eye.blind()["retry_at"] <= T0 + 60, "Faustus checks the cause itself: Hermes asks again soon"

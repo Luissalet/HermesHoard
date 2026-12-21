@@ -180,7 +180,7 @@ class FaustusEye:
             return {}
         return value if isinstance(value, dict) else {}
 
-    def _remember_blind(self, unseen: bool) -> dict[str, Any]:
+    def _remember_blind(self, unseen: bool, paused: Optional[dict[str, Any]] = None) -> dict[str, Any]:
         before = self.blind()
         if not unseen:
             if before:
@@ -188,7 +188,11 @@ class FaustusEye:
                 log.info("Faustus sees the browser again")
             return {}
         now, misses = self.clock(), int(before.get("misses") or 0) + 1
-        state = {"since": before.get("since") or now, "misses": misses, "retry_at": now + wait_after(misses)}
+        wait = wait_after(misses)
+        if paused and paused.get("checks_itself"):
+            # Faustus stopped these looks and checks the cause by itself: asking again costs no model.
+            wait = min(wait, max(60.0, float(paused.get("retry_after_s") or 60)))
+        state = {"since": before.get("since") or now, "misses": misses, "retry_at": now + wait}
         self.store.db.set_setting(BLIND_KEY, json.dumps(state))
         return state
 
@@ -196,13 +200,15 @@ class FaustusEye:
         started = self.clock()
         verdict: dict[str, Any] = {"asked_at": started, "reason": reason, "ok": False, "mark": mark}
         try:
-            text, session_id, unseen = self._ask(target_id, PROMPT.format(url=url, hermes=hermes))
-            answer = parse_answer(text)
-            blind = self._remember_blind(unseen and not (answer or {}).get("rows"))
+            text, session_id, unseen, paused = self._ask(target_id, PROMPT.format(url=url, hermes=hermes))
+            answer = None if paused else parse_answer(text)
+            blind = self._remember_blind(unseen and not (answer or {}).get("rows"), paused)
             if blind:
                 verdict["blind_since"] = blind["since"]
             verdict["session_id"] = session_id
-            if answer is None:
+            if paused:
+                verdict["error"] = str(paused.get("text") or paused.get("reason") or "Faustus ha parado esta petición")[:300]
+            elif answer is None:
                 verdict["error"] = "Faustus no devolvió las filas en JSON"
                 verdict["answer_tail"] = (text or "")[-400:]
             else:
@@ -219,14 +225,21 @@ class FaustusEye:
         verdict["seconds"] = round(verdict["at"] - started, 1)
         self._store(target_id, verdict)
 
-    def _ask(self, target_id: str, prompt: str) -> tuple[str, str, bool]:
-        """Faustus's answer, its conversation, and whether its browser tool said that it cannot see the browser."""
+    def _origin(self, target_id: str) -> dict[str, str]:
+        """Who asks and for what, so that Faustus keeps these turns apart from the person's and knows them when they repeat."""
+        label = (self.store.target(target_id).get("label") or "ventana abierta")[:60]
+        return {"kind": "app", "name": "hermes", "key": f"look:{target_id}", "label": label}
+
+    def _ask(self, target_id: str, prompt: str) -> tuple[str, str, bool, Optional[dict[str, Any]]]:
+        """Faustus's answer, its conversation, whether its browser tool said that it cannot see the browser, and its
+        ``request_paused`` event when it did not run the request because it kept failing the same way."""
         base = (self.url() or DEFAULT_URL).rstrip("/")
         client = httpx.Client(timeout=httpx.Timeout(TURN_TIMEOUT_S, connect=5), trust_env=False, transport=self.transport)
         try:
             session_id = self._session(client, base, target_id)
-            text, unseen = "", False
-            body = {"session": session_id, "message": prompt, "mode": "agent", "client_message_id": str(uuid.uuid4())}
+            text, unseen, paused = "", False, None
+            body = {"session": session_id, "message": prompt, "mode": "agent", "client_message_id": str(uuid.uuid4()),
+                    "origin": self._origin(target_id)}
             with client.stream("POST", base + "/api/chat_stream", json=body) as response:
                 if response.status_code >= 400:
                     raise RuntimeError(f"Faustus respondió {response.status_code}")
@@ -240,11 +253,14 @@ class FaustusEye:
                         obj = json.loads(data)
                     except ValueError:
                         continue
-                    if isinstance(obj, dict) and isinstance(obj.get("delta"), str):
+                    if isinstance(obj, dict) and obj.get("type") == "request_paused":
+                        paused = obj
+                        unseen = (obj.get("cause") or {}).get("kind") in ("extension", "connector")
+                    elif isinstance(obj, dict) and isinstance(obj.get("delta"), str):
                         text += obj["delta"]
                     elif not unseen and any(code in data for code in BLIND_CODES):
                         unseen = True
-            return text, session_id, unseen or any(code in text for code in BLIND_CODES)
+            return text, session_id, unseen or any(code in text for code in BLIND_CODES), paused
         finally:
             client.close()
 
@@ -256,10 +272,11 @@ class FaustusEye:
         if len(saved) == 2 and saved[0] and int(saved[1] or 0) < TURNS_PER_CONVERSATION:
             self.store.db.set_setting(key, f"{saved[0]}|{int(saved[1]) + 1}")
             return saved[0]
-        label = (self.store.target(target_id).get("label") or "ventana abierta")[:60]
+        origin = self._origin(target_id)
         response = client.post(base + "/api/hoard-copilot/conversations", json={
             "context": {"origin": {"app_id": "hermes", "data_space_id": "products", "surface": "open-window-watch"}},
-            "name": f"Hermes · {label} · {time.strftime('%d-%m %H:%M', time.localtime(self.clock()))}"})
+            "origin": origin,
+            "name": f"Hermes · {origin['label']} · {time.strftime('%d-%m %H:%M', time.localtime(self.clock()))}"})
         if response.status_code >= 400:
             raise RuntimeError(f"Faustus no abrió la conversación ({response.status_code})")
         session_id = str(response.json()["session_id"])
