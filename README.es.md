@@ -165,10 +165,24 @@ El perfil de la página procede del catálogo de tiendas y las lecturas indican 
 
 Python 3.11+. Los avisos de Windows y las integraciones con el navegador de escritorio requieren Windows.
 
+Windows:
+
 ```powershell
+git clone https://github.com/Luissalet/HermesHoard.git
+cd HermesHoard
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m hermes_hoard --no-browser
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m hermes_hoard   # http://127.0.0.1:5221
+```
+
+Linux y macOS:
+
+```sh
+git clone https://github.com/Luissalet/HermesHoard.git
+cd HermesHoard
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m hermes_hoard   # http://127.0.0.1:5221
 ```
 
 Abre `http://127.0.0.1:5221`. `Start.cmd` crea el entorno si no existe. Hermes arranca sin abrir una ventana. El Hoard Hub descubre `faustus-plugin.json` y lanza Hermes de forma explícita. La lectura con navegador usa Playwright con un navegador compatible instalado o con su Chromium (`.venv\Scripts\python.exe -m playwright install chromium`).

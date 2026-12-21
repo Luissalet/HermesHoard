@@ -165,10 +165,24 @@ Site profiles come from the shop catalog. Successful and failed reads measure pa
 
 Python 3.11+. Windows notifications and desktop-browser integrations require Windows.
 
+Windows:
+
 ```powershell
+git clone https://github.com/Luissalet/HermesHoard.git
+cd HermesHoard
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m hermes_hoard --no-browser
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m hermes_hoard   # http://127.0.0.1:5221
+```
+
+Linux and macOS:
+
+```sh
+git clone https://github.com/Luissalet/HermesHoard.git
+cd HermesHoard
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m hermes_hoard   # http://127.0.0.1:5221
 ```
 
 Open `http://127.0.0.1:5221`. `Start.cmd` creates the environment when absent. Hermes starts without opening a window. The Hoard Hub discovers `faustus-plugin.json` and launches Hermes explicitly. The browser-based fetch tier uses Playwright with a supported installed browser or its bundled Chromium (`.venv\Scripts\python.exe -m playwright install chromium`).
