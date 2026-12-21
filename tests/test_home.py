@@ -84,6 +84,14 @@ def test_the_worker_keeps_reads_only_and_covers_its_own_path(client):
     assert '"shipment_received"' not in reads and '"watcher_delete"' not in reads
 
 
+def test_every_page_carries_the_family_gestures_once(client):
+    on(client, "shipments", "products")
+    for path in ("/", "/shipments/", "/products/"):
+        assert client.get(path).text.count("/api/family/gestures.js") == 1, path
+    assert client.get("/api/family/gestures/info").json()["app"] == "hermes"
+    assert client.get("/api/family/fonts/radio-canada.woff2").headers["content-type"] == "font/woff2"
+
+
 def test_pages_travel_compressed_and_files_keep_their_bytes(client):
     on(client, "shipments")
     assert client.get("/", headers={"Accept-Encoding": "gzip"}).headers.get("content-encoding") == "gzip"

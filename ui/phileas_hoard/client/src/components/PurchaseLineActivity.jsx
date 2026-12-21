@@ -30,7 +30,7 @@ export default function PurchaseLineActivity({ line, lang, number, focused, ship
           {packages.map((entry) => <li key={entry.package.shipment}>
             <a className="btn-link break-words" href={entry.package.url + "&panel=package-plans"}>{entry.package.title || t.package}</a>
             <p className="help">
-              {t.expected} {amount(entry.quantity)} · {t.arrived} {amount(entry.received)} · {t.pending} {amount(entry.remaining)}
+              {t.expected} {amount(entry.quantity)}, {t.arrived} {amount(entry.received)}, {t.pending} {amount(entry.remaining)}
             </p>
           </li>)}
         </ul>

@@ -75,7 +75,7 @@ function openForm(source, action) {
 
   request("/api/purchases/shipment?source=" + encodeURIComponent(source)).then((record) => {
     if (!panel.isConnected) return;
-    summary.textContent = [record.item, record.merchant].filter(Boolean).join(" · ");
+    summary.textContent = [record.item, record.merchant].filter(Boolean).join(", ");
     form.hidden = false;
     if (document.activeElement === close) form.elements.order_ref.focus();
   }).catch((error) => { summary.textContent = copy[error.message] || copy.failure; });

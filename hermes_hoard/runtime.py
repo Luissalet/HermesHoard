@@ -223,6 +223,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     app.add_middleware(Compress)
     # Besides loopback, the names listed in HERMES_ALLOWED_HOSTS ("*.ts.net" when the Hub publishes Hermes on a tailnet).
     from tantalus_hoard.hoard_link.guard import parse_allowed_hosts
+    from phileas_hoard.hoard_link import fam_gestures
     allowed_hosts = tuple(parse_allowed_hosts(os.environ.get("HERMES_ALLOWED_HOSTS", "")))
     app.state.modules = modules
     app.state.token = token
@@ -262,6 +263,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     saved_search_path = data_dir / "saved-searches.json"
     saved_searches.install(app, saved_search_path)
     family_materials.install(app, modules)
+    fam_gestures.install_fastapi(app, app_id=product, name=name, root=root)
     proposal_kit.install(app, proposals)
 
     @app.middleware("http")

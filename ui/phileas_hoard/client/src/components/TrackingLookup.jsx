@@ -42,7 +42,7 @@ export default function TrackingLookup({ open, onClose }) {
       {!native.ok ? <div role="status" className="banner banner-info"><strong>{t(native.source === "none" ? "tracking_lookup_no_source" : "tracking_lookup_failed")}</strong>{native.error && <p style={{ overflowWrap: "anywhere" }}>{native.error}</p>}</div> : !native.found ? <p role="status">{t("tracking_lookup_not_found")}</p> : <>
         {native.status_text && <p>{native.status_text}</p>}
         <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
-          <dt className="help">{t("tracking_lookup_eta")}</dt><dd className="m-0">{native.eta_from ? windowLabel(native.eta_from, native.eta_to || native.eta_from, lang) : t("tracking_lookup_no_eta")}{native.eta_time ? ` · ${native.eta_time}` : ""}</dd>
+          <dt className="help">{t("tracking_lookup_eta")}</dt><dd className="m-0">{native.eta_from ? windowLabel(native.eta_from, native.eta_to || native.eta_from, lang) : t("tracking_lookup_no_eta")}{native.eta_time ? `, ${native.eta_time}` : ""}</dd>
           {native.service && <><dt className="help">{t("tracking_lookup_service")}</dt><dd className="m-0">{native.service}</dd></>}
         </dl>
       </>}
@@ -53,7 +53,7 @@ export default function TrackingLookup({ open, onClose }) {
         <p className="help mb-2">{t("tracking_lookup_events_help")}</p>
         {native.events?.length ? <ol className="m-0 space-y-3 pl-5">{native.events.map((event, index) => <li key={`${event.ts}-${index}`} style={{ overflowWrap: "anywhere" }}><div className="flex flex-wrap items-center gap-2"><StatusPill status={event.status} /><span className="help">{event.ts ? shortClock(event.ts, lang) : "—"}</span></div><p>{event.description}</p>{event.location && <p className="help">{event.location}</p>}</li>)}</ol> : <p className="help">{t("timeline_none")}</p>}
       </div>}
-      {data.attempts?.length > 0 && <details><summary className="help">{t("tracking_lookup_attempts", { n: data.attempts.length })}</summary><ul className="help list-disc pl-5">{data.attempts.map((attempt, index) => <li key={index} style={{ overflowWrap: "anywhere" }}>{attempt.source} · {t(!attempt.ok ? "tracking_lookup_failed" : attempt.found ? "tracking_lookup_found" : "tracking_lookup_not_found")}{attempt.error ? ` · ${attempt.error}` : ""}</li>)}</ul></details>}
+      {data.attempts?.length > 0 && <details><summary className="help">{t("tracking_lookup_attempts", { n: data.attempts.length })}</summary><ul className="help list-disc pl-5">{data.attempts.map((attempt, index) => <li key={index} style={{ overflowWrap: "anywhere" }}>{attempt.source}, {t(!attempt.ok ? "tracking_lookup_failed" : attempt.found ? "tracking_lookup_found" : "tracking_lookup_not_found")}{attempt.error ? `, ${attempt.error}` : ""}</li>)}</ul></details>}
     </div>}
   </Section>;
 }

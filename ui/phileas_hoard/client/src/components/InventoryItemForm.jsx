@@ -40,7 +40,7 @@ export default function InventoryItemForm({ shipment, line, lang, reload }) {
   }
 
   return <div className="space-y-1">
-    {line.inventory_item && <p className="help">{t.saved}{" · "}
+    {line.inventory_item && <p className="help">{t.saved}{", "}
       <FamilyLinks className="break-all" lang={lang}>{line.inventory_item.uri}</FamilyLinks>
     </p>}
     <details>

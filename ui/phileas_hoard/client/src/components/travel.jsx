@@ -28,11 +28,11 @@ export function KindIcon({ kind, size = 16 }) {
   return <Icon d={KIND_ICON[kind] || KIND_ICON.event} size={size} />;
 }
 
-// "2026-11-12T09:05" -> "jue 12 nov · 09:05" (the wall-clock time at the place, as the mail gave it).
+// "2026-11-12T09:05" -> "jue 12 nov, 09:05" (the wall-clock time at the place, as the mail gave it).
 export function localLabel(iso, lang, { weekday = true } = {}) {
   if (!iso) return "";
   const day = dayLabel(iso.slice(0, 10), lang, { weekday });
-  return iso.length > 10 ? `${day} · ${iso.slice(11, 16)}` : day;
+  return iso.length > 10 ? `${day}, ${iso.slice(11, 16)}` : day;
 }
 
 // A timestamp shown in the time zone of the place it belongs to.
@@ -79,7 +79,7 @@ export function TripCard({ trip }) {
   const notes = [trip.needs_review > 0 && t("trip_review_n", { n: trip.needs_review }), trip.preparations_pending > 0 && t("trip_preparations_n", { n: trip.preparations_pending }),
     trip.muted && t("trip_muted"), trip.docs?.status === "problem" && t("docs_status_problem")].filter(Boolean);
   return (
-    <div className="fila viaje-fila" data-uri={`hoard://hermes/trip/${trip.id}`} data-title={trip.title}>
+    <div className="fila viaje-fila" data-hoard-thing={`hoard://hermes/trip/${trip.id}`} data-hoard-title={trip.title}>
       <a className="fila-que" href={`#/viaje/${encodeURIComponent(trip.id)}`}>
         <b>{trip.title || trip.destination_label}</b>
         <span>{trip.next ? `${trip.next.label}, ${localLabel(trip.next.dep_local, lang, { weekday: false })}` : segCount(t, trip.active_segments)}</span>
@@ -151,13 +151,13 @@ export function SegmentCard({ s, trip, arrived, departureFocus, selectable, sele
       <dl className="datos">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}{k === t("seg_ref") && <CopyButton text={v} />}</dd></div>)}</dl>
       {s.kind === "flight" && !cancelled && ci?.applies && (
         <div className="help space-y-0.5">
-          {ci.opens_ts ? <div>{t("ci_opens", { when: tsIn(ci.opens_ts, s.dep_tz, lang) })}{ci.closes_ts ? ` · ${t("ci_closes", { when: tsIn(ci.closes_ts, s.dep_tz, lang) })}` : ""}</div> : null}
+          {ci.opens_ts ? <div>{t("ci_opens", { when: tsIn(ci.opens_ts, s.dep_tz, lang) })}{ci.closes_ts ? `, ${t("ci_closes", { when: tsIn(ci.closes_ts, s.dep_tz, lang) })}` : ""}</div> : null}
           <div>{ci.known ? (lang === "en" ? ci.note_en : ci.note_es) : t("ci_unknown_rule")}</div>
         </div>
       )}
       {s.evidence?.length > 0 && (s.source === "model" || s.needs_review) && (
         <details>
-          <summary className="help">{t("seg_evidence")} · {t("seg_confidence", { n: s.confidence })}</summary>
+          <summary className="help">{t("seg_evidence")}, {t("seg_confidence", { n: s.confidence })}</summary>
           <ul className="help m-0 mt-1 list-disc pl-5">{s.evidence.map((e, i) => <li key={i} className="mono">{e}</li>)}</ul>
         </details>
       )}

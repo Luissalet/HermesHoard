@@ -44,7 +44,7 @@ function Product({ item, open, onSave, pending }) {
       {item.price && (item.was || item.below_list || item.new) && <span className="mk-badge">{item.was ? tr("Ha bajado", "Price drop") :
         item.below_list ? tr("Bajo PVP", "Below list") : tr("Nuevo", "New")}</span>}
       <div className="mk-copy">
-        <small>{[item.store, item.lang].filter(Boolean).join(" · ")}</small>
+        <small>{[item.store, item.lang].filter(Boolean).join(", ")}</small>
         <h3 title={item.title}>{item.title}</h3>
         <Price item={item} />
         {item.since_saved < 0 ? <span className="mk-saving">{cash(-item.since_saved, item.currency)} {tr("menos desde que lo guardaste", "less since saved")}</span>
@@ -91,7 +91,7 @@ function Detail({ item, open }) {
       <div className="mk-detail">
         <Photo item={p} />
         <div className="space-y-2">
-          <small>{[p.collection, p.fmt, p.lang].filter(Boolean).join(" · ")}</small>
+          <small>{[p.collection, p.fmt, p.lang].filter(Boolean).join(", ")}</small>
           <h3>{p.title}</h3><Price item={p} />
           <button className="btn" onClick={() => open({ type: "follow", item: p, rule: p.saved })}>
             {p.saved ? tr("Gestionar favorito", "Manage favorite") : tr("Guardar y configurar aviso", "Save and set an alert")}</button>
@@ -100,8 +100,8 @@ function Detail({ item, open }) {
       <p className="help">{tr("Precios sin portes. Comprueba vendedor, idioma y unidades en la tienda.", "Shipping excluded. Check seller, language and pack size at the shop.")}</p>
       {p.offers.map(o => <div key={o.url} className="mk-row">
         <div className="grow">
-          <strong>{o.store}</strong> · {cash(o.price, p.currency)}
-          <small>{stamp(o.checked)} · {o.direct ? tr("Tienda", "Shop") : tr("Radar", "Radar")}</small>
+          <strong>{o.store}</strong>, {cash(o.price, p.currency)}
+          <small>{stamp(o.checked)}, {o.direct ? tr("Tienda", "Shop") : tr("Radar", "Radar")}</small>
           <div className="mt-1 flex flex-wrap gap-3">
             <a href={o.page ? "#/target/" + o.page.target_id : "#/pages?" + new URLSearchParams({ url: o.url, title: p.title.slice(0,200) })}>
               {o.page ? tr("Ver ficha", "View page") : tr("Vigilar ficha", "Track page")}</a>
@@ -147,7 +147,7 @@ function FollowForm({ item, rule, query, lang, currency, done, ceiling, alert })
   return <form className="space-y-4" onSubmit={save}>
     <h2>{product ? tr("Favorito y precio objetivo", "Favorite and target price") : tr("Seguir búsqueda", "Follow search")}</h2>
     <p>{rule?.title || item?.title || query} {rule?.lang || item?.lang || lang}</p>
-    {item?.price && <p>{tr("Mínimo actual", "Current low")} · <strong>{cash(item.price, curr)}</strong></p>}
+    {item?.price && <p>{tr("Mínimo actual", "Current low")}, <strong>{cash(item.price, curr)}</strong></p>}
     <Field label={tr("Precio máximo opcional", "Optional price ceiling") + " (" + curr + ")"}>
       <input className="field" name="budget" inputMode="decimal" value={cap} onChange={e => setCap(e.target.value)} />
     </Field>
@@ -192,7 +192,7 @@ function OrderForm({ item, offer }) {
   };
   return <form className="space-y-4" onSubmit={save}>
     <h2>{tr("Registrar un pedido", "Track a purchase")}</h2>
-    {item && <p>{item.title} · {offer.store}</p>}
+    {item && <p>{item.title}, {offer.store}</p>}
     <p className="help">{tr("Para compras realizadas fuera de Hermes. Solo se añade el seguimiento del envío.", "For purchases made elsewhere. This only records the shipment.")}</p>
     <ErrorBox error={modules.error || error} />
     {modules.data && !enabled && <a href="/">{tr("Envíos está desactivado. Ver funciones", "Shipments is off. View functions")} →</a>}
@@ -239,7 +239,7 @@ function ParcelBoard({ open }) {
   };
   function estimate(r) {
     if (r.action?.deadline) return tr("Recogida hasta ", "Pick up by ") + day(r.action.deadline);
-    if (r.past) return (r.assumed ? tr("Entrega estimada · ", "Assumed delivered · ") : "") + stamp(r.delivered || r.updated);
+    if (r.past) return (r.assumed ? tr("Entrega estimada, ", "Assumed delivered, ") : "") + stamp(r.delivered || r.updated);
     if (r.status === "out_for_delivery") return tr("En reparto", "Out for delivery");
     if (r.eta) {
       const {start, end, likely} = r.eta;
@@ -247,7 +247,7 @@ function ParcelBoard({ open }) {
         start < end && !isNaN(Date.parse(start)) && !isNaN(Date.parse(end))
         ? new Intl.DateTimeFormat(tr("es-ES","en-GB"), {day:"numeric", month:"short", year:"numeric", timeZone:"UTC"})
           .formatRange(new Date(start), new Date(end)) : day(likely || start || end);
-      return tr("Previsión · ", "Expected · ") + interval;
+      return tr("Previsión, ", "Expected, ") + interval;
     }
     return tr("Sin previsión", "No estimate");
   }
@@ -275,7 +275,7 @@ function ParcelBoard({ open }) {
             onClick={() => { focusRoute.current = true; set({...state, shipment_id:r.id}); }}>
             <Icon d={BOX} size={22} />
             <div className="grow">
-              <small>{[r.merchant, r.carrier].filter(Boolean).join(" · ")}</small>
+              <small>{[r.merchant, r.carrier].filter(Boolean).join(", ")}</small>
               <strong>{r.title}</strong>
               <small>{r.status_label}{r.assumed && tr(" (sin confirmar)", " (unconfirmed)")}</small>
               {issue(r) && <span className="mk-issue">{issue(r)}</span>}
@@ -289,15 +289,15 @@ function ParcelBoard({ open }) {
           </div>}
         </div>
         <aside className="mk-route space-y-3" ref={detail}>
-          <small>{tr("Recorrido del envío", "Parcel journey")} · {selected.carrier}</small>
+          <small>{tr("Recorrido del envío", "Parcel journey")}, {selected.carrier}</small>
           <h2>{selected.title}</h2>
-          <p>{selected.status_label} · {estimate(selected)}</p>
-          {selected.location && <p>{tr("Última ubicación registrada", "Last recorded location")} · <strong>{selected.location}</strong></p>}
-          {selected.action && <p className="mk-issue">{issue(selected)} {selected.action.days_left < 0 && tr("· Plazo vencido","· Deadline passed")}</p>}
+          <p>{selected.status_label}, {estimate(selected)}</p>
+          {selected.location && <p>{tr("Última ubicación registrada", "Last recorded location")}, <strong>{selected.location}</strong></p>}
+          {selected.action && <p className="mk-issue">{issue(selected)} {selected.action.days_left < 0 && tr(", Plazo vencido",", Deadline passed")}</p>}
           <a className="btn btn-primary" href={shipment(selected.id)}>{tr("Abrir seguimiento", "Open tracking")} →</a>
           {data.route.stops.length ? <ol>{data.route.stops.map((s,i) => <li key={i}>
             <strong>{s.location || s.status_label || tr("Actualización","Update")}</strong>
-            <small>{s.location && s.status_label ? s.status_label + " · " : ""}{stamp(s.ts)}</small>
+            <small>{s.location && s.status_label ? s.status_label + ", " : ""}{stamp(s.ts)}</small>
           </li>)}</ol> : <p className="help">{tr("Todavía no hay movimientos registrados.", "No tracking events yet.")}</p>}
           {data.route.more && <a href={shipment(selected.id)}>{tr("Ver todo el recorrido", "See full history")} →</a>}
         </aside>
@@ -341,29 +341,29 @@ function Feed({ data, open, done, search }) {
       {!data.moves.length && <p className="help">{tr("Sigue una búsqueda o elige «Avisarme» en un producto. Aquí aparecerán las coincidencias nuevas y las bajadas.", "Follow a search or choose “Alert me” on an item. New matches and price drops will appear here.")}</p>}
       {data.moves.map(m => <a key={m.id} href={compare(m)} className="mk-row" data-new={!m.seen}>
         <div className="grow">
-          <small>{names.get(m.follow_id)} · {stamp(m.observed)}</small>
+          <small>{names.get(m.follow_id)}, {stamp(m.observed)}</small>
           <strong>{m.title}</strong>
-          <small>{m.store} · {m.before ? tr("Nuevo mínimo", "New low") : tr("Nueva coincidencia", "New match")}</small>
+          <small>{m.store}, {m.before ? tr("Nuevo mínimo", "New low") : tr("Nueva coincidencia", "New match")}</small>
         </div><Price item={{...m, was: m.before}} /> →
       </a>)}
       {!!data.leads.length && <>
         <h2>{tr("Otras tiendas por comprobar", "More shops to check")}</h2>
         <p className="help">{tr("Pistas sin verificar. No cuentan como stock ni entran en la comparación.", "Unverified leads. Excluded from stock and prices.")}</p>
         {data.leads.map(l => <div className="mk-row" key={l.follow_id + l.url}>
-          <div className="grow"><small>{names.get(l.follow_id)} · {l.host}</small><ExtLink href={l.url}>{l.title || l.host} ↗</ExtLink></div>
+          <div className="grow"><small>{names.get(l.follow_id)}, {l.host}</small><ExtLink href={l.url}>{l.title || l.host} ↗</ExtLink></div>
           <a href={"#/pages?" + new URLSearchParams({url: l.url, title: l.title?.slice(0,200) || l.host})}>{tr("Vigilar ficha", "Track page")}</a>
         </div>)}
       </>}
     </div>
     <aside className="space-y-3">
-      <h2>{tr("Tus seguimientos", "Your watchlist")} · {data.follows.length}</h2>
+      <h2>{tr("Tus seguimientos", "Your watchlist")}, {data.follows.length}</h2>
       {!data.follows.length && <button className="btn" onClick={() => search()}>{tr("Explorar productos", "Explore products")}</button>}
       {data.follows.map(r => <div key={r.id} className="mk-row">
         <div className="grow">
           {r.product_id ? <a href={compare(r)}>{r.title}</a> : <button className="btn-link" onClick={() => search(r)}>{r.title}</button>}
-          <small>{[labels[r.mode], r.lang, r.max_price ? "≤ " + cash(r.max_price, r.currency) : r.currency].filter(Boolean).join(" · ")}</small>
-          {r.web && <small>{tr("Web diaria", "Daily web")} · {r.web_checked ? stamp(r.web_checked) : tr("Pendiente", "Pending")}
-            {r.web_issues?.length > 0 && tr(" · Algunas fuentes no respondieron", " · Some sources unavailable")}</small>}
+          <small>{[labels[r.mode], r.lang, r.max_price ? "≤ " + cash(r.max_price, r.currency) : r.currency].filter(Boolean).join(", ")}</small>
+          {r.web && <small>{tr("Web diaria", "Daily web")}, {r.web_checked ? stamp(r.web_checked) : tr("Pendiente", "Pending")}
+            {r.web_issues?.length > 0 && tr(", Algunas fuentes no respondieron", ", Some sources unavailable")}</small>}
         </div>
         <button className="btn" onClick={() => open({type: "follow", rule: r})}>{tr("Editar", "Edit")}</button>
       </div>)}
@@ -383,7 +383,7 @@ function Stores({ stores, choose }) {
           {shop.examples.length ? shop.examples.map((src,i) => <Photo key={i} item={{image:src}} />) : <Photo item={{}} />}
         </div>
         <div className="mk-copy">
-          <small>{sites[shop.site]} · {stamp(shop.checked)}</small>
+          <small>{sites[shop.site]}, {stamp(shop.checked)}</small>
           <h3>{shop.store}</h3>
           <strong>{shop.products} {tr("productos en stock", "products in stock")} →</strong>
           <p className="mk-saving">{shop.compared ? shop.best + tr(" al mejor precio de ", " best prices out of ") + shop.compared + tr(" comparables", " comparable") :

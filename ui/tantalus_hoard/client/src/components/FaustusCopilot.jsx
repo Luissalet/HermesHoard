@@ -85,7 +85,7 @@ export default function FaustusCopilot({ route, lang, onChanged }) {
   return <>
     <button type="button" className="tantalus-copilot-toggle" aria-label="Faustus" aria-expanded={open} onClick={() => setOpen(!open)}><img src={faustusMark} alt="" aria-hidden="true" /></button>
     {open && <aside className="tantalus-copilot" aria-label="Faustus">
-      <header><strong>Faustus · Tantalus</strong><button type="button" className="btn btn-sm" onClick={() => setOpen(false)} aria-label={lang === 'es' ? 'Cerrar Faustus' : 'Close Faustus'}>×</button></header>
+      <header><strong>Faustus, Tantalus</strong><button type="button" className="btn btn-sm" onClick={() => setOpen(false)} aria-label={lang === 'es' ? 'Cerrar Faustus' : 'Close Faustus'}>×</button></header>
       {error && <p role="alert">{error}</p>}
       <div ref={container} className="tantalus-copilot-content" />
     </aside>}

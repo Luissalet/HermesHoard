@@ -49,12 +49,12 @@ function Leads({ query, tr, sites, lang }) {
     </div>
     {error && <p role="alert">{error}</p>}
     {results && <div className="panel space-y-2">
-      <h3>{tr("Páginas por comprobar", "Pages to check")} · {results.leads.length}</h3>
+      <h3>{tr("Páginas por comprobar", "Pages to check")}, {results.leads.length}</h3>
       {!!Object.keys(results.errors || {}).length && <p className="help">{tr("Algún buscador no respondió.", "Some search engines did not respond.")}</p>}
       {results.leads.map(item => <div key={item.url} className="compare-lead">
         <div className="flex flex-wrap items-center gap-2">
           <ExtLink href={item.url} className="font-semibold">{item.title || item.host} ↗</ExtLink>
-          <span className="help">{item.host} · {sites[item.site]} {item.new_site && tr("· Nueva", "· New")}</span>
+          <span className="help">{item.host}, {sites[item.site]} {item.new_site && tr(", Nueva", ", New")}</span>
           <button className="btn btn-sm" disabled={!!busy} onClick={() => run("inspect_url", item.url)}>
             {busy === item.url ? "…" : tr("Comprobar precio y stock", "Check price and stock")}
           </button>
@@ -172,17 +172,17 @@ export default function Compare() {
     <div id="compare-results" className="space-y-3">
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
       {data && (q || best && f.query) && <div className="cmp-summary space-y-1" role="status">
-        {best && <p>{tr("Mínimo en stock", "Lowest in stock")} · <strong>{display(best.price)}</strong> · <ExtLink href={best.url} className="font-semibold">{best.store} ↗</ExtLink> · {best.title} {best.lang}</p>}
+        {best && <p>{tr("Mínimo en stock", "Lowest in stock")}, <strong>{display(best.price)}</strong>, <ExtLink href={best.url} className="font-semibold">{best.store} ↗</ExtLink>, {best.title} {best.lang}</p>}
         {q && !best && <p>{tr("Sin precio en stock para comparar.", "No in-stock price to compare.")}</p>}
         {q?.vs_best != null && <p className="font-semibold">{q.vs_best === 0 ? tr("Iguala el mínimo.", "Matches the lowest price.") :
           q.vs_best > 0 ? tr("Podrías ahorrar ", "You could save ") + display(q.vs_best) :
           display(-q.vs_best) + tr(" por debajo del mínimo.", " below the lowest price.")}</p>}
-        {q?.vs_pvp != null && <p>{tr("Precio visto frente al PVP", "Seen price vs list")} · {signed(q.vs_pvp, display)} ({signed(q.vs_pvp_pct, pct)})</p>}
+        {q?.vs_pvp != null && <p>{tr("Precio visto frente al PVP", "Seen price vs list")}, {signed(q.vs_pvp, display)} ({signed(q.vs_pvp_pct, pct)})</p>}
         {data.products > 1 && <p>{tr("Hay varios productos. Pulsa el nombre para comparar solo esa edición.", "Multiple products. Select a name to compare one edition.")}</p>}
         <p className="help">{tr("Sin portes. Revisa idioma, cantidad y vendedor antes de comprar.", "Shipping excluded. Check language, quantity and seller.")}</p>
       </div>}
       <div className="flex flex-wrap items-end gap-3">
-        <h2 className="mr-auto pb-1" aria-live="polite">{data ? data.total + tr(" ofertas", " offers") + " · " + data.available + tr(" en stock con precio", " priced in stock") : error ? "" : tr("Comparando…", "Comparing…")}</h2>
+        <h2 className="mr-auto pb-1" aria-live="polite">{data ? data.total + tr(" ofertas", " offers") + ", " + data.available + tr(" en stock con precio", " priced in stock") : error ? "" : tr("Comparando…", "Comparing…")}</h2>
         {field("group_by", tr("Agrupar por", "Group by"), groups)}
         {field("sort", tr("Ordenar por", "Sort by"), { best: tr("Disponibilidad y precio", "Stock and price"), ...sorts })}
         {f.sort && f.sort !== "best" && <button className="btn" aria-label={tr("Invertir orden", "Reverse order")} onClick={() => update({ descending: !f.descending })}>{f.descending ? "↓" : "↑"}</button>}
@@ -191,7 +191,7 @@ export default function Compare() {
       {first && <table><thead><tr>{Object.entries(groups).map(([k, text]) => <th key={k}>{text}</th>)}</tr></thead>
         <tbody>{data.offers.map((r, i) => <React.Fragment key={i}>
           {f.group_by && (!i || data.offers[i - 1][f.group_by] !== r[f.group_by]) &&
-            <tr className="cmp-group"><th colSpan="6">{groupName(r)} · {r.group_size}</th></tr>}
+            <tr className="cmp-group"><th colSpan="6">{groupName(r)}, {r.group_size}</th></tr>}
           <tr className="cmp-offer">
             <td>{r.url ? <ExtLink href={r.url} className="font-semibold">{r.store} ↗</ExtLink> : r.store}
               <small>{r.direct ? tr("Lectura directa", "Direct reading") : r.source}</small>
@@ -201,10 +201,10 @@ export default function Compare() {
                 {tr("Vigilar ficha", "Track page")} →
               </a>}</td>
             <td><button className="btn-link text-left" onClick={() => update({ product_id: r.product_id })}>{r.title}</button>
-              <small>{[r.fmt, r.lang].filter(Boolean).join(" · ")}</small></td>
+              <small>{[r.fmt, r.lang].filter(Boolean).join(", ")}</small></td>
             <td><strong>{display(r.price)}</strong></td>
             <td>{r.gap_pct == null ? tr("Sin PVP", "No list price") : <><strong style={{ color: r.gap > 0 ? "var(--warn)" : "var(--ok)" }}>{signed(r.gap_pct, pct)}</strong>
-              <small>{signed(r.gap, display)} · PVP {display(r.pvp)}</small></>}</td>
+              <small>{signed(r.gap, display)}, PVP {display(r.pvp)}</small></>}</td>
             <td><StatePill state={r.state} />
               <small>{r.state === "IN_STOCK" ? clock(r.checked, lang) : r.last_stock ? tr("Último stock ", "Last in stock ") + clock(r.last_stock, lang)
                 : r.last_available ? tr("Disponible ", "Available ") + clock(r.last_available, lang) : tr("Lectura ", "Checked ") + clock(r.checked, lang)}</small></td>

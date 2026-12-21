@@ -78,7 +78,7 @@ async function loadReceipts(focus = false) {
       link.append(node("strong", record.title || text.shipment));
       const lines = node("div", "", { className: "pending-receipt-lines" });
       for (const line of record.lines) {
-        const item = node("a", line.title + " · " + quantityFormat.format(line.quantity) + " " + line.unit, { href: line.url + origin });
+        const item = node("a", line.title + ", " + quantityFormat.format(line.quantity) + " " + line.unit, { href: line.url + origin });
         if (record === restored && line.line_id === lineId) restoredLink = item;
         lines.append(item);
       }

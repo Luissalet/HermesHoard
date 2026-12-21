@@ -75,7 +75,7 @@ function SchedulerLight({ scheduler, t }) {
     <span aria-live="polite">
       <span className="dot" style={{ background: color }} />{t(`sched_${state}`)}
       {cur && <span title={`${cur.kind} ${cur.ref}`}>{". "}{t("sched_current")}: {cur.kind} {cur.ref}</span>}
-      {". "}<span>{t("sched_queue", { n: scheduler.queue ?? 0 })} · {t("sched_done", { n: scheduler.jobs_done ?? 0 })}</span>
+      {". "}<span>{t("sched_queue", { n: scheduler.queue ?? 0 })}, {t("sched_done", { n: scheduler.jobs_done ?? 0 })}</span>
     </span>
   );
 }

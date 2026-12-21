@@ -69,8 +69,8 @@ export default function ReceiptCorrection({ shipment, receipt, lang, reload }) {
       {error && <p className="help" role="alert">{t.error}</p>}
       {receipt.corrections?.length > 0 && <ul className="m-0 list-none p-0">
         {receipt.corrections.map((change) => <li key={change.request_id}>
-          <time dateTime={change.at}>{clock(Date.parse(change.at) / 1000, lang)}</time>{" · "}{t.previous}{" "}
-          {change.previous.map((line) => (line.title || line.line_id) + " · " + format.format(line.quantity) + " " + line.unit).join(", ")}
+          <time dateTime={change.at}>{clock(Date.parse(change.at) / 1000, lang)}</time>{", "}{t.previous}{" "}
+          {change.previous.map((line) => (line.title || line.line_id) + ", " + format.format(line.quantity) + " " + line.unit).join(", ")}
         </li>)}
       </ul>}
     </details>

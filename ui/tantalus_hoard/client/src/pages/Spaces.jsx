@@ -102,9 +102,9 @@ function Preview({ card, restore }) {
         <><Icon d={compass} size={56} /><span>{card.query}</span></>}
     </div>
     <div className="ss-body">
-      <small>{catalog ? t("Catálogo", "Catalog") : t("Web y anuncios","Web and listings")}{card.max_price && " · ≤ " + cash(card.max_price)}</small>
+      <small>{catalog ? t("Catálogo", "Catalog") : t("Web y anuncios","Web and listings")}{card.max_price && ", ≤ " + cash(card.max_price)}</small>
       <h2>{card.name}</h2>
-      <p>{[card.origin, card.minutes && "≤ " + card.minutes + " min", card.previews[0]?.title].filter(Boolean).join(" · ") || card.query}</p>
+      <p>{[card.origin, card.minutes && "≤ " + card.minutes + " min", card.previews[0]?.title].filter(Boolean).join(", ") || card.query}</p>
       <div className="ss-stats"><span>{c.all} {c.all===1 ? t("resultado","result") : t("resultados","results")}</span>
         <span>{catalog ? c.deals + (c.deals===1 ? t(" oferta"," deal") : t(" ofertas"," deals")) : c.pending + t(" por revisar"," to check")}</span>
         {!!c.inbox && <b>{c.inbox} {t("nuevos","new")}</b>}</div>
@@ -141,10 +141,10 @@ function Result({ row, space, act, edit, busy }) {
         </>}
       </div>
       {row.present && <strong>{cash(row.price)} {row.was && <s>{cash(row.was)}</s>}</strong>}
-      {row.present && shop && row.pvp > 0 && <small>{t("PVP","List")} {cash(row.pvp)} · {((row.price/row.pvp-1)*100).toFixed(1)} %</small>}
+      {row.present && shop && row.pvp > 0 && <small>{t("PVP","List")} {cash(row.pvp)}, {((row.price/row.pvp-1)*100).toFixed(1)} %</small>}
       {row.present && shop && row.next_price > row.price &&
         <small>{cash(row.next_price-row.price)} {t("menos que la siguiente tienda","below the next shop")}</small>}
-      {!shop && <p>{[row.location, row.minutes != null ? row.minutes+" min" : space.minutes && t("Trayecto pendiente","Trip unknown")].filter(Boolean).join(" · ")}</p>}
+      {!shop && <p>{[row.location, row.minutes != null ? row.minutes+" min" : space.minutes && t("Trayecto pendiente","Trip unknown")].filter(Boolean).join(", ")}</p>}
       {row.notes && <p>{row.notes}</p>}
       <small>{when(row.checked || row.observed)}</small>
       <div className="ss-actions">
@@ -185,7 +185,7 @@ export default function Spaces({param}) {
     try {
       if (action === "scan") {
         const r = await api.call("search_space_scan",{space_id});
-        if (!r.issue) notify(shop ? t("Catálogo actualizado","Catalog refreshed") : t("Pistas nuevas","New leads") + " · " + r.added);
+        if (!r.issue) notify(shop ? t("Catálogo actualizado","Catalog refreshed") : t("Pistas nuevas","New leads") + ", " + r.added);
       } else {
         await api.call("search_space_update",{space_id,action,key,through:data.through});
       }
@@ -221,11 +221,11 @@ export default function Spaces({param}) {
       <section className="ss-summary space-y-2">
         <div className="ss-stats"><b>{s.query}</b>
           {s.max_price && <span>≤ {cash(s.max_price)}</span>}{s.origin && <span>{s.origin}</span>}{s.minutes && <span>≤ {s.minutes} min</span>}
-          <span>{shop ? t("Catálogo · 15 min","Catalog · 15 min") : s.daily ? t("Web diaria","Daily web") : t("Web manual","Manual web")}</span>
+          <span>{shop ? t("Catálogo, 15 min","Catalog, 15 min") : s.daily ? t("Web diaria","Daily web") : t("Web manual","Manual web")}</span>
         </div>
         {s.notes && <p>{s.notes}</p>}
-        {!shop && <small>{t("Consulta pública","Public query")} · {[s.query,s.context].filter(Boolean).join(" ")}</small>}
-        {s.checked && <small>{t("Última consulta","Last check")} · {when(s.checked)}</small>}
+        {!shop && <small>{t("Consulta pública","Public query")}, {[s.query,s.context].filter(Boolean).join(" ")}</small>}
+        {s.checked && <small>{t("Última consulta","Last check")}, {when(s.checked)}</small>}
         {s.issue && <p role="status">{s.issue==="running" ? t("Buscando…","Searching…") :
           t("Consulta incompleta. Se conservan las pistas anteriores.","Incomplete search. Existing leads have been retained.")}</p>}
       </section>

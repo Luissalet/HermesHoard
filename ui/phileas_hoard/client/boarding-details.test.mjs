@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { changedFields, rebaseDraft, settleSave, afterAddSave, installCopilot, CONTEXT_REQUEST } from './src/copilot-context.js';
 
 const require = createRequire(import.meta.url);
-const bundle = await build({ entryPoints: [new URL('./src/components/travel.jsx', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')], bundle: true, format: 'cjs', platform: 'node', external: ['react', 'react-dom'], write: false });
+const bundle = await build({ entryPoints: [new URL('./src/components/travel.jsx', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')], bundle: true, format: 'cjs', platform: 'node', external: ['react', 'react-dom'], define: { 'import.meta.env.BASE_URL': '"/shipments/"' }, write: false });
 const module = { exports: {} };
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, module, module.exports);
 const { fromSegment, segmentPatch } = module.exports;

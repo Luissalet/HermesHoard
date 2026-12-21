@@ -44,7 +44,7 @@ export default function TripSplit({ trip, selected, open, onClose, onSeparated, 
             <dt className="label">{label}</dt>
             <dd className="m-0 break-words font-semibold">{item.title}</dd>
             <dd className="help m-0 break-all">{item.id}</dd>
-            <dd className="help m-0">{tripWhen(item, lang) || "—"} · {segCount(t, item.segments)} · {item.currency}</dd>
+            <dd className="help m-0">{tripWhen(item, lang) || "—"}, {segCount(t, item.segments)}, {item.currency}</dd>
           </div>
         ))}
       </dl>

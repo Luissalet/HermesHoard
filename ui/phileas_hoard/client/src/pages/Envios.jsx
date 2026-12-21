@@ -82,11 +82,11 @@ function Row({ s, chosen, onChoose }) {
   const wait = actionText(s, t) || (s.late || ["failed_attempt", "exception", "returned", "available_for_pickup"].includes(s.status) ? attentionReason(s, t) : "");
   const open = (e) => { if (window.matchMedia(wide).matches && !e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); onChoose(s.id); } };
   return (
-    <li className="fila env-fila" aria-selected={chosen || undefined} data-uri={`hoard://hermes/shipment/${s.id}`} data-title={s.label}>
+    <li className="fila env-fila" aria-selected={chosen || undefined} data-hoard-thing={`hoard://hermes/shipment/${s.id}`} data-hoard-title={s.label}>
       <a className="fila-que" href={`#/envio/${encodeURIComponent(s.id)}`} onClick={open} onDoubleClick={() => { window.location.hash = `#/envio/${encodeURIComponent(s.id)}`; }}>
         <b>{s.label || s.item || s.tracking_number}</b><span>{[s.merchant, s.carrier_name].filter(Boolean).join(", ")}</span>
       </a>
-      <span className="env-estado" style={wait ? { color: "var(--danger)" } : undefined}>{wait || [s.status_label, s.last_location].filter(Boolean).join(", ")}</span>
+      <span className="env-estado" title={wait || undefined} style={wait ? { color: "var(--danger)" } : undefined}>{wait || [s.status_label, s.last_location].filter(Boolean).join(", ")}</span>
       <span className="fila-lado"><b style={s.late ? { color: "var(--danger)" } : undefined}>{eta.main}</b>{eta.sub && !wait && <small>{eta.sub}</small>}</span>
       <ReceivedButton shipment={s} className="btn btn-sm env-boton" />
     </li>

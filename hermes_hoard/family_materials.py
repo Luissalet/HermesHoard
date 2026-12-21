@@ -29,7 +29,7 @@ def day(value, lang="es"):
     except ValueError:
         return str(value or "")
     text = f"{when.day} {MONTHS[lang][when.month - 1]}"
-    return text + (f" · {when:%H:%M}" if "T" in str(value) else "")
+    return text + (f", {when:%H:%M}" if "T" in str(value) else "")
 
 
 def money(value, currency="EUR", lang="es"):
@@ -58,30 +58,30 @@ class Reader:
         eta = s.get("eta_likely") if s["status"] != DELIVERED else ""
         said = [status_label(s["status"], lang), s.get("merchant") or "", ("llega el " if lang == "es" else "arrives ") + day(eta, lang) if eta else ""]
         return fm.thing("shipment", s["id"], s.get("label") or s.get("item") or s.get("tracking_number"), updated=s.get("last_change_ts") or s["created_ts"],
-                        created=s["created_ts"], summary=" · ".join(x for x in said if x),
+                        created=s["created_ts"], summary=", ".join(x for x in said if x),
                         revision=_mark([s.get(k) for k in ("label", "item", "merchant", "carrier", "tracking_number", "status", "eta_from", "eta_to",
                                                            "pickup_place", "pickup_deadline", "notes")]))
 
     def trip(self, t, segments, lang):
-        dates = " – ".join(dict.fromkeys(day(d, lang) for d in (t.get("start_date"), t.get("end_date")) if d))
+        dates = (" a " if lang == "es" else " to ").join(dict.fromkeys(day(d, lang) for d in (t.get("start_date"), t.get("end_date")) if d))
         count = len([s for s in segments if s["status"] != "cancelled"])
         names = ("reserva", "reservas") if lang == "es" else ("booking", "bookings")
         return fm.thing("trip", t["id"], t.get("title"), updated=max([t["updated_ts"], *[s["updated_ts"] for s in segments]]), created=t["created_ts"],
-                        summary=" · ".join(x for x in (dates, f"{count} {names[count != 1]}" if count else "") if x),
+                        summary=", ".join(x for x in (dates, f"{count} {names[count != 1]}" if count else "") if x),
                         revision=_mark(t.get("title"), t.get("start_date"), t.get("end_date"), t.get("notes"), items_for(t),
                                        [[s.get(k) for k in ("id", "status", "number", "dep_local", "arr_local", "booking_ref", "seat", "address")] for s in segments]))
 
     def segment(self, s, trips, lang):
         trip = trips.get(s.get("trip_id"))
         said = [day(s.get("dep_local") or s.get("start_date"), lang), s.get("provider") or s.get("carrier") or "", s.get("booking_ref") or ""]
-        return fm.thing("segment", s["id"], notices.label(s, lang), updated=s["updated_ts"], created=s["created_ts"], summary=" · ".join(x for x in said if x),
+        return fm.thing("segment", s["id"], notices.label(s, lang), updated=s["updated_ts"], created=s["created_ts"], summary=", ".join(x for x in said if x),
                         project={"uri": "hoard://hermes/trip/" + trip["id"], "title": trip.get("title") or ""} if trip else None,
                         revision=_mark([s.get(k) for k in ("status", "number", "dep_local", "arr_local", "terminal", "gate", "seat", "booking_ref", "address")]))
 
     def target(self, t, lang):
         said = [money(t.get("last_price"), t.get("last_currency"), lang), STATES[lang].get(t.get("last_state") or "", ""), t.get("retailer") or t.get("host") or ""]
         return fm.thing("target", t["id"], t.get("label") or t.get("last_title") or t["url"], updated=t.get("last_check_ts") or t["created_ts"],
-                        created=t["created_ts"], summary=" · ".join(x for x in said if x),
+                        created=t["created_ts"], summary=", ".join(x for x in said if x),
                         revision=_mark(t["url"], t.get("label"), t.get("last_state"), t.get("last_price")))
 
     def watcher(self, w, targets, lang):
@@ -89,7 +89,7 @@ class Reader:
         said = [f"{n} " + (("producto", "productos") if lang == "es" else ("product", "products"))[n != 1] if n else "",
                 "" if w.get("enabled") else ("en pausa" if lang == "es" else "paused")]
         return fm.thing("watcher", w["id"], w["name"], updated=max([w["updated_ts"], *[t.get("last_check_ts") or 0 for t in targets]]), created=w["created_ts"],
-                        summary=" · ".join(x for x in said if x), revision=_mark(w["name"], w.get("enabled"), w.get("notes"),
+                        summary=", ".join(x for x in said if x), revision=_mark(w["name"], w.get("enabled"), w.get("notes"),
                                                                                  [[t["url"], t.get("last_state"), t.get("last_price")] for t in targets]))
 
     def things(self, q):
@@ -137,7 +137,7 @@ class Reader:
     # ------------------------------------------------------------------ preview
     @staticmethod
     def facts(rows):
-        return fm.facts([{"label": {"es": es, "en": en}, "value": str(value)} for es, en, value in rows if value not in (None, "", [])])
+        return fm.facts([({"es": es, "en": en}, str(value)) for es, en, value in rows if value not in (None, "", [])])
 
     @staticmethod
     def segment_rows(s, lang):
@@ -160,7 +160,7 @@ class Reader:
             svc = self.svc("shipments")
             events = sorted(svc.store.events(ref.id), key=lambda e: e["ts"], reverse=True)
             return [self.facts([("Estado", "Status", row.get("status_text") or status_label(row["status"], lang)),
-                                ("Llega", "Arrives", " – ".join(dict.fromkeys(day(d, lang) for d in (row.get("eta_from"), row.get("eta_to")) if d)) if row["status"] != DELIVERED else ""),
+                                ("Llega", "Arrives", (" a " if lang == "es" else " to ").join(dict.fromkeys(day(d, lang) for d in (row.get("eta_from"), row.get("eta_to")) if d)) if row["status"] != DELIVERED else ""),
                                 ("Recogida", "Pick up at", row.get("pickup_place")), ("Hasta el", "Until", day(row.get("pickup_deadline"), lang) if row.get("pickup_deadline") else ""),
                                 ("Tienda", "Shop", row.get("merchant")), ("Transportista", "Carrier", svc.card(row)["carrier_name"]),
                                 ("Número", "Number", row.get("tracking_number")), ("Importe", "Amount", money(row.get("price"), row.get("currency"), lang))]),
@@ -202,7 +202,7 @@ class Reader:
 
     def trip_text(self, trip, lang):
         svc = self.svc("shipments")
-        lines = [f"# {trip.get('title') or ''}", "", " – ".join(dict.fromkeys(day(d, lang) for d in (trip.get("start_date"), trip.get("end_date")) if d)), ""]
+        lines = [f"# {trip.get('title') or ''}", "", (" a " if lang == "es" else " to ").join(dict.fromkeys(day(d, lang) for d in (trip.get("start_date"), trip.get("end_date")) if d)), ""]
         for s in sorted(svc.tstore.segments(trip_id=trip["id"]), key=lambda s: s.get("dep_local") or s.get("start_date") or ""):
             if s["status"] == "cancelled":
                 continue

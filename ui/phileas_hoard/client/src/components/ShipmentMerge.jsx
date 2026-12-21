@@ -77,7 +77,7 @@ export default function ShipmentMerge({ shipment, onChanged, current }) {
             <div style={{ overflowWrap: "anywhere" }}>
               <h3>{t("shipment_merge_keep")}</h3>
               <p className="m-0">{title(shipment)}</p>
-              <p className="help m-0">{shipment.id} · {shipment.tracking_number || "—"} · {shipment.carrier || "—"}</p>
+              <p className="help m-0">{shipment.id}, {shipment.tracking_number || "—"}, {shipment.carrier || "—"}</p>
             </div>
             <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void search(); }}>
               <Field label={t("shipment_merge_search")} className="min-w-0 flex-1">
@@ -96,7 +96,7 @@ export default function ShipmentMerge({ shipment, onChanged, current }) {
               {rows.length === 0 && <p className="help">{t("shipment_merge_empty")}</p>}
               {rows.map((row) => <label key={row.id} className="flex items-start gap-2 cursor-pointer" style={{ overflowWrap: "anywhere" }}>
                 <input type="radio" name="merge-shipment" checked={selected === row.id} onChange={() => { void choose(row.id); }} />
-                <span className="min-w-0"><span className="block">{title(row)}</span><span className="help">{row.id} · {row.tracking_number || "—"} · {row.carrier || "—"}</span></span>
+                <span className="min-w-0"><span className="block">{title(row)}</span><span className="help">{row.id}, {row.tracking_number || "—"}, {row.carrier || "—"}</span></span>
               </label>)}
             </fieldset>}
             {selected && <div className="space-y-3">

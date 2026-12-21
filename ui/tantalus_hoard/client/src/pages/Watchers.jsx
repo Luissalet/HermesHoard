@@ -28,7 +28,6 @@ function Presets({ onInstalled }) {
   const pending = presets.filter((p) => !p.installed);
   return (
     <Section id="sec-presets" title={t("templates")} count={presets.length} actions={pending.length > 1 && <Busy className="btn btn-sm" busy={busy.all} onClick={() => install(null)}>{t("install_all")}</Busy>}>
-      <p className="help">{t("templates_hint")}</p>
       <ErrorBox error={error} />
       <div className="card-grid">
         {presets.map((p) => (
@@ -134,7 +133,7 @@ function WatcherList() {
             const has = [w.mode === "availability" ? t("n_targets", { n: w.targets }) : t(`mode_${w.mode}`), `${t("every").toLowerCase()} ${w.interval_min} min`, w.buyable > 0 && t("n_buyable", { n: w.buyable })].filter(Boolean);
             const waits = [w.needs_human > 0 && t("n_needs_human", { n: w.needs_human }), w.unseen > 0 && t("unseen_n", { n: w.unseen }), w.listings_new > 0 && t("n_listings_new", { n: w.listings_new }), w.info_material > 0 && t("n_info_material", { n: w.info_material })].filter(Boolean);
             return (
-              <li key={w.id} className="fila vig-fila" style={{ opacity: w.enabled ? 1 : 0.65 }} data-uri={`hoard://hermes/watcher/${w.id}`} data-title={w.name}>
+              <li key={w.id} className="fila vig-fila" style={{ opacity: w.enabled ? 1 : 0.65 }} data-hoard-thing={`hoard://hermes/watcher/${w.id}`} data-hoard-title={w.name}>
                 <a href={`#/watchers/${encodeURIComponent(w.id)}`} className="fila-que"><b>{w.name}</b><span>{has.join(", ")}</span></a>
                 <span className="env-estado" title={w.last_error || undefined} style={w.last_error || w.needs_human ? { color: "var(--danger)" } : undefined}>{w.last_error || (w.status === "bought" ? t("status_bought") : waits.join(", "))}</span>
                 <span className="fila-lado"><b><Rel ts={w.last_check_ts} /></b><small><Rel ts={w.next_run_ts} /></small></span>
@@ -192,7 +191,7 @@ function ConfigSummary({ watcher }) {
     add(t("disc_queries"), (d.queries || []).length ? t("n_queries", { n: d.queries.length }) : ""); add(t("disc_retailers"), joinList(d.retailers));
     add(t("discovery_interval_h"), watcher.discovery_interval_h ? `${watcher.discovery_interval_h} h` : t("off"));
   } else if (watcher.mode === "secondhand") {
-    add(t("pack"), c.pack); add(t("sources"), (c.sources || []).map((s) => t(`src_${s}`)).join(", ")); add(t("queries"), (c.queries || []).join(" · "));
+    add(t("pack"), c.pack); add(t("sources"), (c.sources || []).map((s) => t(`src_${s}`)).join(", ")); add(t("queries"), (c.queries || []).join(", "));
     const known = { origin_location: t("origin_location"), radius_km: t("radius_km"), price_ceiling: t("price_ceiling"), msrp: t("msrp") };
     for (const [k, v] of Object.entries(c.settings || {})) add(known[k] || k, Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? t("yes") : t("no")) : String(v));
   } else {

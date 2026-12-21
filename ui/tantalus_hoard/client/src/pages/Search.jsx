@@ -86,7 +86,7 @@ function InspectTab() {
                         <td style={{ width: 1 }}><Thumb src={o.image} /></td>
                         <td style={{ minWidth: 220 }}>
                           <div className="font-semibold">{safeUrl(o.url) ? <a href={o.url} target="_blank" rel="noopener noreferrer">{o.title || o.url}</a> : o.title || "—"}</div>
-                          <div className="help">{[o.brand, o.sku && `SKU ${o.sku}`, o.ean && `EAN ${o.ean}`].filter(Boolean).join(" · ")}</div>
+                          <div className="help">{[o.brand, o.sku && `SKU ${o.sku}`, o.ean && `EAN ${o.ean}`].filter(Boolean).join(", ")}</div>
                         </td>
                         <td>
                           <StatePill state={o.availability} />
@@ -290,7 +290,7 @@ function WebTab() {
         <div className="space-y-3">
           <div className="ss-stats"><strong>{result.query}</strong>
             {result.rules && <DomainSummary rules={result.rules} t={tr}/>} {result.channels?.map(ch=><Chip key={ch}>{channelLabels[ch]}</Chip>)}</div>
-          {!!result.skipped && <p className="help">{tr("Enlaces omitidos","Skipped links")} · {result.skipped}</p>}
+          {!!result.skipped && <p className="help">{tr("Enlaces omitidos","Skipped links")}, {result.skipped}</p>}
           {errorList.length > 0 && <div className="banner banner-warn"><strong>{t("engine_errors")}</strong><ul className="m-0 list-disc pl-5">{errorList.map((e, i) => <li key={i}>{e}</li>)}</ul></div>}
           <div className="flex items-center gap-2"><h2>{t("results")}</h2><span className="chip">{hits.length}</span></div>
           {!hits.length ? <Empty>{t("no_results")}</Empty> : (

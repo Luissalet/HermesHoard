@@ -91,8 +91,8 @@ function transferItem(row, transfer) {
   }
   const action = node("div", "", { className: "receipt-history-transfer" });
   const button = node("button", t.check, { type: "button", className: "secondary" });
-  button.setAttribute("aria-label", t.check + " · " + name);
-  const status = node("span", name + " · " + (t[transfer.status] || t.unconfirmed));
+  button.setAttribute("aria-label", t.check + ", " + name);
+  const status = node("span", name + ", " + (t[transfer.status] || t.unconfirmed));
   status.setAttribute("role", "status");
   action.append(status, button);
   button.onclick = async () => {
@@ -118,18 +118,18 @@ function entry(row, origin) {
   if (row.order_ref && row.order_ref !== row.title) link.append(node("span", row.order_ref));
   link.append(node("time", date.format(timestamp), { dateTime: row.received_at }));
   for (const line of row.lines) {
-    link.append(node("span", line.title + " · " + quantity.format(line.quantity) + " " + line.unit));
+    link.append(node("span", line.title + ", " + quantity.format(line.quantity) + " " + line.unit));
   }
   if (!row.package?.tracking_number && row.tracking_number) {
-    link.append(node("span", t.tracking + " · " + row.tracking_number));
+    link.append(node("span", t.tracking + ", " + row.tracking_number));
   }
   if (row.adjusted) link.append(node("span", t.adjusted));
   li.append(link);
   if (row.package || row.order_origin?.uri || row.transfers.length) {
     const group = node("div", "", { className: "receipt-history-links" });
     if (row.package) {
-      const label = [...new Set([row.package.title, row.package.tracking_number])].filter(Boolean).join(" · ");
-      group.append(node("a", label ? t.openPackage + " · " + label : t.openPackage, { href: row.package.url }));
+      const label = [...new Set([row.package.title, row.package.tracking_number])].filter(Boolean).join(", ");
+      group.append(node("a", label ? t.openPackage + ", " + label : t.openPackage, { href: row.package.url }));
     }
     if (row.order_origin?.uri) group.append(node("a", t.openOrder, { href: familyAddress(row.order_origin) }));
     group.append(...row.transfers.map((transfer) => transferItem(row, transfer)));

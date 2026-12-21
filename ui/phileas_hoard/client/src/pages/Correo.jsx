@@ -94,10 +94,10 @@ function MailRow({ mail: m, review, onChanged }) {
         <span className="font-semibold" style={{ overflowWrap: "anywhere" }}>{m.subject || t("no_subject")}</span>
         <span className="help ml-auto">{shortClock(m.ts, lang)}</span>
       </div>
-      <div className="help" style={{ overflowWrap: "anywhere" }}>{m.from_address}{m.score !== undefined && m.score !== null ? ` · ${t("score")} ${m.score}` : ""}</div>
+      <div className="help" style={{ overflowWrap: "anywhere" }}>{m.from_address}{m.score !== undefined && m.score !== null ? `, ${t("score")} ${m.score}` : ""}</div>
       {m.snippet && <p className="help clamp2" title={m.snippet}>{m.snippet}</p>}
       <Facts found={m.found} />
-      {reasons.length > 0 && <p className="help">{t("reasons")}: {reasons.join(" · ")}</p>}
+      {reasons.length > 0 && <p className="help">{t("reasons")}: {reasons.join(", ")}</p>}
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
         {review ? (
           <>
@@ -131,7 +131,7 @@ function TravelMailRow({ mail: m, onChanged }) {
         <span className="font-semibold" style={{ overflowWrap: "anywhere" }}>{m.subject || t("no_subject")}</span>
         <span className="help ml-auto">{shortClock(m.ts, lang)}</span>
       </div>
-      <div className="help" style={{ overflowWrap: "anywhere" }}>{m.from_address}{m.score !== undefined && m.score !== null ? ` · ${t("score")} ${m.score}` : ""}</div>
+      <div className="help" style={{ overflowWrap: "anywhere" }}>{m.from_address}{m.score !== undefined && m.score !== null ? `, ${t("score")} ${m.score}` : ""}</div>
       <div className="flex flex-wrap items-center gap-1.5">
         {m.change && m.change !== "new" && <Chip className="chip-amber">{t(`mail_trips_change_${m.change}`)}</Chip>}
         {m.source === "model" && <Chip className="chip-amber">{t("seg_model")}</Chip>}
@@ -228,7 +228,7 @@ function PasteMail() {
               <span className="help">{t("paste_counts", { c: result.created || 0, l: result.linked || 0 })}</span>
             </div>
             <Facts found={facts} />
-            {(facts?.reasons || []).length > 0 && <p className="help">{t("reasons")}: {facts.reasons.join(" · ")}</p>}
+            {(facts?.reasons || []).length > 0 && <p className="help">{t("reasons")}: {facts.reasons.join(", ")}</p>}
             <div className="flex flex-wrap gap-2">
               {(result.shipments || []).map((s) => <a key={s.id} className="btn btn-sm" href={`#/envio/${encodeURIComponent(s.id)}`}>{s.label || s.tracking_number}</a>)}
             </div>

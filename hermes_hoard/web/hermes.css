@@ -1,12 +1,6 @@
 /* Hermes over the family theme (hoard-theme.css): the shared frame, the home page and the host's other pages.
-   Older names used by components that come from the shared package map to the theme here. */
+   */
 :root{
-  --hoard-tono:oklch(.74 .08 182);
-  --hoard-deep:var(--hoard-base); --hoard-sunken:var(--hoard-campo); --hoard-surface:var(--hoard-alza); --hoard-elevated:var(--hoard-alza); --hoard-hover:var(--hoard-pasar);
-  --hoard-border:var(--hoard-linea-suave); --hoard-border-hover:var(--hoard-tinta-off); --hoard-text:var(--hoard-tinta); --hoard-text-muted:var(--hoard-tinta-2); --hoard-text-dim:var(--hoard-tinta-3); --hoard-muted:var(--hoard-tinta-3);
-  --hoard-accent:var(--hoard-acento-tinta); --hoard-accent-strong:var(--hoard-acento-alto); --hoard-accent-dim:var(--hoard-acento-bajo); --hoard-accent-ink:var(--hoard-sobre-acento); --hoard-accent-soft:var(--hoard-acento-velo); --hoard-accent-line:var(--hoard-acento);
-  --hoard-success:var(--hoard-bien); --hoard-warning:var(--hoard-acento-tinta); --hoard-danger:var(--hoard-peligro-tinta); --hoard-info:var(--hoard-tinta-2);
-  --hoard-font-sans:var(--hoard-sans); --hoard-font-serif:var(--hoard-sans); --hoard-radius:var(--hoard-r2); --hoard-radius-sm:var(--hoard-r1); --hoard-radius-lg:var(--hoard-r2); --hoard-shadow:var(--hoard-s3);
   --hs-alto:40px; --hs-pie:0px;
 }
 
@@ -44,7 +38,7 @@ body.hs{margin:0;min-height:100dvh;display:grid;grid-template:var(--hs-alto) 1fr
   .hs-pie a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--hoard-tinta-3);text-decoration:none;font-size:var(--hoard-f0);line-height:14px}
   .hs-pie a svg{width:20px;height:20px}.hs-pie a[aria-current]{color:var(--hoard-tinta);font-weight:600}
   .hs-pie a[aria-current]::before{content:"";position:absolute;top:-1px;left:calc(50% - 14px);width:28px;height:2px;background:var(--hoard-acento)}
-  .hs-pie small{position:absolute;top:5px;left:calc(50% + 7px);min-width:16px;padding:0 4px;box-sizing:border-box;border-radius:var(--hoard-r1);background:var(--hoard-acento);color:var(--hoard-sobre-acento);font-size:10.5px;line-height:15px;font-weight:600;text-align:center}
+  .hs-pie small{position:absolute;top:5px;left:calc(50% + 7px);min-width:16px;padding:0 4px;box-sizing:border-box;border-radius:var(--hoard-r1);background:var(--hoard-acento);color:var(--hoard-sobre-acento);font-size:var(--hoard-f0);line-height:16px;font-weight:600;text-align:center}
   .hs-centro>section:not(#today){padding:12px 12px 32px}
   html{--hoard-copilot-bottom:calc(64px + env(safe-area-inset-bottom))}.tantalus-copilot-toggle{bottom:calc(64px + env(safe-area-inset-bottom))!important}
 }
@@ -88,7 +82,7 @@ body.hs{margin:0;min-height:100dvh;display:grid;grid-template:var(--hs-alto) 1fr
   .hy-fila{grid-template-columns:18px minmax(0,1fr) auto;padding:9px 12px;gap:4px 10px}
   .hy-hacer{grid-column:2/-1;padding-top:4px}.hy-hacer .h-btn{flex:1 1 0;max-width:220px}
   .hy-bloque>h2{padding:0 12px;top:calc(var(--hs-alto) + env(safe-area-inset-top))}
-  .hy-que b,.hy-lado{font-size:15px}.hy-que>span{font-size:13px;line-height:18px;white-space:normal}
+  .hy-que{min-height:38px}.hy-cod{min-height:36px;align-items:center}.hy-viaje>header{padding:0 14px;align-items:center}.hy-viaje>header a{display:flex;align-items:center;min-height:44px}.hy-que b,.hy-lado{font-size:15px}.hy-que>span{font-size:13px;line-height:18px;white-space:normal}
 }
 
 /* the ticket: paper, in either theme */

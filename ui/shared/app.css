@@ -96,6 +96,7 @@
 /* Over Tailwind's utilities */
 #main { padding: 14px 20px 40px; }
 main { overflow-x: clip; }
+b, strong { font-weight: 600; }
 #main .grid > *, #main fieldset { min-width: 0; }
 .skip-link { background: var(--hoard-acento); color: var(--hoard-sobre-acento); }
 .pie-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 28px; padding-top: 8px; border-top: 1px solid var(--line); font-size: var(--hoard-f0); color: var(--muted); }
@@ -194,8 +195,27 @@ a.fusion-purchase-link { color: var(--hoard-tinta-2); }
   .field { font-size: 16px; }                     /* smaller, and a phone zooms in when the field takes the focus */
   .fila { min-height: 52px; padding: 8px 2px; }
   .fila-que b, .fila-lado { font-size: 15px; }
-  .copy-btn { padding: 10px; margin: -6px; }
+  .copy-btn { padding: 12px; margin: -8px; }
+  summary { display: flow-root; min-height: 40px; line-height: 40px; }
+  .mas > summary.btn { display: inline-flex; min-width: 40px; line-height: 1; }
+  .pie-estado .btn-link { min-height: 40px; min-width: 44px; }
+  .fila-que, .ev-que h3 a { display: block; min-height: 38px; }
+  .ev-que h3 a { padding-top: 4px; }
+  .ev-que h3.clamp2 { display: block; }
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .modal { width: 100% !important; border-radius: var(--hoard-r4) var(--hoard-r4) 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+[data-hoard-arrived] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.family-related-section {
+  display: block;
+  min-width: 0;
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}

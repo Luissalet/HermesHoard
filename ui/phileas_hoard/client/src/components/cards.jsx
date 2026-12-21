@@ -10,7 +10,7 @@ import { useContextProvider } from "./hooks.js";
 export function etaInfo(s, today, t, lang) {
   const info = etaInfoDay(s, today, t, lang);
   if (s.eta_time && !["delivered", "returned", "available_for_pickup"].includes(s.status) && !info.late) {
-    info.sub = [info.sub, s.eta_time].filter(Boolean).join(" · ");
+    info.sub = [info.sub, s.eta_time].filter(Boolean).join(", ");
   }
   return info;
 }
@@ -99,7 +99,7 @@ export function ShipmentCard({ shipment: s, onChanged }) {
   const basis = (s.eta_basis || []).find((b) => b.used) || (s.eta_basis || [])[0];
   const problem = PROBLEM.has(s.status);
   const link = s.tracking_url || s.merchant_url;
-  const lastLine = [s.last_location, s.status_text].filter(Boolean).join(" · ");
+  const lastLine = [s.last_location, s.status_text].filter(Boolean).join(", ");
   return (
     <article className={`panel ship ${s.late || problem ? "card-late" : ""}`} aria-label={s.label || s.tracking_number}>
       <div className="shipment-summary">
@@ -107,7 +107,7 @@ export function ShipmentCard({ shipment: s, onChanged }) {
           <h3 className="clamp2 shipment-title">
             <a href={`#/envio/${encodeURIComponent(s.id)}`} style={{ color: "inherit", textDecoration: "none" }}>{s.label || s.item || s.tracking_number || t("parcel")}</a>
           </h3>
-          <div className="help trunc">{[s.merchant, s.carrier_name].filter(Boolean).join(" · ") || "—"}</div>
+          <div className="help trunc">{[s.merchant, s.carrier_name].filter(Boolean).join(", ") || "—"}</div>
         </div>
         <Eta shipment={s} />
       </div>
@@ -128,7 +128,7 @@ export function ShipmentCard({ shipment: s, onChanged }) {
           <TrackingNumber shipment={s} />
           <Progress value={s.progress} />
           <Confidence value={s.eta_confidence} />
-          {lastLine && <p className="help">{lastLine}{s.status_ts ? ` · ${shortClock(s.status_ts, lang)}` : ""}</p>}
+          {lastLine && <p className="help">{lastLine}{s.status_ts ? `, ${shortClock(s.status_ts, lang)}` : ""}</p>}
           {basis && <p className="help">{basis.text}</p>}
           {s.last_error && <p className="help" style={{ color: "var(--hoard-danger)" }}>{s.last_error}</p>}
         {s.mail_only
@@ -148,16 +148,16 @@ export function CompactRow({ shipment: s, reason }) {
     <a className="panel panel-tight flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 no-underline" href={`#/envio/${encodeURIComponent(s.id)}`} style={{ color: "var(--ink)" }}>
       <div className="min-w-[170px] flex-1">
         <div className="trunc font-semibold">{s.label || s.item || s.tracking_number}</div>
-        <div className="help trunc">{[s.merchant, s.carrier_name].filter(Boolean).join(" · ")}</div>
+        <div className="help trunc">{[s.merchant, s.carrier_name].filter(Boolean).join(", ")}</div>
       </div>
       <StatusPill status={s.status} label={s.status_label} />
       {reason && <Chip className="chip-amber chip-wrap">{reason}</Chip>}
-      <span className="help">{[info.main, info.sub].filter(Boolean).join(" · ")}</span>
+      <span className="help">{[info.main, info.sub].filter(Boolean).join(", ")}</span>
     </a>
   );
 }
 
-// What the parcel needs from you, in one line: "Aduanas: paga para que siga · hasta el 12 nov".
+// What the parcel needs from you, in one line: "Aduanas: paga para que siga, hasta el 12 nov".
 export function actionText(s, t) {
   const a = s.action;
   if (!a) return "";

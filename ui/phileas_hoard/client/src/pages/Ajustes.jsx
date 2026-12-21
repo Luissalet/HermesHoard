@@ -264,7 +264,7 @@ function CheckinTable() {
               <tr key={r.code}>
                 <td>{r.airline} <span className="help mono">{r.code}</span></td>
                 <td>{lang === "en" ? r.note_en : r.note_es}</td>
-                <td className="help">{r.source} · {r.checked}</td>
+                <td className="help">{r.source}, {r.checked}</td>
               </tr>
             ))}
           </tbody>

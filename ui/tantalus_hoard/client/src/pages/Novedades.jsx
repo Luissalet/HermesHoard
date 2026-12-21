@@ -9,7 +9,7 @@ import { MODE_META } from "../meta.js";
 function BuyableCard({ card }) {
   const { t } = useApp();
   return (
-    <article className="panel ev" aria-label={card.label || card.last_title} data-uri={`hoard://hermes/target/${card.id}`} data-title={card.label || card.last_title}>
+    <article className="panel ev" aria-label={card.label || card.last_title} data-hoard-thing={`hoard://hermes/target/${card.id}`} data-hoard-title={card.label || card.last_title}>
       {card.last_image ? <Thumb src={card.last_image} /> : null}
       <div className="ev-que">
         <h3 className="clamp2"><a href={`#/target/${encodeURIComponent(card.id)}`} style={{ color: "inherit", textDecoration: "none" }}>{card.label || card.last_title || card.url}</a></h3>
@@ -81,7 +81,7 @@ function ReleaseCard({ rel }) {
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="clamp2">{rel.title}</h3>
-          <div className="help">{[rel.kind, (data.products || []).join(" · ")].filter(Boolean).join(" — ")}</div>
+          <div className="help">{[rel.kind, (data.products || []).join(", ")].filter(Boolean).join(" — ")}</div>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {data.stores_total != null && <Chip>{t("rel_stores_n", { n: data.stores_total })}</Chip>}
             {data.stores_buyable > 0 && <Chip className="chip-ok">{t("rel_shops")}: {data.stores_buyable}</Chip>}
@@ -95,7 +95,7 @@ function ReleaseCard({ rel }) {
           <div className="flex flex-wrap gap-1.5">
             {chains.map((c) => {
               const buy = c.state === "IN_STOCK" || c.state === "PREORDER";
-              const chip = <Chip className={buy ? (c.state === "PREORDER" ? "chip-info" : "chip-ok") : "chip-danger"}>{c.store} · {t(`state_${c.state}`)}{c.price ? ` · ${c.price.toFixed(2).replace(".", ",")} €` : ""}</Chip>;
+              const chip = <Chip className={buy ? (c.state === "PREORDER" ? "chip-info" : "chip-ok") : "chip-danger"}>{c.store}, {t(`state_${c.state}`)}{c.price ? `, ${c.price.toFixed(2).replace(".", ",")} €` : ""}</Chip>;
               return buy && c.url ? <a key={c.slug} href={c.url} target="_blank" rel="noopener noreferrer" className="no-underline">{chip}</a> : <span key={c.slug}>{chip}</span>;
             })}
           </div>
@@ -108,7 +108,7 @@ function ReleaseCard({ rel }) {
             {shops.slice(0, 8).map((sh, i) => (
               <li key={`${sh.slug}-${i}`} className="flex items-center gap-2">
                 <a className="trunc flex-1" href={sh.url} target="_blank" rel="noopener noreferrer">{sh.store}</a>
-                <span className="help trunc">{[sh.fmt, sh.lang].filter(Boolean).join(" · ")}</span>
+                <span className="help trunc">{[sh.fmt, sh.lang].filter(Boolean).join(", ")}</span>
                 {sh.state === "PREORDER" && <Chip className="chip-info">{t("state_PREORDER")}</Chip>}
                 <Price value={sh.price} currency={sh.currency} />
               </li>
@@ -174,7 +174,7 @@ function WatcherStrip({ watchers }) {
       {watchers.map((w) => {
         const waits = [w.needs_human > 0 && t("n_needs_human", { n: w.needs_human }), w.listings_new > 0 && t("n_listings_new", { n: w.listings_new }), w.info_material > 0 && t("n_info_material", { n: w.info_material })].filter(Boolean).join(", ");
         return (
-          <li key={w.id} className="fila env-fila" style={w.enabled ? undefined : { opacity: 0.6 }} data-uri={`hoard://hermes/watcher/${w.id}`} data-title={w.name}>
+          <li key={w.id} className="fila env-fila" style={w.enabled ? undefined : { opacity: 0.6 }} data-hoard-thing={`hoard://hermes/watcher/${w.id}`} data-hoard-title={w.name}>
             <a href={`#/watchers/${encodeURIComponent(w.id)}`} className="fila-que"><b>{w.name}</b>
               <span>{[w.mode === "availability" && t("n_targets", { n: w.targets }), w.buyable > 0 && t("n_buyable", { n: w.buyable }), !w.enabled && t("paused")].filter(Boolean).join(", ")}</span></a>
             <span className="env-estado" style={w.last_error || w.needs_human ? { color: "var(--danger)" } : undefined} title={w.last_error || undefined}>{w.last_error || waits}</span>
@@ -251,7 +251,7 @@ export default function Novedades() {
       {radarOn && releases.length > 0 && (
         <Section id="sec-releases" title={t("sec_releases")} count={releases.length}
           actions={<Busy className="btn btn-sm" busy={busy.radar} onClick={runRadar}>{t("radar_run")}</Busy>}>
-          <p className="help">{t("releases_explain")}{dash.radar?.last_run_ts ? <> · {t("radar_last_run")}: <Rel ts={dash.radar.last_run_ts} /></> : null}</p>
+          <p className="help">{t("releases_explain")}{dash.radar?.last_run_ts ? <>, {t("radar_last_run")}: <Rel ts={dash.radar.last_run_ts} /></> : null}</p>
           <div className="card-grid">{releases.map((r) => <ReleaseCard key={r.id} rel={r} />)}</div>
         </Section>
       )}
@@ -259,7 +259,7 @@ export default function Novedades() {
       {dash.news.length > 0 && (
         <Section id="sec-news" title={t("sec_news")} count={dash.news.length}>
           <div className="card-grid">
-            {dash.news.map((e) => <EventCard key={e.id} event={e} watcherName={wname[e.watcher_id]} onChanged={reload} fromNews />)}
+            {dash.news.map((e, i) => <EventCard lead={i === 0} key={e.id} event={e} watcherName={wname[e.watcher_id]} onChanged={reload} fromNews />)}
           </div>
         </Section>
       )}

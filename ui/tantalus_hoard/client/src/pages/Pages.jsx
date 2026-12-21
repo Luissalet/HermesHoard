@@ -46,7 +46,7 @@ export function PageDetails({ target }) {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <div className="flex flex-wrap items-center gap-2"><h2>{tr("Ficha de producto", "Product page")}</h2><PageBadge page={p} /></div>
-        <p className="help">{p.last_visible ? tr("Última vez publicada", "Last seen online") + " · " + clock(p.last_visible, lang)
+        <p className="help">{p.last_visible ? tr("Última vez publicada", "Last seen online") + ", " + clock(p.last_visible, lang)
           : tr("Todavía no se ha visto publicada.", "Not yet seen online.")}</p>
       </div>
       <Field label={tr("Avisos de la ficha", "Page alerts")}>
@@ -63,9 +63,9 @@ export function PageDetails({ target }) {
       </li>)}
     </ol>}
     {p.price_range && <div className="border-t pt-2" style={{borderColor:"var(--line)"}}>
-      <strong>{tr("Precio en stock · 30 días", "In-stock price · 30 days")}</strong>
-      <p>{tr("Mínimo", "Low")} {money(p.price_range.low, p.price_range.currency, lang)} · {tr("Máximo", "High")} {money(p.price_range.high, p.price_range.currency, lang)}
-        {" · "}{p.price_range.samples} {tr("lecturas", "readings")}</p>
+      <strong>{tr("Precio en stock, 30 días", "In-stock price, 30 days")}</strong>
+      <p>{tr("Mínimo", "Low")} {money(p.price_range.low, p.price_range.currency, lang)}, {tr("Máximo", "High")} {money(p.price_range.high, p.price_range.currency, lang)}
+        {", "}{p.price_range.samples} {tr("lecturas", "readings")}</p>
     </div>}
     <p className="help">{tr("Estos avisos son independientes de los de precio y stock. Una ficha publicada puede estar agotada.",
       "Page alerts are separate from stock and price alerts. A published product may be sold out.")}</p>
@@ -143,7 +143,7 @@ export default function Pages() {
           </div>
           <div>
             <PageBadge page={p} />
-            <p className="help">{p.history?.[0]?.change ? t("ev_" + p.history[0].change) + " · " + clock(p.since, lang)
+            <p className="help">{p.history?.[0]?.change ? t("ev_" + p.history[0].change) + ", " + clock(p.since, lang)
               : p.checked ? tr("Lectura ", "Checked ") + clock(p.checked, lang) : tr("Pendiente de lectura", "Awaiting check")}</p>
           </div>
           <div>{modes[p.alerts]}

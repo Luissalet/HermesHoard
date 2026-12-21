@@ -41,7 +41,7 @@ export default function PurchaseLineQuantity({ shipment, line, lang, number, rel
       <summary className="font-medium">{t.title}</summary>
       <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={save}>
         <label className="grid min-w-0 gap-1">
-          <span>{t.amount} · {line.unit}</span>
+          <span>{t.amount}, {line.unit}</span>
           <input type="number" step="any" min="0" value={value}
             onChange={(event) => setDraft(event.target.value)} disabled={busy} required />
         </label>
@@ -58,7 +58,7 @@ export default function PurchaseLineQuantity({ shipment, line, lang, number, rel
           <time className="help" dateTime={change.at}>{clock(Date.parse(change.at) / 1000, lang)}</time>
           <span>{number.format(change.before)} → {number.format(change.after)} {change.unit}</span>
           {change.source
-            ? <span className="help min-w-0 break-all">{t.source} · <FamilyLinks lang={lang}>{familyRefAddress(change.source)}</FamilyLinks></span>
+            ? <span className="help min-w-0 break-all">{t.source}, <FamilyLinks lang={lang}>{familyRefAddress(change.source)}</FamilyLinks></span>
             : <span className="help">{t.here}</span>}
         </li>)}
       </ul>

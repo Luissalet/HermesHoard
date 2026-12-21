@@ -50,7 +50,7 @@ export default function PackagePicker({ lang, disabled, onPick }) {
           const picked = await onPick({ shipment: decodeURIComponent(item.uri.split("/").at(-1)), title: item.title, url: item.url });
           if (picked !== false) setResults(null);
         }}>
-          {[...new Set([item.title || t.shipment, item.preview?.tracking_number, item.preview?.context])].filter(Boolean).join(" · ")}
+          {[...new Set([item.title || t.shipment, item.preview?.tracking_number, item.preview?.context])].filter(Boolean).join(", ")}
         </button>
       </li>)}
     </ul>}

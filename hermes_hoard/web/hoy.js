@@ -10,7 +10,7 @@ const T = en ? {
   needs: "Needs you", coming: "On the way", offers: "Offers", later: "Later in the trip", files: "Files", prep: "Preparations", notes: "Notes", trips: "Next trips",
   none: "Nothing needs you now", first: "Shipments, trips and offers show here", on: "Turn functions on", off: (x) => `${x} is off`, turn: "Turn on",
   ship: "Shipments and trips", prod: "Products", fail: (x) => `${x} did not answer`, retry: "Retry", kept: (t) => `No network. As it was ${t}`,
-  received: "Received", collected: "Collected", done: "Done", seen: "Seen", shop: "Open shop", track: "Tracking", checkin: "Check in", undo: "Undo", undone: "Undone", copied: "Copied",
+  received: "Received", collected: "Collected", done: "Done", seen: "Seen", shop: "Open shop", track: "Tracking", checkin: "Check in", to: "to", undo: "Undo", undone: "Undone", copied: "Copied",
   queued: "It will go out when there is network", today: "today", tomorrow: "tomorrow", yesterday: "yesterday", until: "until", code: "Code", from: "from", was: "was",
   pickup: "Collect at", customs_payment: "Pay customs", customs_documents: "Provide documents", address: "Correct the address", failed_attempt: "Delivery failed",
   exception: "Delivery problem", checkinopen: "Check-in open", departure_plan: "Leave at", RESTOCK: "Back in stock", PREORDER_OPEN: "Pre-order open", SALE_OPEN: "On sale",
@@ -22,7 +22,7 @@ const T = en ? {
   needs: "Te toca", coming: "En camino", offers: "Ofertas", later: "Después en el viaje", files: "Archivos", prep: "Preparativos", notes: "Notas", trips: "Próximos viajes",
   none: "Ahora no hay nada pendiente", first: "Aquí salen los envíos, los viajes y las ofertas", on: "Activar funciones", off: (x) => `${x} está apagado`, turn: "Encender",
   ship: "Envíos y viajes", prod: "Productos", fail: (x) => `${x} no ha contestado`, retry: "Reintentar", kept: (t) => `Sin red. Así estaba ${t}`,
-  received: "Recibido", collected: "Recogido", done: "Hecho", seen: "Visto", shop: "Abrir tienda", track: "Seguimiento", checkin: "Facturar", undo: "Deshacer", undone: "Deshecho", copied: "Copiado",
+  received: "Recibido", collected: "Recogido", done: "Hecho", seen: "Visto", shop: "Abrir tienda", track: "Seguimiento", checkin: "Facturar", to: "a", undo: "Deshacer", undone: "Deshecho", copied: "Copiado",
   queued: "Se enviará cuando haya red", today: "hoy", tomorrow: "mañana", yesterday: "ayer", until: "hasta el", code: "Código", from: "desde", was: "antes",
   pickup: "Recoger en", customs_payment: "Pagar la aduana", customs_documents: "Presentar documentos", address: "Corregir la dirección", failed_attempt: "Entrega fallida",
   exception: "Problema con la entrega", checkinopen: "Facturación abierta", departure_plan: "Salir a las", RESTOCK: "Vuelve a haber", PREORDER_OPEN: "Preventa abierta", SALE_OPEN: "A la venta",
@@ -92,14 +92,16 @@ async function copy(text) {
 }
 
 // ---- rows
-function row({ icon, title, url, lines, side, actions, urgent, key }) {
-  return h("li", { class: "hy-fila", "data-key": key, "data-uri": url },
-    svg(icon), h("a", { class: "hy-que", href: url }, h("b", null, title), ...lines.filter(Boolean).map((l) => typeof l === "string" ? h("span", null, l) : l)),
+function row({ uri, icon, title, url, lines, side, actions, urgent, key }) {
+  return h("li", { class: "hy-fila", tabIndex: uri ? 0 : undefined, "data-hoard-title": title, "data-key": key, "data-hoard-thing": uri },
+    svg(icon), h("a", { class: "hy-que", href: url }, h("b", null, title), ...lines.filter(Boolean).map((l) => typeof l === "string" ? h("span", { title: l }, l) : l)),
     side && h("span", { class: "hy-lado" + (urgent ? " hy-urge" : "") }, side), actions?.length ? h("span", { class: "hy-hacer" }, ...actions) : null);
 }
 const link = (href, text, cls = "") => h("a", { class: "h-btn " + cls, href, target: "_blank", rel: "noopener" }, text);
 const button = (text, onclick, cls = "") => h("button", { type: "button", class: "h-btn " + cls, onclick }, text);
 
+let lead = true;                                            // one primary button on the page: the first thing that needs you
+const first = () => { const cls = lead ? "h-btn-1" : ""; lead = false; return cls; };
 function need(r) {
   const key = r.uri + r.reason;
   if (gone.has(key)) return null;
@@ -110,7 +112,7 @@ function need(r) {
       lines.push(`${T.pickup} ${r.place || r.carrier}`);
       if (r.code) lines.push(h("button", { type: "button", class: "hy-cod", onclick: (e) => { e.preventDefault(); void copy(r.code); }, "aria-label": `${T.code} ${r.code}. ${T.copy}` }, h("small", null, T.code), r.code));
       side = r.date ? `${T.until} ${day(r.date, { bare: true })}` : "";
-      actions.push(button(T.collected, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.collected, () => tool("shipments", "shipment_reopen", { shipment: r.id })), "h-btn-1"));
+      actions.push(button(T.collected, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.collected, () => tool("shipments", "shipment_reopen", { shipment: r.id })), first()));
     } else if (["purchase_receipt", "package_receipt", "purchase_surplus"].includes(r.reason)) {
       const amount = r.quantity !== undefined ? `${new Intl.NumberFormat(loc).format(r.quantity)} ${r.unit || ""}` : "";
       lines.push(r.reason === "package_receipt" ? T.delivered : r.reason === "purchase_surplus" ? `${amount} ${T.extra}` : amount ? `${amount} ${T.quantity}` : T.lines(r.pending));
@@ -123,14 +125,14 @@ function need(r) {
   } else if (r.reason === "checkin") {
     lines.push(T.checkinopen);
     side = `${day(r.date)} ${hour(r.date)}`;
-    if (web(r.link)) actions.push(link(r.link, T.checkin, "h-btn-1"));
+    if (web(r.link)) actions.push(link(r.link, T.checkin, first()));
     actions.push(button(T.done, () => handled(key, () => tool("shipments", "checkin_done", { segment: r.id }), T.done, () => tool("shipments", "checkin_done", { segment: r.id, done: false }))));
   } else if (r.reason === "departure_plan") {
     const at = new Date(r.starts_at);
     lines.push(`${T.departure_plan} ${new Intl.DateTimeFormat(loc, { hour: "2-digit", minute: "2-digit" }).format(at)}`);
     side = day(iso(at));
   }
-  return row({ icon: r.kind === "shipment" ? "shipment" : r.reason === "checkin" ? "flight" : "trip", title: r.title, url: r.url, lines, side, actions, urgent: r.overdue || r.reason === "pickup" || r.reason.startsWith("customs"), key });
+  return row({ icon: r.kind === "shipment" ? "shipment" : r.reason === "checkin" ? "flight" : "trip", uri: r.uri, title: r.title, url: r.url, lines, side, actions, urgent: r.overdue || r.reason === "pickup" || r.reason.startsWith("customs"), key });
 }
 function offer(r) {
   const key = r.uri + r.events.join();
@@ -138,14 +140,14 @@ function offer(r) {
   let host = "";
   try { host = new URL(r.shop_url).hostname.replace(/^www\./, ""); } catch { /* no shop page */ }
   const price = r.price != null ? h("span", { class: "hy-precio" }, h("b", null, money(r.price, r.currency)), r.was > r.price && h("s", null, money(r.was, r.currency))) : null;
-  return row({ icon: "target", title: r.title, url: r.url, key, lines: [[T[r.reason] || r.said, host].filter(Boolean).join(", ")], side: price,
-    actions: [web(r.shop_url) && link(r.shop_url, T.shop, r.reason === "PRICE_DROP" ? "" : "h-btn-1"), button(T.seen, () => handled(key, () => tool("products", "events_mark_seen", { event_ids: r.events }), T.seen))].filter(Boolean) });
+  return row({ icon: "target", uri: r.uri, title: r.title, url: r.url, key, lines: [[T[r.reason] || r.said, host].filter(Boolean).join(", ")], side: price,
+    actions: [web(r.shop_url) && link(r.shop_url, T.shop, r.reason === "PRICE_DROP" ? "" : first()), button(T.seen, () => handled(key, () => tool("products", "events_mark_seen", { event_ids: r.events }), T.seen))].filter(Boolean) });
 }
 function parcel(r) {
   const key = r.uri + "in";
   if (gone.has(key)) return null;
-  const from = r.date_from && r.date_to && r.date_from !== r.date_to ? `${day(r.date_from)} – ${day(r.date_to)}` : day(r.date);
-  return row({ icon: "shipment", title: r.title, url: r.url, key, urgent: r.late, side: from,
+  const from = r.date_from && r.date_to && r.date_from !== r.date_to ? `${day(r.date_from)} ${T.to} ${day(r.date_to)}` : day(r.date);
+  return row({ icon: "shipment", uri: r.uri, title: r.title, url: r.url, key, urgent: r.late, side: from,
     lines: [[r.said, r.at].filter(Boolean).join(", "), [r.shop, r.carrier].filter(Boolean).join(", ")],
     actions: r.reason === "arrival" ? [button(T.received, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.received, () => tool("shipments", "shipment_reopen", { shipment: r.id })))] : [] });
 }
@@ -186,11 +188,11 @@ function hand(trip) {
   const shown = trip.segments.find((s) => s.id === chosen) || next;
   const setDone = (t, done) => send("trip_preparation_set", "/api/trip-preparations", { trip: trip.id, task: t.id, done });
   const input = h("input", { class: "h-campo", placeholder: T.newprep, "aria-label": T.newprep, maxLength: 160 });
-  const dates = [day(trip.start_date, { bare: true }), day(trip.end_date, { bare: true })].filter(Boolean).join(" – ");
+  const dates = [day(trip.start_date, { bare: true }), day(trip.end_date, { bare: true })].filter(Boolean).join(` ${T.to} `);
   return h("aside", { class: "hy-viaje" },
     h("header", null, h("a", { href: trip.url }, h("b", null, trip.title)), h("span", null, dates)),
     shown && ticket(shown, trip),
-    trip.segments.length > 1 && h("ul", { class: "hy-tramos" }, ...trip.segments.map((s) => h("li", null, h("button", { type: "button", class: "h-fila", "aria-pressed": String(s === shown), "data-past": ends(s) <= now || null, onclick: () => { chosen = s.id; paint(); } },
+    trip.segments.length > 1 && h("ul", { class: "hy-tramos" }, ...trip.segments.map((s) => h("li", null, h("button", { type: "button", class: "h-fila", "data-hoard-thing": `hoard://hermes/segment/${s.id}`, "aria-pressed": String(s === shown), "data-past": ends(s) <= now || null, onclick: () => { chosen = s.id; paint(); } },
       svg(s.kind, 16), h("span", { class: "h-crece" }, s.label), h("small", null, [day(s.dep_local || s.start_date), hour(s.dep_local)].filter(Boolean).join(" ")))))),
     h("section", null, h("h3", null, T.files, button(T.add, () => pick({ trip: trip.id }), "h-btn-0 h-btn-s")),
       h("ul", null, ...trip.files.map((f) => h("li", null, h("button", { type: "button", class: "h-fila", onclick: () => openFile(f) }, svg("pdf", 16), h("span", { class: "h-crece" }, f.name), h("small", null, trip.segments.find((s) => s.id === f.segment_id)?.number || "")))))),
@@ -205,6 +207,7 @@ function hand(trip) {
 let state = null;
 function paint() {
   if (!state) return;
+  lead = true;
   const { data, kept } = state, ship = data.shipments, prod = data.products;
   const notes = [];
   if (kept) notes.push(h("div", { class: "h-aviso hy-red" }, h("span", { class: "h-crece" }, T.kept(new Intl.DateTimeFormat(loc, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(data.ts * 1000).replace(",", ""))), button(T.retry, () => load(), "h-btn-0 h-btn-s")));
@@ -221,7 +224,7 @@ function paint() {
   const list = h("div", { class: "hy-lista" }, ...notes,
     needs.length ? block(T.needs, needs) : h("p", { class: "hy-nada" }, ship.state === "off" && prod.state === "off" ? T.first : T.none),
     block(T.coming, ship.coming.map(parcel).filter(Boolean)), block(T.offers, drops.map(offer).filter(Boolean)),
-    block(T.trips, ship.trips.map((t) => row({ icon: "trip", title: t.title, url: t.url, lines: [], side: day(t.start_date, { bare: true }) }))));
+    block(T.trips, ship.trips.map((t) => row({ uri: `hoard://hermes/trip/${t.id}`, icon: "trip", title: t.title, url: t.url, lines: [], side: day(t.start_date, { bare: true }) }))));
   const near = ship.trip && (ship.trip.status === "ongoing" || ship.trip.days_to_go <= 1);
   const typing = out.contains(document.activeElement) && document.activeElement.matches("input:not([type=checkbox])") && document.activeElement.value;
   if (typing) return;                                       // a refresh never takes away what is being typed

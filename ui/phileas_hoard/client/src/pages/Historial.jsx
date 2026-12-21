@@ -15,7 +15,7 @@ function BarRows({ rows, max }) {
             <span className="bar-range" style={{ left: `${(r.min / max) * 100}%`, width: `${Math.max(((r.max - r.min) / max) * 100, 1.5)}%` }} />
             <span className="bar-median" style={{ left: `calc(${(r.median / max) * 100}% - 1px)` }} />
           </div>
-          <span className="help num whitespace-nowrap">{r.min}–{r.max} {t("d")} · {t("median")} {num(r.median, 0, lang)} · n={r.n}</span>
+          <span className="help num whitespace-nowrap">{r.min}–{r.max} {t("d")}, {t("median")} {num(r.median, 0, lang)}, n={r.n}</span>
         </div>
       ))}
     </div>

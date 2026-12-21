@@ -306,7 +306,7 @@ function LedgerBox({ trip, view, onChanged }) {
           {result.accounts?.length > 0 && <span className="help block">{t("exp_ledger_choose")} {result.accounts.join(", ")}</span>}
         </div>
       )}
-      {status === "ok" && <div className="banner banner-info" role="status">{t("exp_ledger_ok", { n: result.sent.length })} · {result.account}{result.category ? ` · ${result.category}` : ""}</div>}
+      {status === "ok" && <div className="banner banner-info" role="status">{t("exp_ledger_ok", { n: result.sent.length })}, {result.account}{result.category ? `, ${result.category}` : ""}</div>}
       {result?.pending?.length > 0 && (
         <ul className="help m-0 list-disc pl-5">
           {result.pending.map((p) => <li key={p.expense}>{p.description} — {money(p.my_share, trip.currency, lang)}</li>)}
@@ -353,7 +353,7 @@ function ExpensesTab({ trip }) {
                 {data.expenses.map((e) => (
                   <tr key={e.id}>
                     <td className="whitespace-nowrap">{dayLabel(e.date, lang, { weekday: false })}</td>
-                    <td>{e.description}<div className="help">{t(`cat_${e.category}`)}{e.sent_to_ledger ? ` · ${t("exp_in_ledger")}` : ""}</div></td>
+                    <td>{e.description}<div className="help">{t(`cat_${e.category}`)}{e.sent_to_ledger ? `, ${t("exp_in_ledger")}` : ""}</div></td>
                     <td>{e.payer}</td>
                     <td className="r num">{money(e.amount, e.currency, lang)}{e.currency !== cur && <div className="help">{money(e.base_amount, cur, lang)}</div>}</td>
                     <td className="r num">{money(e.my_share, cur, lang)}</td>
@@ -375,7 +375,7 @@ function ExpensesTab({ trip }) {
                 <tbody>
                   {summary.balances.map((b) => (
                     <tr key={b.person_id}>
-                      <td>{b.name}{b.is_me ? <span className="help"> · {t("exp_person_me")}</span> : ""}</td>
+                      <td>{b.name}{b.is_me ? <span className="help">, {t("exp_person_me")}</span> : ""}</td>
                       <td className="r num">{money(b.paid, cur, lang)}</td>
                       <td className="r num">{money(b.owed, cur, lang)}</td>
                       <td className="r num" style={{ color: b.net > 0 ? "var(--hoard-success)" : b.net < 0 ? "var(--hoard-danger)" : undefined, fontWeight: 600 }}>{b.net > 0 ? "+" : ""}{money(b.net, cur, lang)}</td>
@@ -494,7 +494,7 @@ function ItineraryArchive({ trip, lang }) {
       {busy ? copy.busy : document ? copy.version : copy.save}
     </button>
     {document && <span className="help min-w-0 break-all" role="status">
-      {copy.status}{" · "}<FamilyLinks lang={lang}>{document.uri}</FamilyLinks>
+      {copy.status}{", "}<FamilyLinks lang={lang}>{document.uri}</FamilyLinks>
     </span>}
     {error && <span className="help" role="alert">{copy.error}</span>}
   </div>;

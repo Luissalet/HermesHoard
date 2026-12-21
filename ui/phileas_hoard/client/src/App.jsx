@@ -67,7 +67,7 @@ function SchedulerLight({ scheduler, t }) {
   return (
     <span aria-live="polite">
       <span className="dot" style={{ background: color }} />{t(`sched_${state}`)}
-      {". "}<span>{t("sched_queue", { n: queue })} · {t("sched_done", { n: scheduler.jobs_done ?? 0 })}</span>
+      {". "}<span>{t("sched_queue", { n: queue })}, {t("sched_done", { n: scheduler.jobs_done ?? 0 })}</span>
     </span>
   );
 }

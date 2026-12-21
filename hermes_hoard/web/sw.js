@@ -88,7 +88,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fresh(request, SHELL, path));
     return;
   }
-  if (request.method === "GET" && (path.startsWith("/static/") || /^\/(shipments|products)\/(assets\/|[\w.-]+\.(png|ico|svg)$)/.test(path) || /\/(launcher|proposals)\.js$/.test(path))) {
+  if (request.method === "GET" && (path.startsWith("/static/") || /^\/(shipments|products)\/(assets\/|[\w.-]+\.(png|ico|svg)$)/.test(path) || /\/(launcher|proposals|gestures|related|known)\.js$|\/family\/(theme\.css|fonts\/)/.test(path))) {
     event.respondWith((async () => {
       const cache = await caches.open(SHELL);
       const kept = await cache.match(request);

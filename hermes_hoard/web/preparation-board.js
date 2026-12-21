@@ -39,7 +39,7 @@ function address(view, page = 1, trip = "", task = "") {
 function metadata(row) {
   const day = row.date ? new Date(row.date + "T12:00:00") : null;
   const when = day && !Number.isNaN(day.valueOf()) ? formatter.format(day) : t.undated;
-  return [row.trip_title, when, row.state === "overdue" ? t.itemOverdue : ""].filter(Boolean).join(" · ");
+  return [row.trip_title, when, row.state === "overdue" ? t.itemOverdue : ""].filter(Boolean).join(", ");
 }
 
 async function complete(row, button, status) {
@@ -110,7 +110,7 @@ async function load(focus = false) {
       if (row.task === task && (!trip || row.trip === trip)) target = link;
       link.append(node("strong", row.title), node("span", metadata(row)));
       const button = node("button", t.complete, { type: "button", className: "secondary" });
-      button.setAttribute("aria-label", t.complete + " · " + row.title);
+      button.setAttribute("aria-label", t.complete + ", " + row.title);
       button.onclick = () => void complete(row, button, status);
       entry.append(link, button);
       list.append(entry);

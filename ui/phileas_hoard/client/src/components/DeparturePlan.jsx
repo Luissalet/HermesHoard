@@ -63,7 +63,7 @@ export default function DeparturePlan({ segment, onChanged, focused }) {
   return <details ref={panel}>
     <summary className="font-medium">
       {labels.title}
-      {plan && <span className="help"> · {new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeStyle: "short" }).format(new Date(plan.start))} · {labels[plan.state]}</span>}
+      {plan && <span className="help">, {new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeStyle: "short" }).format(new Date(plan.start))}, {labels[plan.state]}</span>}
     </summary>
     <form className="mt-2 space-y-2" onSubmit={(event) => { event.preventDefault(); save("planned"); }}>
       {!plan && <p className="help">{labels.empty}</p>}

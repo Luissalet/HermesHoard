@@ -54,7 +54,7 @@ export default function DepartureAgenda({ segment, plan, onChanged }) {
     <Busy type="submit" className="btn btn-sm" busy={busy} disabled={needsProject && !project}>
       {linked ? t.update : t.add}
     </Busy>
-    {linked && <p className="help">{t.linked} · <FamilyLinks className="break-all" lang={lang}>{familyRefAddress(linked)}</FamilyLinks></p>}
+    {linked && <p className="help">{t.linked}, <FamilyLinks className="break-all" lang={lang}>{familyRefAddress(linked)}</FamilyLinks></p>}
     {plan.changed_from_agenda && <p className="help">{t.changed}</p>}
     {message && <p className="help" role={message === "failed" ? "alert" : "status"}>{t[message]}</p>}
   </form>;

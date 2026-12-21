@@ -142,10 +142,10 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
               </>}
               {proposal.answer_parts?.length===0&&<p>{t("Sin propuesta de apartados. Puedes escribirlos arriba.","No parts suggested. You can enter them above.")}</p>}
               {!!proposal.preferred_domains?.length&&<label className="ss-check">
-                <input type="checkbox" name="apply_sites"/>{t("Usar estos dominios preferentes","Use these preferred domains")} · {proposal.preferred_domains.join(", ")}
+                <input type="checkbox" name="apply_sites"/>{t("Usar estos dominios preferentes","Use these preferred domains")}, {proposal.preferred_domains.join(", ")}
               </label>}
               {!!proposal.languages?.length&&<label className="ss-check">
-                <input type="checkbox" name="apply_locales"/>{t("Usar estos índices","Use these index locales")} · {proposal.languages.join(", ")}
+                <input type="checkbox" name="apply_locales"/>{t("Usar estos índices","Use these index locales")}, {proposal.languages.join(", ")}
               </label>}
               <p>{t("Al aceptar se sustituyen las consultas y las frases. Revisa el texto antes de investigar.","Applying replaces queries and phrases. Review the text before starting research.")}</p>
               <button type="button" className="btn" onClick={e=>applyPlan(e.currentTarget.form)}>{t("Usar propuesta","Apply suggestions")}</button>
@@ -215,57 +215,57 @@ export function Evidence({space, rows, t, query="", rules={}, research=false, ch
             <small className="block help">{t("El modelo del Hub recibe la pregunta del plan y hasta ocho pasajes con 240 caracteres de contexto por lado. Solo se publican las consultas de búsqueda.","The Hub model receives the planning question and up to eight passages with 240 characters of surrounding text on each side. Only the search queries go to public search.")}</small>
           </span>
         </label>}
-        <button className="btn btn-primary" disabled={!research&&(!count||count>5)}>{busy?t("Leyendo…","Reading…"):research?t("Investigar","Research"):t("Leer selección","Read selection")+" · "+count}</button>
+        <button className="btn btn-primary" disabled={!research&&(!count||count>5)}>{busy?t("Leyendo…","Reading…"):research?t("Investigar","Research"):t("Leer selección","Read selection")+", "+count}</button>
       </fieldset>
     </form>
     <ErrorBox error={error}/>
     {results && <section aria-live="polite" className="space-y-3">
-      <p>{results.read_count} / {results.rows.length} {t("fuentes leídas","sources read")} · {results.omitted} {t("pasajes omitidos","omitted passages")}</p>
+      <p>{results.read_count} / {results.rows.length} {t("fuentes leídas","sources read")}, {results.omitted} {t("pasajes omitidos","omitted passages")}</p>
       {research && <>
-        {results.search_queries && <p className="break-words">{t("Búsqueda pública","Public search")} · {results.search_queries.join(" / ")}</p>}
-        {results.priority&&<p>{t("Lecturas prioritarias","Priority reads")} · {results.priority.attempted} / {results.priority.requested} · {t("Resultados conservados","Retained results")} {results.priority.retained}</p>}
+        {results.search_queries && <p className="break-words">{t("Búsqueda pública","Public search")}, {results.search_queries.join(" / ")}</p>}
+        {results.priority&&<p>{t("Lecturas prioritarias","Priority reads")}, {results.priority.attempted} / {results.priority.requested}, {t("Resultados conservados","Retained results")} {results.priority.retained}</p>}
         {results.references?.map(ref=><div key={ref.seed_index}>
           <ExtLink href={ref.url}>{t("Referencia aportada ","Supplied reference ")+ref.seed_index} ↗</ExtLink>
-          {" · "}{states[ref.state]||ref.state} · {ref.key?t("Fuente ","Source ")+ref.key:t("Fuera de la selección","Outside selection")}
+          {", "}{states[ref.state]||ref.state}, {ref.key?t("Fuente ","Source ")+ref.key:t("Fuera de la selección","Outside selection")}
         </div>)}
-        <p>{results.attempted} {t("intentos","attempts")} · {results.skipped} {t("fuentes omitidas","skipped sources")} · {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
+        <p>{results.attempted} {t("intentos","attempts")}, {results.skipped} {t("fuentes omitidas","skipped sources")}, {results.provider_issues} {t("errores de proveedor","provider errors")}</p>
       </>}
-      {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q} · {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
+      {results.citation_ranks && <ol>{results.queries.map((q,i)=><li key={i}>{q}, {results.citation_ranks[i].length?t("Citas en fuentes ","Citations in sources ")+results.citation_ranks[i].join(", "):t("Sin cita completa","No full citation")}</li>)}</ol>}
       {results.read_count>0&&<Recall results={results} extras={extras} add={add} t={t}/>}
       {results.answer?.status==="no_passages"&&<p>{t("No hay pasajes para responder.","No passages available for an answer.")}</p>}
-      {results.answer?.status==="pending"&&<p>{t("Síntesis pendiente. Puedes volver a intentarlo con los pasajes de esta lectura.","Answer pending. Retry using the passages from this reading.")} · {results.answer.code} {results.answer.retry_after_s&&results.answer.retry_after_s+" s"}</p>}
+      {results.answer?.status==="pending"&&<p>{t("Síntesis pendiente. Puedes volver a intentarlo con los pasajes de esta lectura.","Answer pending. Retry using the passages from this reading.")}, {results.answer.code} {results.answer.retry_after_s&&results.answer.retry_after_s+" s"}</p>}
       <Synthesis results={results} extras={extras} add={add} t={t} continueWith={research?continueWith:null}/>
       {results.rows.map((row,i)=><article className="panel space-y-2" key={row.key}>
-        <strong>{(research?row.key:i+1)+" · "}{row.title||row.url}</strong> {row.section_id&&<span className="break-all">#{row.section_id} </span>}<ExtLink href={row.section_url||row.url}>{t("Fuente","Source")} ↗</ExtLink>
-        {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank} · {t("consulta ","query ")}{row.via.query_index} · {row.via.anchor}</p>}
+        <strong>{(research?row.key:i+1)+", "}{row.title||row.url}</strong> {row.section_id&&<span className="break-all">#{row.section_id} </span>}<ExtLink href={row.section_url||row.url}>{t("Fuente","Source")} ↗</ExtLink>
+        {row.via&&<p>{t("Enlace de la fuente ","Link from source ")}{row.via.parent_rank}, {t("consulta ","query ")}{row.via.query_index}, {row.via.anchor}</p>}
         {row.seed_index&&<p>{t("Referencia aportada ","Supplied reference ")+row.seed_index}</p>}
-        {row.preferred_pick&&<p>{t("Lectura prioritaria","Priority read")} · {row.preferred_pick}</p>}
-        {row.preferred_domain&&<p>{t("Destino en dominio preferente","Final host in preferred domain")} · {row.preferred_domain}</p>}
+        {row.preferred_pick&&<p>{t("Lectura prioritaria","Priority read")}, {row.preferred_pick}</p>}
+        {row.preferred_domain&&<p>{t("Destino en dominio preferente","Final host in preferred domain")}, {row.preferred_domain}</p>}
         {row.discovery&&<Provenance source={row.discovery} t={t}/>}
         {row.matched_paper_title&&<p>{t("Título cotejado en la página ","Title matched on page ")}{row.title_page}
-          {row.discovery?.open_pdf&&" · "+Object.values(row.discovery.open_pdf).filter(Boolean).join(" · ")}</p>}
-        {row.resolved_doi&&<p><ExtLink href={row.final_url}>DOI · {row.resolved_doi} ↗</ExtLink></p>}
+          {row.discovery?.open_pdf&&", "+Object.values(row.discovery.open_pdf).filter(Boolean).join(", ")}</p>}
+        {row.resolved_doi&&<p><ExtLink href={row.final_url}>DOI, {row.resolved_doi} ↗</ExtLink></p>}
         <p>{states[row.state]||row.state}
-          {row.published&&" · "+t("Publicación","Published")+" "+row.published}
-          {row.modified&&" · "+t("Actualización","Updated")+" "+row.modified}
-          {row.date_conflict&&" · "+t("Fechas contradictorias","Conflicting dates")}
-          {(row.partial||row.source_truncated)&&" · "+t("Lectura parcial","Partial reading")}
+          {row.published&&", "+t("Publicación","Published")+" "+row.published}
+          {row.modified&&", "+t("Actualización","Updated")+" "+row.modified}
+          {row.date_conflict&&", "+t("Fechas contradictorias","Conflicting dates")}
+          {(row.partial||row.source_truncated)&&", "+t("Lectura parcial","Partial reading")}
         </p>
         {row.state==="readable"&&!row.passages.length&&<p>{t("Sin pasajes seleccionados","No passages selected")}</p>}
         {row.passages.map((x,i)=><div key={i}>
           <b>{results.queries[x.query_index-1]}</b>
-          {x.match==="partial"&&<small> · {t("Coincidencia parcial","Partial match")}</small>}
+          {x.match==="partial"&&<small>, {t("Coincidencia parcial","Partial match")}</small>}
           <blockquote>{x.text}</blockquote>
-          {x.time_range && <small className="block help">{x.time_range.start_ms} – {x.time_range.end_ms} ms · WebVTT</small>}
-          <small>{x.page&&t("Página ","Page ")+x.page+" · "}[{x.start}, {x.end})</small>
+          {x.time_range && <small className="block help">{x.time_range.start_ms} – {x.time_range.end_ms} ms, WebVTT</small>}
+          <small>{x.page&&t("Página ","Page ")+x.page+", "}[{x.start}, {x.end})</small>
           <Citation key={row.snapshot+"-"+x.start} extras={extras} add={add} row={row} passage={x} filters={results.filters} t={t}/>
         </div>)}
         {row.state==="readable" && row.snapshot && row.text_sha256 &&
           <FindInReading row={row} filters={results.filters} extras={extras} add={add} t={t}/>}
         {row.snapshot&&<details><summary>{t("Referencia de lectura","Reading reference")}</summary>
-          <small>SHA-256 · {row.text_sha256}<br/>Magellan · {row.snapshot}</small>
-          {row.file_sha256&&<small className="block help">{t("Archivo","File")} · SHA-256 {row.file_sha256}</small>}
-          {row.caption_sha256&&<small className="block help">WebVTT · SHA-256 {row.caption_sha256}</small>}
+          <small>SHA-256, {row.text_sha256}<br/>Magellan, {row.snapshot}</small>
+          {row.file_sha256&&<small className="block help">{t("Archivo","File")}, SHA-256 {row.file_sha256}</small>}
+          {row.caption_sha256&&<small className="block help">WebVTT, SHA-256 {row.caption_sha256}</small>}
         </details>}
       </article>)}
       <p className="help">{t("El contenido procede de terceros. Verifica los datos antes de cambiar una ficha.", "Pages are third-party statements. Check the facts before updating an entry.")}</p>
@@ -311,7 +311,7 @@ function SelectExcerpt({detail,row,filters,extras,add,t}){
     {detail.jump_url&&<ExtLink href={detail.jump_url}>{t("Buscar la cita en el original","Find quote in original")} ↗</ExtLink>}
     <blockquote ref={box} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{detail.before}<mark>{detail.text}</mark>{detail.after}</blockquote>
     {picked&&<div className="space-y-1">
-      <small style={{overflowWrap:"anywhere"}}>[{picked.start}, {picked.end}) · {Array.from(picked.text).slice(0,90).join("")}</small>
+      <small style={{overflowWrap:"anywhere"}}>[{picked.start}, {picked.end}), {Array.from(picked.text).slice(0,90).join("")}</small>
       <button type="button" className="btn" onClick={check} disabled={busy||included||extras.length>=12||picked.end-picked.start>1500}>
         {included?t("En la lista de síntesis","In synthesis list"):picked.end-picked.start>1500?t("Acorta la selección","Shorten selection"):
           extras.length>=12?t("Límite de 12 adicionales","12 additional passages reached"):t("Cotejar y añadir selección","Check and add selection")}
@@ -340,7 +340,7 @@ function Citation({row, passage, filters, extras, add, t}){
     <ErrorBox error={error}/>
     {detail?.verified&&<div aria-live="polite">
       <small>{t("La cita coincide con la lectura original.","The quotation matches the original reading.")}
-        {detail.page&&" · "+t("Página ","Page ")+detail.page}</small>
+        {detail.page&&", "+t("Página ","Page ")+detail.page}</small>
       <SelectExcerpt detail={detail} row={row} filters={filters} extras={extras} add={add} t={t}/>
       {detail.document_format==="pdf" && !detail.image && <button type="button" className="btn" disabled={busy} onClick={()=>check(true)}>
         {t("Volver a descargar y cotejar página del PDF","Download again and check PDF page")}
@@ -354,18 +354,18 @@ function Citation({row, passage, filters, extras, add, t}){
 
 function Comparison({report,results,extras,add,t}){
   return <section aria-live="polite" className="space-y-2">
-    <strong>{report.checked} {t("pasajes cotejados","passages checked")} · {report.cited} {t("celdas con cita","cited cells")} · {report.missing} {t("sin cita","uncited")}</strong>
+    <strong>{report.checked} {t("pasajes cotejados","passages checked")}, {report.cited} {t("celdas con cita","cited cells")}, {report.missing} {t("sin cita","uncited")}</strong>
     <p>{t("Revisa si cada cita responde al criterio. Una celda vacía solo indica que no se seleccionó una cita verificable.","Check whether each quote addresses the criterion. A gap means no verifiable quote was selected.")}</p>
-    {report.discarded>0&&<small>{t("Propuestas descartadas","Discarded suggestions")} · {report.discarded}</small>}
+    {report.discarded>0&&<small>{t("Propuestas descartadas","Discarded suggestions")}, {report.discarded}</small>}
     {report.comparisons.map(item=><section key={item.criterion} className="space-y-2">
       <h4 className="font-semibold">{item.criterion}</h4>
       <div style={{display:"grid",gap:"0.75rem",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,16rem),1fr))"}}>
         {report.documents.map((doc,i)=>{
           const q=item.cells[i], row=results.rows.find(x=>x.snapshot===doc.snapshot);
           return <article className="panel space-y-2 min-w-0" key={doc.snapshot}>
-            <ExtLink href={doc.final_url} className="block underline font-semibold">{doc.number} · {row?.title||new URL(doc.final_url).hostname} ↗</ExtLink>
+            <ExtLink href={doc.final_url} className="block underline font-semibold">{doc.number}, {row?.title||new URL(doc.final_url).hostname} ↗</ExtLink>
             {q?<><blockquote>{q.text}</blockquote>
-              <small>{q.page&&t("Página ","Page ")+q.page+" · "}[{q.start}, {q.end})</small>
+              <small>{q.page&&t("Página ","Page ")+q.page+", "}[{q.start}, {q.end})</small>
               <Citation key={q.snapshot+"-"+q.start+"-"+q.end} extras={extras} add={add} row={row||{...q,passages:[]}} passage={q} filters={results.filters} t={t}/>
             </>:<p className="help">{t("Sin cita seleccionada","No quote selected")}</p>}
           </article>;
@@ -425,7 +425,7 @@ function Synthesis({results,extras,add,t,continueWith}){
     <p>{t("Se cotejan los pasajes con sus capturas. El modelo del Hub recibe la pregunta, los criterios y el texto seleccionado.","The excerpts are checked against snapshots. The Hub model receives your question, criteria and selected text.")}</p>
     <form onSubmit={submit} onChange={()=>{set(null);warn(null);suggest(null)}}>
       <fieldset disabled={busy} className="space-y-2">
-        <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={results.question||(results.search_queries||results.queries).join(" · ")}/></label>
+        <label>{t("Pregunta","Question")}<textarea className="field" rows={2} name="question" minLength={2} maxLength={600} required defaultValue={results.question||(results.search_queries||results.queries).join(", ")}/></label>
         <label>{t("Criterios de comparación opcionales","Optional comparison criteria")}
           <textarea className="field" rows={2} name="criteria" maxLength={420} onChange={event=>compare(!!event.target.value.trim())} placeholder={t("Un criterio por línea","One per line")}/>
           <small className="block help">{t("Para ver citas por criterio, usa de 1 a 4 criterios y de 2 a 5 capturas, hasta 12 celdas. Déjalo vacío para una síntesis.","Use 1–4 criteria and 2–5 snapshots for up to 12 cells. Leave blank for a synthesis.")}</small>
@@ -439,7 +439,7 @@ function Synthesis({results,extras,add,t,continueWith}){
         </label>}
         {items.map((item,i)=><label className="ss-check" key={i}>
           <input type="checkbox" name="passage" value={i} defaultChecked={results.answer_selection?results.answer_selection.some(s=>s.start===item.start&&s.end===item.end&&results.rows.some(row=>row.key===s.key&&row.snapshot===item.snapshot)):i<12}/>
-          <span>{extras.includes(item)&&t("Añadido · ","Added · ")}{i+1} · {new URL(item.url).hostname} · [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
+          <span>{extras.includes(item)&&t("Añadido, ","Added, ")}{i+1}, {new URL(item.url).hostname}, [{item.start}, {item.end})<small className="block help">{Array.from(item.text).slice(0,94).join("")}</small></span>
         </label>)}
         <button className="btn">{busy?t("Contrastando…","Comparing…"):t("Generar síntesis","Generate synthesis")}</button>
         {continueWith&&<>
@@ -456,7 +456,7 @@ function Synthesis({results,extras,add,t,continueWith}){
         <ExtLink href={item.citation.url}>{new URL(item.citation.url).hostname} ↗</ExtLink>
         <blockquote>{item.citation.text}</blockquote>
         <small>[{item.citation.start}, {item.citation.end})</small>
-        {item.phrase&&<p>{t("Frase local","Local phrase")} · {item.phrase}</p>}
+        {item.phrase&&<p>{t("Frase local","Local phrase")}, {item.phrase}</p>}
       </article>)}
       {draft.leads.length?<><p>{t("Revisa las consultas públicas. Se sustituyen la pregunta, las búsquedas y las frases locales. Conservas los pasajes seleccionados para la siguiente síntesis.","Review public queries. The question, searches and local phrases will be replaced. Selected passages carry over to the next synthesis.")}</p>
         <button type="button" className="btn" onClick={()=>continueWith(draft)}>{t("Editar nueva ronda","Edit follow-up")}</button>
@@ -478,18 +478,18 @@ function Synthesis({results,extras,add,t,continueWith}){
       <ul>{report.pending_parts.map(q=><li key={q}>{q}</li>)}</ul>
     </section>}
     {report?.findings&&<section aria-live="polite" className="space-y-2">
-      <strong>{report.checked} {t("pasajes cotejados","passages checked")} · {report.discarded} {t("conclusiones descartadas","discarded findings")}</strong>
+      <strong>{report.checked} {t("pasajes cotejados","passages checked")}, {report.discarded} {t("conclusiones descartadas","discarded findings")}</strong>
       <p>{t("Revisa la interpretación del modelo y si las fuentes son independientes. Solo se ha cotejado el texto citado.","Review the model interpretation and source independence. Only the quoted text has been checked.")}</p>
       {!report.findings.length&&<p>{t("Sin conclusiones con citas suficientes.","No findings with sufficient citations.")}</p>}
       {report.findings.map((item,i)=><article key={i} className="panel space-y-2">
-        {item.part&&<><strong>{item.part_index}. {item.part}</strong><p>{t("Dato citado","Quoted value")} · {item.value}</p></>}
-        <b>{item.kind==="observation"?labels.observation:labels[item.kind]+" · "+item.host_count+" "+t("sitios","sites")}</b>
+        {item.part&&<><strong>{item.part_index}. {item.part}</strong><p>{t("Dato citado","Quoted value")}, {item.value}</p></>}
+        <b>{item.kind==="observation"?labels.observation:labels[item.kind]+", "+item.host_count+" "+t("sitios","sites")}</b>
         <p>{item.claim}</p>
         {item.citations.map((q,j)=><div key={j} className="space-y-1">
           <ExtLink href={q.final_url}>{new URL(q.final_url).hostname} ↗</ExtLink>
           {q.jump_url&&<ExtLink href={q.jump_url}>{t("Buscar la cita en el original","Find quote in original")} ↗</ExtLink>}
           <blockquote>{q.text}</blockquote>
-          <small>{q.quote_id&&t("Cita ","Quote ")+q.quote_id+" · "}{q.page&&t("Página ","Page ")+q.page+" · "}[{q.start}, {q.end})</small>
+          <small>{q.quote_id&&t("Cita ","Quote ")+q.quote_id+", "}{q.page&&t("Página ","Page ")+q.page+", "}[{q.start}, {q.end})</small>
           <Citation key={q.snapshot+"-"+q.start+"-"+q.end} extras={extras} add={add} row={results.rows.find(row=>row.snapshot===q.snapshot)||{...q,passages:[]}} passage={q} filters={results.filters} t={t}/>
         </div>)}
       </article>)}
@@ -531,7 +531,7 @@ function Recall({results,extras,add,t}){
     } catch(e){warn(e);} finally {wait(false);}
   }
   return <details className="space-y-2">
-    <summary className="cursor-pointer font-semibold">{t("Buscar en estas capturas","Search these snapshots")} · {readings.length}</summary>
+    <summary className="cursor-pointer font-semibold">{t("Buscar en estas capturas","Search these snapshots")}, {readings.length}</summary>
     <form onSubmit={submit} onChange={()=>{show(null);warn(null);}}>
       <fieldset disabled={busy} className="space-y-2">
         <label>{t("Hasta tres frases, una por línea. Sin volver a consultar la web.","Up to three phrases, one per line. No new web search.")}
@@ -551,21 +551,21 @@ function Recall({results,extras,add,t}){
     </form>
     <ErrorBox error={error}/>
     {detail&&<div aria-live="polite" className="space-y-2">
-      {detail.queries.map((q,i)=><p key={i}>{q} · {detail.citation_ranks[i].length} {t("fuentes con cita completa","sources with full match")}</p>)}
+      {detail.queries.map((q,i)=><p key={i}>{q}, {detail.citation_ranks[i].length} {t("fuentes con cita completa","sources with full match")}</p>)}
       {detail.rows.map(row=><article className="panel space-y-2" key={row.key}>
         <strong className="break-words">{row.title||row.url}</strong> <ExtLink href={row.url}>{t("Fuente","Source")} ↗</ExtLink>
-        {row.state!=="readable"&&<p>{t("Captura no disponible","Snapshot unavailable")} · {row.state}</p>}
+        {row.state!=="readable"&&<p>{t("Captura no disponible","Snapshot unavailable")}, {row.state}</p>}
         {row.source_truncated&&<p>{t("Lectura parcial","Partial reading")}</p>}
         {row.passages.map((x,i)=>{
           const passage={url:row.url,snapshot:row.snapshot,text_sha256:row.text_sha256,start:x.start,end:x.end,text:x.text};
           const included=extras.some(y=>samePassage(y,passage)) || results.rows.some(y=>y.snapshot===row.snapshot && y.passages.some(z=>z.start===x.start&&z.end===x.end));
           return <div key={i}>
             <b>{detail.queries[x.query_index-1]}</b>
-            {x.occurrence_index&&<small> · {t("Aparición ","Occurrence ")+x.occurrence_index+t(" de "," of ")+x.occurrence_total}</small>}
-            {x.match==="partial"&&<small> · {t("Coincidencia parcial","Partial match")}</small>}
-            {x.nearby&&<small> · {t("Caracteres entre frases","Characters between phrases")} · {x.nearby.gap}</small>}
+            {x.occurrence_index&&<small>, {t("Aparición ","Occurrence ")+x.occurrence_index+t(" de "," of ")+x.occurrence_total}</small>}
+            {x.match==="partial"&&<small>, {t("Coincidencia parcial","Partial match")}</small>}
+            {x.nearby&&<small>, {t("Caracteres entre frases","Characters between phrases")}, {x.nearby.gap}</small>}
             <blockquote><PairedText span={x}/></blockquote>
-            <small>{x.page&&t("Página ","Page ")+x.page+" · "}{x.time_range&&x.time_range.start_ms+" – "+x.time_range.end_ms+" ms · "}[{x.start}, {x.end})</small>
+            <small>{x.page&&t("Página ","Page ")+x.page+", "}{x.time_range&&x.time_range.start_ms+" – "+x.time_range.end_ms+" ms, "}[{x.start}, {x.end})</small>
             <Citation row={row} passage={x} filters={results.filters} extras={extras} add={add} t={t}/>
             <button type="button" className="btn" disabled={included||extras.length>=12} onClick={()=>add(old=>[...old,passage])}>
               {included?t("En la lista de síntesis","In synthesis list"):extras.length>=12?t("Límite de 12 adicionales","12 additional passages reached"):t("Añadir a la síntesis","Add to synthesis")}
@@ -603,13 +603,13 @@ function FindInReading({row,filters,extras,add,t}){
       </fieldset>
     </form>
     <ErrorBox error={error}/>
-    {detail&&<p role="status">{t("Coincidencias en el texto leído","Matches in captured text")} · {detail.total}
-      {detail.state==="outside"&&t(" · Elige un número menor."," · Choose a smaller number.")}
-      {detail.source_truncated&&t(" · Lectura parcial"," · Partial reading")}</p>}
+    {detail&&<p role="status">{t("Coincidencias en el texto leído","Matches in captured text")}, {detail.total}
+      {detail.state==="outside"&&t(", Elige un número menor.",", Choose a smaller number.")}
+      {detail.source_truncated&&t(", Lectura parcial",", Partial reading")}</p>}
     {passage&&<>
       <blockquote style={{overflowWrap:"anywhere"}}>{chars.slice(0,start).join("")}<mark>{chars.slice(start,end).join("")}</mark>{chars.slice(end).join("")}</blockquote>
-      <small className="block help">{detail.page&&t("Página ","Page ")+detail.page+" · "}
-        {detail.time_range&&detail.time_range.start_ms+" – "+detail.time_range.end_ms+" ms · "}
+      <small className="block help">{detail.page&&t("Página ","Page ")+detail.page+", "}
+        {detail.time_range&&detail.time_range.start_ms+" – "+detail.time_range.end_ms+" ms, "}
         [{detail.match_start}, {detail.match_end})</small>
       <button className="btn" type="button" disabled={included||extras.length>=12} onClick={()=>add(old=>[...old,passage])}>
         {included?t("En la lista de síntesis","In synthesis list"):extras.length>=12?t("Límite de 12 adicionales","12 additional passages reached"):t("Añadir a la síntesis","Add to synthesis")}

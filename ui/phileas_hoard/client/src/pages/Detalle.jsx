@@ -112,7 +112,7 @@ function EtaPanel({ s, similar, onChanged }) {
             <Confidence value={s.eta_confidence} />
             {s.late && <div><Chip className="chip-danger">{t("late")}</Chip></div>}
           </div>
-          <div className="min-w-[160px] flex-1"><Progress value={s.progress} /><div className="help mt-1">{s.status_label} · {s.progress}%</div></div>
+          <div className="min-w-[160px] flex-1"><Progress value={s.progress} /><div className="help mt-1">{s.status_label}, {s.progress}%</div></div>
         </div>
         {(carrierWin || shopWin || s.promise_min_days) && (
           <div className="help flex flex-wrap gap-x-4 gap-y-1">
@@ -150,7 +150,7 @@ function EtaPanel({ s, similar, onChanged }) {
                 <tbody>
                   {similar.map((x, i) => (
                     <tr key={i}>
-                      <td>{x.label}{x.merchant ? <span className="help"> · {x.merchant}</span> : null}</td>
+                      <td>{x.label}{x.merchant ? <span className="help">, {x.merchant}</span> : null}</td>
                       <td>{x.carrier}</td>
                       <td className="r num">{x.days}</td>
                       <td className="whitespace-nowrap">{[x.shipped && dayLabel(x.shipped, lang, { weekday: false }), x.delivered && dayLabel(x.delivered, lang, { weekday: false })].filter(Boolean).join(" → ")}</td>
@@ -196,7 +196,7 @@ function PickupDeadlineAction({ shipment, lang }) {
       {saving ? copy.saving : receipt ? copy.update : copy.add}
     </button>
     {receipt && <div className="help break-all" role="status">
-      {copy.saved}{" · "}<FamilyLinks lang={lang}>{receipt.uri}</FamilyLinks>
+      {copy.saved}{", "}<FamilyLinks lang={lang}>{receipt.uri}</FamilyLinks>
     </div>}
     {error && <p className="help" role="alert">{copy.error}</p>}
   </div>;
@@ -335,7 +335,7 @@ function SourcesPanel({ s, sources }) {
           {sources.length ? sources.map((x, i) => <Chip key={i} className="chip-ok">{name(x)}</Chip>) : <span className="help">{t("sources_none")}</span>}
         </div>
         <dl className="m-0 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
-          <dt className="help">{t("last_check")}</dt><dd className="m-0">{s.last_check_ts ? <Rel ts={s.last_check_ts} /> : t("never")}{s.check_count ? <span className="help"> · {t("n_checks", { n: s.check_count, f: s.fail_count || 0 })}</span> : null}</dd>
+          <dt className="help">{t("last_check")}</dt><dd className="m-0">{s.last_check_ts ? <Rel ts={s.last_check_ts} /> : t("never")}{s.check_count ? <span className="help">, {t("n_checks", { n: s.check_count, f: s.fail_count || 0 })}</span> : null}</dd>
           <dt className="help">{t("next_check")}</dt><dd className="m-0">{s.next_check_ts ? <Rel ts={s.next_check_ts} /> : "—"}</dd>
           {s.last_error && <><dt className="help">{t("last_error")}</dt><dd className="m-0" style={{ color: "var(--hoard-danger)", overflowWrap: "anywhere" }}>{s.last_error}</dd></>}
         </dl>

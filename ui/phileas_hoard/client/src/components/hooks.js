@@ -16,7 +16,7 @@ export function useMailScan(onDone) {
       const parts = [t("scan_result", { n: r.messages ?? 0, s: r.created ?? 0 })];
       if (r.linked) parts.push(t("scan_linked", { n: r.linked }));
       if (r.maybe) parts.push(t("scan_maybe", { n: r.maybe }));
-      notify(parts.join(" · "));
+      notify(parts.join(", "));
     }
     await refreshDash();
     onDone?.(r);

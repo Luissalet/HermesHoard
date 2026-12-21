@@ -45,6 +45,8 @@ def test_things_previews_and_materials_of_each_kind(client, trip):
     for row in rows.values():
         view = client.get("/api/family/things/preview", params={"uri": row["uri"]}).json()
         assert view["ok"] and view["blocks"], row
+        for block in view["blocks"]:
+            assert block["as"] != "facts" or all(set(i["label"]) == {"es", "en"} and i["value"] for i in block["items"]), block
         for wanted in row["formats"]:
             answer = client.get("/api/family/material", params={"uri": row["uri"], "type": wanted}).json()
             assert answer["ok"] and answer["type"] == wanted and (answer.get("text") or answer.get("json") or answer.get("url")), (row["kind"], wanted, answer)

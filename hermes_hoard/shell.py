@@ -55,7 +55,7 @@ def markup():
         '<header class="hs-top h-barra h-arriba">'
         f'<button type="button" class="h-btn h-btn-0 h-btn-i hs-menu" aria-label="Secciones" data-en-label="Sections" aria-expanded="false" aria-controls="hs-lado">{icon("menu")}</button>'
         '<a class="hs-marca" href="/"><i class="h-canal"></i><b>Hermes</b></a><b class="hs-donde"></b>'
-        f'<a class="hs-buscar h-campo" href="/#search">{icon("search")}<span class="h-crece" data-en="Search Hermes">Buscar en Hermes</span><kbd class="h-tecl">Ctrl K</kbd></a>'
+        f'<a class="hs-buscar h-campo" href="/#search" aria-label="Buscar en Hermes" data-en-label="Search Hermes">{icon("search")}<span class="h-crece" data-en="Search Hermes">Buscar en Hermes</span><kbd class="h-tecl">Ctrl K</kbd></a>'
         '<span class="hs-red" role="status" hidden></span>'
         f'<button type="button" class="h-btn h-btn-0 h-btn-i hs-tema" aria-label="Claro u oscuro" data-en-label="Light or dark">{icon("theme")}</button></header>'
         f'<nav class="hs-lado h-panel" id="hs-lado" aria-label="Secciones" data-en-label="Sections">{"".join(groups)}<a class="h-fila hs-hub" href="http://127.0.0.1:8810" hidden><span class="h-crece">Hoard Hub</span></a></nav>'
@@ -65,7 +65,7 @@ def markup():
 
 # Before anything is painted: the theme and the language kept in this browser.
 EARLY = ("<script>try{var d=document.documentElement,t=localStorage.getItem('hoard-theme');if(t==='light')d.dataset.theme='light';"
-         "d.style.setProperty('--hoard-tono','oklch(.74 .08 182)')}catch(e){}</script>")
+         "}catch(e){}</script>")
 
 MANIFEST = {"name": "Hermes's Hoard", "short_name": "Hermes", "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "lang": "es",
             "background_color": "#212120", "theme_color": "#2a2a29",
@@ -84,7 +84,7 @@ def page(html, mark):
 
 def dress(html, mark, key):
     """A native page in the same frame: the theme, the bar and the host's panels for that module."""
-    scripts = ["shell.js", "search.js"] + (["purchases.js", "preparations.js"] if key == "shipments" else ["purchases.js"])
+    scripts = ["shell.js", "gestos.js", "search.js"] + (["purchases.js", "preparations.js"] if key == "shipments" else ["purchases.js"])
     if key == "shipments":
         html = html.replace("</head>", '<script type="module" src="/api/family/proposals.js"></script></head>', 1)
     head = (EARLY + '<link rel="stylesheet" href="/static/hoard-theme.css"><link rel="stylesheet" href="/static/hermes.css">'

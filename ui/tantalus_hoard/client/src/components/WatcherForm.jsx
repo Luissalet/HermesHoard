@@ -412,7 +412,7 @@ export default function WatcherForm({ watcher, draft, onSaved, onCancel }) {
                 {form.sh_sources.includes("facebook") && <p className="help mt-1 mb-0">{t("facebook_needs_login")}</p>}
               </div>
             </Grid>
-            {pack && <p className="help">{lang === "en" ? pack.description_en : pack.description} · {t("alert_min_score", { n: pack.alert_min_score })}</p>}
+            {pack && <p className="help">{lang === "en" ? pack.description_en : pack.description}, {t("alert_min_score", { n: pack.alert_min_score })}</p>}
             <Field label={t("queries")} hint={t("one_per_line")}>
               <textarea className="field" rows={5} value={form.sh_queries} onChange={(e) => { queriesTouched.current = true; set("sh_queries")(e.target.value); }} />
             </Field>

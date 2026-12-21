@@ -6,10 +6,10 @@ import { hostOf, num, safeUrl } from "../format.js";
 import { Busy, Chip, Confidence, EventChip, EventStatusPill, ExtLink, Icon, Price, Rel, ScoreBadge, StatePill, Thumb, VerdictChip, signalsTitle, useBusy } from "./ui.jsx";
 
 const summarizeSend = (results, t) =>
-  (results || []).map((r) => `${t(`ch_${r.channel}`)} ${r.ok ? "✓" : `✗ ${r.error || ""}`}`.trim()).join(" · ") || t("nothing_sent");
+  (results || []).map((r) => `${t(`ch_${r.channel}`)} ${r.ok ? "✓" : `✗ ${r.error || ""}`}`.trim()).join(", ") || t("nothing_sent");
 
 // One event as a card: type chip, title, summary, price, confidence, time, image, link and actions.
-export function EventCard({ event, watcherName, onChanged, compact, fromNews = false }) {
+export function EventCard({ event, watcherName, onChanged, compact, fromNews = false, lead = false }) {
   const { t, notify } = useApp();
   const [busy, run] = useBusy();
   const image = event.data?.image;
@@ -28,7 +28,7 @@ export function EventCard({ event, watcherName, onChanged, compact, fromNews = f
   const endedAt = event.data?.expired_at;
   const product = event.target_id ? `#/target/${encodeURIComponent(event.target_id)}${fromNews ? "?from=news" : ""}` : "";
   return (
-    <article className="panel ev" aria-label={event.title} style={endedAt ? { opacity: 0.72 } : undefined} data-uri={event.target_id ? `hoard://hermes/target/${event.target_id}` : `hoard://hermes/watcher/${event.watcher_id}`} data-title={event.title}>
+    <article className="panel ev" aria-label={event.title} style={endedAt ? { opacity: 0.72 } : undefined} data-hoard-thing={event.target_id ? `hoard://hermes/target/${event.target_id}` : `hoard://hermes/watcher/${event.watcher_id}`} data-hoard-title={event.title}>
       {!compact && image ? <Thumb src={image} /> : null}
       <div className="ev-que">
         <h3 className="clamp2">{fromNews && product ? <a href={product} style={{ color: "inherit", textDecoration: "none" }}>{event.title}</a> : event.title}</h3>
@@ -50,7 +50,7 @@ export function EventCard({ event, watcherName, onChanged, compact, fromNews = f
           : event.new_state && <StatePill state={event.new_state} />}
       </div>
       <div className="ev-hacer">
-        <ExtLink href={event.url} className={fromNews && !endedAt ? "btn btn-sm btn-primary" : "btn btn-sm"}>{t("open")}</ExtLink>
+        <ExtLink href={event.url} className={lead && !endedAt ? "btn btn-sm btn-primary" : "btn btn-sm"}>{t("open")}</ExtLink>
         <EventSeenAction event={event} onChanged={onChanged} />
         <details className="mas">
           <summary className="btn btn-sm" aria-label={t("more_actions")} title={t("more_actions")}>…</summary>
@@ -161,7 +161,7 @@ export function CandidateRow({ candidate, onChanged, watcherName }) {
     <article className="panel panel-tight flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" aria-label={candidate.title || candidate.url}>
       <div className="min-w-[200px] flex-1">
         <div className="trunc font-semibold" title={candidate.title}>{url ? <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{candidate.title || url}</a> : candidate.title}</div>
-        <div className="help trunc" title={candidate.url}>{candidate.retailer || candidate.host} · {hostOf(candidate.url)}{watcherName ? ` · ${watcherName}` : ""}</div>
+        <div className="help trunc" title={candidate.url}>{candidate.retailer || candidate.host}, {hostOf(candidate.url)}{watcherName ? `, ${watcherName}` : ""}</div>
         {candidate.reason && <div className="help clamp2" title={candidate.snippet}>{candidate.reason}</div>}
       </div>
       <Chip title={t("candidate_score")}>{num(candidate.score, 0)}</Chip>
