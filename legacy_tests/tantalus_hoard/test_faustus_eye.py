@@ -9,7 +9,7 @@ import httpx
 from .conftest import T0
 from .test_open_window import MEW, MEWTWO, OUT, ULTRA, URL, make, page_text, swap_clock
 
-from tantalus_hoard.faustus_eye import FaustusEye, parse_answer
+from tantalus_hoard.faustus_eye import LOOK_EVERY_S, FaustusEye, parse_answer
 
 
 def verdict_rows(**status):
@@ -42,9 +42,9 @@ class FakeFaustus:
         return httpx.Response(404)
 
 
-def attach(svc, answers):
+def attach(svc, answers, every=0.0):
     fake = FakeFaustus(answers)
-    eye = FaustusEye(svc.store, clock=lambda: svc.clock(), transport=httpx.MockTransport(fake.handler), run_inline=True)
+    eye = FaustusEye(svc.store, clock=lambda: svc.clock(), look_every_s=lambda: every, transport=httpx.MockTransport(fake.handler), run_inline=True)
     svc.engine.faustus_eye = eye
     return fake, eye
 
@@ -118,3 +118,49 @@ def test_a_buyable_row_hermes_does_not_follow_brings_the_check_forward_once_not_
     swap_clock(svc, T0 + 30)
     svc.engine.check_target(t["id"])                       # second look says the same: nothing new
     assert svc.store.target(t["id"])["next_check_ts"] >= T0 + 30 + 240
+
+
+def test_the_same_reading_is_not_looked_at_again_until_the_hour_or_a_change(svc):
+    w, t = make(svc, [page_text()] * 14 + [page_text(mew="Añadir")])
+    fake, eye = attach(svc, [{"rows": verdict_rows(), "notes": ""}], every=LOOK_EVERY_S)
+    for i in range(12):                                      # 55 minutes of the same list
+        swap_clock(svc, T0 + 300 * i)
+        svc.engine.check_target(t["id"])
+    assert len(fake.turns) == 1
+    swap_clock(svc, T0 + 3600)
+    svc.engine.check_target(t["id"])
+    assert len(fake.turns) == 2                              # the hour
+    swap_clock(svc, T0 + 3900)
+    svc.engine.check_target(t["id"])
+    assert len(fake.turns) == 2
+    swap_clock(svc, T0 + 4200)
+    res = svc.engine.check_target(t["id"])                   # Hermes reads Mew buyable: alerted now, and Faustus looks now
+    assert [svc.store.event(e)["type"] for e in res["events"]] == ["RESTOCK"] and len(fake.turns) == 3
+
+
+def test_without_the_extension_the_looks_wait_longer_each_time_and_come_back_alone(svc):
+    blind = {"rows": [], "notes": "browser_session devuelve extension_unavailable"}
+    w, t = make(svc, [page_text()])
+    fake, eye = attach(svc, [blind] * 6 + [{"rows": verdict_rows(), "notes": ""}], every=LOOK_EVERY_S)
+    asked = []
+    for i in range(24 * 12):                                 # a whole day, a check every five minutes
+        swap_clock(svc, T0 + 300 * i)
+        before = len(fake.turns)
+        svc.engine.check_target(t["id"])
+        if len(fake.turns) > before:
+            asked.append(300 * i)
+    assert asked[:7] == [0, 300, 1200, 3000, 6600, 10200, 13800]      # 5, 15, 30 and then every 60 minutes
+    assert eye.blind() == {} and eye.latest(t["id"])["ok"]             # the first look that works ends the wait
+    assert len(asked) <= 28                                            # it was one every five minutes: 288
+
+
+def test_every_target_waits_while_faustus_cannot_see_the_browser(svc):
+    w, t = make(svc, [page_text()])
+    fake, eye = attach(svc, [{"rows": [], "notes": "extension_unavailable"}], every=LOOK_EVERY_S)
+    svc.engine.check_target(t["id"])
+    assert eye.blind()["since"] == T0 and not eye.due("another-target", "x") and not eye.due(t["id"], "x", "recheck")
+    swap_clock(svc, T0 + 300)
+    assert eye.due("another-target", "x")
+    svc.engine.check_target(t["id"])
+    reason = svc.store.target(t["id"])["extra"]["faustus_check"]["reason"]
+    assert "no ve el navegador desde" in reason and "extensión" in reason

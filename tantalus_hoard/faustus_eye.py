@@ -11,12 +11,19 @@ The request runs in a background thread and never blocks a check. Its answer (th
 (``extra["faustus"]``); when it disagrees with Hermes or sees something buyable, the target's next check is moved to now so
 the engine merges it at once (:func:`merge`).
 
+Hermes reads every few minutes and that reading costs nothing; a look is a whole model turn. So a look is asked when it
+can say something new (:meth:`FaustusEye.due`): Hermes reads something different from what Faustus last saw, a row waits
+for its second look, or an hour has gone by. When Faustus cannot see the browser at all (extension not connected) the
+looks of every target wait together, longer each time (:data:`WAITS_S`), and the first one that works ends the wait.
+A target whose own looks keep coming back empty (its tab is closed) waits the same way, on its own.
+
 Nothing here touches the shop: Faustus is told to look only. Without Faustus (not running, extension not connected) the
 verdict says so and Hermes keeps watching on its own.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -45,6 +52,10 @@ TURN_TIMEOUT_S = 420.0
 FRESH_S = 15 * 60               # a verdict older than this is not merged
 TURNS_PER_CONVERSATION = 6      # a new Faustus conversation after this many looks, so its context stays small
 MATCH_MIN = 0.6
+LOOK_EVERY_S = 3600.0           # with nothing new in Hermes's reading, Faustus looks again after this long
+WAITS_S = (300.0, 900.0, 1800.0, 3600.0)      # after looks in a row that saw nothing; the last one repeats
+BLIND_CODES = ("extension_unavailable",)
+BLIND_KEY = "faustus_eye.blind"
 
 PROMPT = """Hermes's Hoard te pide que mires una lista de una tienda y le digas lo que ves. \
 Solo mirar: no añadas nada a la cesta, no pulses botones de compra, no cambies nada en la tienda.
@@ -79,6 +90,16 @@ def _hermes_lines(offers: list[Offer]) -> str:
     return "\n".join(out) or "- (Hermes no ha leído filas)"
 
 
+def wait_after(misses: int) -> float:
+    return WAITS_S[min(max(misses, 1), len(WAITS_S)) - 1]
+
+
+def reading_mark(offers: list[Offer]) -> str:
+    """What Hermes reads now, as one short mark: it changes when a row, a price or a status does."""
+    rows = sorted((" ".join(str(o.title or "").casefold().split()), o.price, str(o.availability)) for o in offers)
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+
+
 def parse_answer(text: str) -> Optional[dict[str, Any]]:
     """The last JSON object with ``rows`` in Faustus's answer (it may think aloud before it)."""
     text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
@@ -107,11 +128,13 @@ class FaustusEye:
 
     def __init__(self, store: Any, *, url: Callable[[], str] = lambda: DEFAULT_URL,
                  enabled: Callable[[], bool] = lambda: True, clock: Callable[[], float] = time.time,
+                 look_every_s: Callable[[], float] = lambda: LOOK_EVERY_S,
                  transport: Optional[httpx.BaseTransport] = None, run_inline: bool = False):
         self.store = store
         self.url = url
         self.enabled = enabled
         self.clock = clock
+        self.look_every_s = look_every_s
         self.transport = transport
         self.run_inline = run_inline          # tests: run the look in the calling thread
         self._busy: set[str] = set()
@@ -119,26 +142,65 @@ class FaustusEye:
 
     # ------------------------------------------------------------------ asking
     def request(self, target: dict[str, Any], offers: list[Offer], reason: str = "check") -> bool:
-        """Start a look unless one is running for this target or Faustus is switched off. Returns True when started."""
+        """Start a look when one is :meth:`due`, unless one is running for this target or Faustus is switched off.
+        Returns True when started."""
         if not self.enabled():
+            return False
+        mark = reading_mark(offers)
+        if not self.due(target["id"], mark, reason):
             return False
         with self._lock:
             if target["id"] in self._busy:
                 return False
             self._busy.add(target["id"])
-        args = (target["id"], target["url"], _hermes_lines(offers), reason)
+        args = (target["id"], target["url"], _hermes_lines(offers), reason, mark)
         if self.run_inline:
             self._look(*args)
         else:
             threading.Thread(target=self._look, args=args, name=f"faustus-eye-{target['id']}", daemon=True).start()
         return True
 
-    def _look(self, target_id: str, url: str, hermes: str, reason: str) -> None:
-        started = self.clock()
-        verdict: dict[str, Any] = {"asked_at": started, "reason": reason, "ok": False}
+    def due(self, target_id: str, mark: str, reason: str = "check") -> bool:
+        """Whether a look can say something Hermes does not know yet (see the module's notes)."""
+        now = self.clock()
+        if now < float(self.blind().get("retry_at") or 0):
+            return False
+        last = self.latest(target_id)
+        if not last or reason == "recheck":
+            return True
+        if not last.get("ok"):
+            return now - float(last.get("at") or 0) >= wait_after(int(last.get("misses") or 1))
+        return last.get("mark") != mark or now - float(last.get("at") or 0) >= self.look_every_s()
+
+    def blind(self) -> dict[str, Any]:
+        """Since when Faustus cannot see the browser and when it is tried again ({} while it can)."""
         try:
-            text, session_id = self._ask(target_id, PROMPT.format(url=url, hermes=hermes))
+            value = json.loads(self.store.db.get_setting(BLIND_KEY, "") or "{}")
+        except ValueError:
+            return {}
+        return value if isinstance(value, dict) else {}
+
+    def _remember_blind(self, unseen: bool) -> dict[str, Any]:
+        before = self.blind()
+        if not unseen:
+            if before:
+                self.store.db.set_setting(BLIND_KEY, "")
+                log.info("Faustus sees the browser again")
+            return {}
+        now, misses = self.clock(), int(before.get("misses") or 0) + 1
+        state = {"since": before.get("since") or now, "misses": misses, "retry_at": now + wait_after(misses)}
+        self.store.db.set_setting(BLIND_KEY, json.dumps(state))
+        return state
+
+    def _look(self, target_id: str, url: str, hermes: str, reason: str, mark: str = "") -> None:
+        started = self.clock()
+        verdict: dict[str, Any] = {"asked_at": started, "reason": reason, "ok": False, "mark": mark}
+        try:
+            text, session_id, unseen = self._ask(target_id, PROMPT.format(url=url, hermes=hermes))
             answer = parse_answer(text)
+            blind = self._remember_blind(unseen and not (answer or {}).get("rows"))
+            if blind:
+                verdict["blind_since"] = blind["since"]
             verdict["session_id"] = session_id
             if answer is None:
                 verdict["error"] = "Faustus no devolvió las filas en JSON"
@@ -157,12 +219,13 @@ class FaustusEye:
         verdict["seconds"] = round(verdict["at"] - started, 1)
         self._store(target_id, verdict)
 
-    def _ask(self, target_id: str, prompt: str) -> tuple[str, str]:
+    def _ask(self, target_id: str, prompt: str) -> tuple[str, str, bool]:
+        """Faustus's answer, its conversation, and whether its browser tool said that it cannot see the browser."""
         base = (self.url() or DEFAULT_URL).rstrip("/")
         client = httpx.Client(timeout=httpx.Timeout(TURN_TIMEOUT_S, connect=5), trust_env=False, transport=self.transport)
         try:
             session_id = self._session(client, base, target_id)
-            text = ""
+            text, unseen = "", False
             body = {"session": session_id, "message": prompt, "mode": "agent", "client_message_id": str(uuid.uuid4())}
             with client.stream("POST", base + "/api/chat_stream", json=body) as response:
                 if response.status_code >= 400:
@@ -179,7 +242,9 @@ class FaustusEye:
                         continue
                     if isinstance(obj, dict) and isinstance(obj.get("delta"), str):
                         text += obj["delta"]
-            return text, session_id
+                    elif not unseen and any(code in data for code in BLIND_CODES):
+                        unseen = True
+            return text, session_id, unseen or any(code in text for code in BLIND_CODES)
         finally:
             client.close()
 
@@ -204,6 +269,8 @@ class FaustusEye:
         """Kept in its own setting, not in the target's ``extra``: the engine rewrites ``extra`` at the end of each check
         and a verdict arriving meanwhile would be lost."""
         previous = self.latest(target_id)
+        if not verdict.get("ok"):
+            verdict["misses"] = int((previous or {}).get("misses") or 0) + 1
         self.store.db.set_setting(VERDICT_KEY + target_id, json.dumps(verdict, ensure_ascii=False))
         try:
             target = self.store.target(target_id)
@@ -272,6 +339,10 @@ def merge(ex: Extraction, verdict: Optional[dict[str, Any]], extra: dict[str, An
     summary.update(at=verdict.get("at"), seconds=verdict.get("seconds"), notes=(verdict.get("notes") or "")[:300])
     if not verdict.get("ok"):
         summary["reason"] = verdict.get("error") or "Faustus no leyó la lista"
+        if verdict.get("blind_since"):
+            since = time.strftime("%d-%m %H:%M", time.localtime(float(verdict["blind_since"])))
+            summary["reason"] = f"Faustus no ve el navegador desde el {since}: la extensión no está conectada"
+            summary["blind_since"] = verdict["blind_since"]
         return summary
     if now - float(verdict.get("at") or 0) > FRESH_S:
         summary["reason"] = "el último veredicto de Faustus es antiguo"
