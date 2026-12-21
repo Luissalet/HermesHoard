@@ -211,3 +211,9 @@ Desde Buscar, **Fichas recientes** guarda en el navegador las últimas fichas ab
 El radar compara cada oferta con el precio mediano de las cadenas. Descarta los precios alejados del habitual del formato y no usa el de la propia tienda como referencia. Si la única cadena pide mucho más que el resto de tiendas, la referencia es el precio normal de estas. El evento guarda `reference_price` y `reference_from`.
 
 `x_status` devuelve `session_expires_ts` y `session_days_left`. Hermes avisa siete días y un día antes de que caduque la sesión de X o de Facebook, y una vez cuando se pierde. Solo guarda la fecha de la cookie, nunca su valor.
+
+## Home, trip files and proposals
+
+- `hermes_board`: what the home page shows in one answer: `shipments.needs`, `shipments.coming`, `shipments.trip` (the trip in hand with its bookings, files and preparations) and `products.offers`. Pickup codes are not included: use `shipment_get` when the person asks for one.
+- `trip_files`, `trip_file_add`, `trip_file_update`, `trip_file_delete`: boarding passes, tickets and photos of a trip or of one booking. They open on the phone without a network.
+- Trips and shipments take proposals (`proposal_open` … `proposal_undo`). `segment_add`, `segment_update`, `segment_delete`, `trip_update`, `trip_preparation_set`, `checkin_done` and `shipment_update` can be called in `propose` mode; the person keeps or discards each change.

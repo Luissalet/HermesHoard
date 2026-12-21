@@ -195,12 +195,13 @@ if (form) {
 if (bar) {
   const link = node("a", "", { href: "/#search" });
   link.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
-  bar.append(link);
+  link.className = "h-btn h-btn-0 h-btn-s";
+  bar.prepend(link);
   function update() {
     const copy = labels[document.documentElement.lang] || labels.es;
     const search = new URLSearchParams(location.hash.split("?")[1] || "");
-    link.textContent = search.get("return") === "search" ? copy.back : copy.nav;
-    bar.querySelector(".fusion-functions").textContent = copy.functions;
+    link.textContent = copy.back;
+    link.hidden = search.get("return") !== "search";
   }
   new MutationObserver(update).observe(document.documentElement, { attributeFilter: ["lang"] });
   window.addEventListener("hashchange", update);

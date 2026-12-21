@@ -129,7 +129,7 @@ function ObservationsTable({ observations: all }) {
               <td><Confidence value={o.confidence} factors={o.factors} /></td>
               <td className="mono whitespace-nowrap">{o.method || "—"}</td>
               <td style={{ minWidth: 220, maxWidth: 420 }}>
-                {(o.blocked_reason || o.error) && <div style={{ color: "#ffb9ac" }}>{o.blocked_reason ? `${t("blocked")}: ${o.blocked_reason}` : ""} {o.error}</div>}
+                {(o.blocked_reason || o.error) && <div style={{ color: "var(--danger)" }}>{o.blocked_reason ? `${t("blocked")}: ${o.blocked_reason}` : ""} {o.error}</div>}
                 {Array.isArray(o.evidence) && o.evidence.length > 0 && (
                   <details>
                     <summary className="help">{t("n_snippets", { n: o.evidence.length })}</summary>

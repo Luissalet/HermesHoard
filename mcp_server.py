@@ -23,6 +23,7 @@ def agent_headers():
 
 def catalog():
     tools = json.loads((ROOT / (PRODUCT + "_hoard") / "catalog.json").read_text(encoding="utf-8"))
+    from hermes_hoard.board import TOOL as board_tool
     from hermes_hoard.destination_search import TOOL as destination_tool
     from hermes_hoard.expenses import TOOL as expense_tool
     from hermes_hoard.family_intake import TOOLS as intake_tools
@@ -59,6 +60,7 @@ def catalog():
         purchase_tool,
         expense_tool,
         today_tool,
+        board_tool,
         pending_receipts_tool,
         receipt_history_tool,
         search_tool,

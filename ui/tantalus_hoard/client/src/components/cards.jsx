@@ -28,37 +28,38 @@ export function EventCard({ event, watcherName, onChanged, compact, fromNews = f
   const endedAt = event.data?.expired_at;
   const product = event.target_id ? `#/target/${encodeURIComponent(event.target_id)}${fromNews ? "?from=news" : ""}` : "";
   return (
-    <article className="panel flex gap-3" aria-label={event.title} style={endedAt ? { opacity: 0.72 } : undefined}>
-      {!compact && (image ? <Thumb src={image} large /> : null)}
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2">
+    <article className="panel ev" aria-label={event.title} style={endedAt ? { opacity: 0.72 } : undefined} data-uri={event.target_id ? `hoard://hermes/target/${event.target_id}` : `hoard://hermes/watcher/${event.watcher_id}`} data-title={event.title}>
+      {!compact && image ? <Thumb src={image} /> : null}
+      <div className="ev-que">
+        <h3 className="clamp2">{fromNews && product ? <a href={product} style={{ color: "inherit", textDecoration: "none" }}>{event.title}</a> : event.title}</h3>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <EventChip type={event.type} />
           {event.status !== "confirmed" && <EventStatusPill status={event.status} />}
           <Confidence value={event.confidence} factors={event.data?.factors} />
-          <span className="help ml-auto"><Rel ts={event.detected_at} /></span>
-        </div>
-        <h3 className="clamp2">{fromNews && product ? <a href={product}>{event.title}</a> : event.title}</h3>
-        {event.summary && <p className={event.type === "RELEASE" ? "help" : "help clamp2"} title={event.summary}>{event.summary}</p>}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {event.price !== null && event.price !== undefined && <Price value={event.price} currency={event.currency} old={showOld ? event.old_price : undefined} />}
-          {endedAt
-            ? (event.data.expired_state === "UNKNOWN"
-              ? <span className="help">{t("alert_unconfirmed")} <Rel ts={endedAt} /></span>
-              : <><StatePill state={event.data.expired_state || "OUT_OF_STOCK"} /><span className="help">{t("alert_ended")} <Rel ts={endedAt} /></span></>)
-            : event.new_state && <StatePill state={event.new_state} />}
+          <span className="help"><Rel ts={event.detected_at} /></span>
           {watcherName && <span className="help trunc" style={{ maxWidth: 220 }}>{watcherName}</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          <ExtLink href={event.url}><Icon d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" size={13} />{t("open")}</ExtLink>
-          {product && <a className="btn btn-sm" href={product}>{t("see_product")}</a>}
-          <EventSeenAction event={event} onChanged={onChanged} />
-          {event.status !== "dismissed" && (
-            <>
-              <Busy className="btn btn-sm" busy={busy.dismiss} onClick={dismiss}>{t("dismiss")}</Busy>
-              <Busy className="btn btn-sm" busy={busy.notify} onClick={resend} title={t("resend_hint")}>{t("resend")}</Busy>
-            </>
-          )}
-        </div>
+        {event.summary && <p className={event.type === "RELEASE" ? "help" : "help clamp2"} title={event.summary}>{event.summary}</p>}
+      </div>
+      <div className="ev-precio">
+        {event.price !== null && event.price !== undefined && <Price value={event.price} currency={event.currency} old={showOld ? event.old_price : undefined} />}
+        {endedAt
+          ? (event.data.expired_state === "UNKNOWN"
+            ? <span className="help">{t("alert_unconfirmed")} <Rel ts={endedAt} /></span>
+            : <span className="help">{t("alert_ended")} <Rel ts={endedAt} /></span>)
+          : event.new_state && <StatePill state={event.new_state} />}
+      </div>
+      <div className="ev-hacer">
+        <ExtLink href={event.url} className={fromNews && !endedAt ? "btn btn-sm btn-primary" : "btn btn-sm"}>{t("open")}</ExtLink>
+        <EventSeenAction event={event} onChanged={onChanged} />
+        <details className="mas">
+          <summary className="btn btn-sm" aria-label={t("more_actions")} title={t("more_actions")}>…</summary>
+          <div className="h-menu h-suelto" onClick={(e) => { if (e.target.closest("a, button")) e.currentTarget.parentElement.open = false; }}>
+            {product && <a className="h-fila" href={product}>{t("see_product")}</a>}
+            {event.status !== "dismissed" && <button type="button" className="h-fila" disabled={busy.dismiss} onClick={dismiss}>{t("dismiss")}</button>}
+            {event.status !== "dismissed" && <button type="button" className="h-fila" disabled={busy.notify} onClick={resend} title={t("resend_hint")}>{t("resend")}</button>}
+          </div>
+        </details>
       </div>
     </article>
   );

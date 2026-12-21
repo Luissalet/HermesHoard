@@ -42,7 +42,7 @@ function Presets({ onInstalled }) {
             {p.notes && <p className="help clamp2" title={p.notes}>{p.notes}</p>}
             {p.installed
               ? <Chip className="chip-ok">{t("installed")}</Chip>
-              : <Busy className="btn btn-sm btn-primary" busy={busy[p.id]} onClick={() => install([p.id])}>{t("install")}</Busy>}
+              : <Busy className="btn btn-sm" busy={busy[p.id]} onClick={() => install([p.id])}>{t("install")}</Busy>}
           </article>
         ))}
       </div>
@@ -121,58 +121,38 @@ function WatcherList() {
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto">{t("nav_watchers")}</h1>
-        <ImportExport onImported={refreshDash} />
         <a className="btn btn-primary" href="#/watchers/new"><Icon d="M12 5v14M5 12h14" size={14} />{t("new_watcher")}</a>
+        <span className="flex-1" />
+        <ImportExport onImported={refreshDash} />
       </header>
       <FamilyIntake lang={lang} onCreated={refreshDash} />
       {watchers.length === 0 ? (
         <Empty>{t("no_watchers")}</Empty>
       ) : (
-        <div className="panel scroll-x p-0">
-          <table>
-            <thead>
-              <tr>
-                <th>{t("name")}</th><th>{t("last_check")}</th><th>{t("enabled")}</th><th style={{ width: 130 }} />
-              </tr>
-            </thead>
-            <tbody>
-              {watchers.map((w) => (
-                <tr key={w.id} style={{ opacity: w.enabled ? 1 : 0.6 }}>
-                  <td style={{ minWidth: 200 }}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <a href={`#/watchers/${encodeURIComponent(w.id)}`} className="font-semibold">{w.name}</a>
+        <ul className="lista">
+          {watchers.map((w) => {
+            const has = [w.mode === "availability" ? t("n_targets", { n: w.targets }) : t(`mode_${w.mode}`), `${t("every").toLowerCase()} ${w.interval_min} min`, w.buyable > 0 && t("n_buyable", { n: w.buyable })].filter(Boolean);
+            const waits = [w.needs_human > 0 && t("n_needs_human", { n: w.needs_human }), w.unseen > 0 && t("unseen_n", { n: w.unseen }), w.listings_new > 0 && t("n_listings_new", { n: w.listings_new }), w.info_material > 0 && t("n_info_material", { n: w.info_material })].filter(Boolean);
+            return (
+              <li key={w.id} className="fila vig-fila" style={{ opacity: w.enabled ? 1 : 0.65 }} data-uri={`hoard://hermes/watcher/${w.id}`} data-title={w.name}>
+                <a href={`#/watchers/${encodeURIComponent(w.id)}`} className="fila-que"><b>{w.name}</b><span>{has.join(", ")}</span></a>
+                <span className="env-estado" title={w.last_error || undefined} style={w.last_error || w.needs_human ? { color: "var(--danger)" } : undefined}>{w.last_error || (w.status === "bought" ? t("status_bought") : waits.join(", "))}</span>
+                <span className="fila-lado"><b><Rel ts={w.last_check_ts} /></b><small><Rel ts={w.next_run_ts} /></small></span>
+                <span className="flex items-center gap-3">
+                  <Switch checked={w.enabled} disabled={busy[`en-${w.id}`]} onChange={(v) => toggle(w, v)} label={`${t("enabled")}: ${w.name}`} />
+                  <details className="mas">
+                    <summary className="btn btn-sm" aria-label={`${t("more_actions")}: ${w.name}`}>…</summary>
+                    <div className="h-menu h-suelto" onClick={(e) => { if (e.target.closest("a, button")) e.currentTarget.parentElement.open = false; }}>
+                      <button type="button" className="h-fila" disabled={busy[`run-${w.id}`]} onClick={() => runNow(w)}>{t("check_now")}</button>
+                      <a className="h-fila" href={`#/watchers/${encodeURIComponent(w.id)}/edit`}>{t("edit")}</a>
+                      <button type="button" className="h-fila" style={{ color: "var(--danger)" }} disabled={busy[`del-${w.id}`]} onClick={() => remove(w)}>{t("delete")}</button>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
-                      <ModeChip mode={w.mode} />
-                      {w.status === "bought" && <Chip className="chip-ok">{t("status_bought")}</Chip>}
-                      <Chip>{t("every")} {w.interval_min} min</Chip>
-                      {w.mode === "availability" && <Chip>{t("n_targets", { n: w.targets })}</Chip>}
-                      {w.buyable > 0 && <Chip className="chip-ok">{t("n_buyable", { n: w.buyable })}</Chip>}
-                      {w.needs_human > 0 && <Chip className="chip-danger">{t("n_needs_human", { n: w.needs_human })}</Chip>}
-                      {w.listings_new > 0 && <Chip className="chip-accent">{t("n_listings_new", { n: w.listings_new })}</Chip>}
-                      {w.info_material > 0 && <Chip className="chip-accent">{t("n_info_material", { n: w.info_material })}</Chip>}
-                      {w.unseen > 0 && <Chip className="chip-accent">{t("unseen_n", { n: w.unseen })}</Chip>}
-                    </div>
-                    {w.last_error && <div className="trunc" style={{ color: "#ffb9ac", maxWidth: 420 }} title={w.last_error}>{w.last_error}</div>}
-                  </td>
-                  <td>
-                    <div>{t("last_check")}: <Rel ts={w.last_check_ts} /></div>
-                    <div className="help">{t("next_run")}: <Rel ts={w.next_run_ts} /></div>
-                  </td>
-                  <td><Switch checked={w.enabled} disabled={busy[`en-${w.id}`]} onChange={(v) => toggle(w, v)} label={`${t("enabled")}: ${w.name}`} /></td>
-                  <td style={{ width: 130 }}>
-                    <div className="flex flex-wrap justify-end gap-1.5">
-                      <Busy className="btn btn-sm" busy={busy[`run-${w.id}`]} onClick={() => runNow(w)}>{t("check_now")}</Busy>
-                      <a className="btn btn-sm" href={`#/watchers/${encodeURIComponent(w.id)}/edit`}>{t("edit")}</a>
-                      <Busy className="btn btn-sm btn-danger" busy={busy[`del-${w.id}`]} onClick={() => remove(w)}>{t("delete")}</Busy>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </details>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       )}
       <Presets onInstalled={refreshDash} />
     </div>
@@ -335,7 +315,7 @@ export function TargetsTable({ targets, onChanged }) {
                   {tg.status === "paused" && <Chip>{t("paused")}</Chip>}
                   {tg.status === "error" && <Chip className="chip-danger">{t("tg_error")}</Chip>}
                 </div>
-                {tg.last_error && <div className="trunc" style={{ color: "#ffb9ac", maxWidth: 320 }} title={tg.last_error}>{tg.last_error}</div>}
+                {tg.last_error && <div className="trunc" style={{ color: "var(--danger)", maxWidth: 320 }} title={tg.last_error}>{tg.last_error}</div>}
               </td>
               <td>{tg.retailer || tg.host}</td>
               <td><StatePill state={tg.last_state} /></td>
@@ -431,7 +411,7 @@ function InfoPanel({ watcher, sources }) {
                   <td className="mono" style={{ maxWidth: 360 }}>{safeUrl(s.value) ? <a href={s.value} target="_blank" rel="noopener noreferrer">{s.value}</a> : s.value}</td>
                   <td>{s.label}</td>
                   <td><Rel ts={s.last_check_ts} /></td>
-                  <td style={{ color: "#ffb9ac" }}>{s.last_error || ""}</td>
+                  <td style={{ color: "var(--danger)" }}>{s.last_error || ""}</td>
                 </tr>
               ))}
             </tbody>

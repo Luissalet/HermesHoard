@@ -9,21 +9,14 @@ import { MODE_META } from "../meta.js";
 function BuyableCard({ card }) {
   const { t } = useApp();
   return (
-    <article className="panel flex gap-3" aria-label={card.label || card.last_title}>
-      <Thumb src={card.last_image} />
-      <div className="min-w-0 flex-1 space-y-1">
-        <h3 className="clamp2">{card.label || card.last_title || card.url}</h3>
-        <div className="flex flex-wrap items-center gap-2">
-          <StatePill state={card.last_state} />
-          <Price value={card.last_price} currency={card.last_currency} />
-          <Confidence value={card.last_confidence} />
-        </div>
-        <div className="help">{card.retailer || card.host} · <Rel ts={card.last_check_ts} /></div>
-        <div className="flex flex-wrap gap-2 pt-0.5">
-          <ExtLink href={card.url}><Icon d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" size={13} />{t("open")}</ExtLink>
-          <a className="btn btn-sm" href={`#/target/${encodeURIComponent(card.id)}`}>{t("see_product")}</a>
-        </div>
+    <article className="panel ev" aria-label={card.label || card.last_title} data-uri={`hoard://hermes/target/${card.id}`} data-title={card.label || card.last_title}>
+      {card.last_image ? <Thumb src={card.last_image} /> : null}
+      <div className="ev-que">
+        <h3 className="clamp2"><a href={`#/target/${encodeURIComponent(card.id)}`} style={{ color: "inherit", textDecoration: "none" }}>{card.label || card.last_title || card.url}</a></h3>
+        <div className="help">{card.retailer || card.host}, <Rel ts={card.last_check_ts} /></div>
       </div>
+      <div className="ev-precio"><Price value={card.last_price} currency={card.last_currency} /><StatePill state={card.last_state} /></div>
+      <div className="ev-hacer"><ExtLink href={card.url} className="btn btn-sm">{t("open")}</ExtLink></div>
     </article>
   );
 }
@@ -38,13 +31,13 @@ function NeedsHelpCard({ card, onDone }) {
     onDone?.();
   });
   return (
-    <article className="panel space-y-1.5" style={{ borderColor: "#e5604b66" }} aria-label={card.label || card.last_title}>
+    <article className="panel space-y-1.5" style={{ borderColor: "var(--hoard-peligro)" }} aria-label={card.label || card.last_title}>
       <div className="flex items-start gap-3">
         <Thumb src={card.last_image} />
         <div className="min-w-0 flex-1">
           <h3 className="clamp2">{card.label || card.last_title || card.url}</h3>
           <div className="help">{card.retailer || card.host}</div>
-          <div className="mt-1" style={{ color: "#ffb9ac" }}>{card.last_error || t("blocked_generic")}</div>
+          <div className="mt-1" style={{ color: "var(--danger)" }}>{card.last_error || t("blocked_generic")}</div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -176,32 +169,20 @@ function ChainsPanel({ chains }) {
 
 function WatcherStrip({ watchers }) {
   const { t } = useApp();
-  if (!watchers.length) return null;
   return (
-    <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-      {watchers.map((w) => (
-        <a key={w.id} href={`#/watchers/${encodeURIComponent(w.id)}`} className="panel panel-tight block min-w-0 space-y-1 no-underline" style={{ color: "var(--ink)", opacity: w.enabled ? 1 : 0.6 }}>
-          <div className="flex items-center gap-2">
-            <Icon d={MODE_META[w.mode]?.icon || ""} size={15} color="var(--accent)" />
-            <span className="trunc font-semibold">{w.name}</span>
-            {!w.enabled && <Chip>{t("paused")}</Chip>}
-            {w.unseen > 0 && <span className="nav-badge" title={t("unseen_n", { n: w.unseen })}>{w.unseen}</span>}
-          </div>
-          <div className="help flex flex-wrap gap-x-3">
-            <span>{t("last_check")}: <Rel ts={w.last_check_ts} /></span>
-            <span>{t("next_run")}: <Rel ts={w.next_run_ts} /></span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {w.mode === "availability" && <Chip>{t("n_targets", { n: w.targets })}</Chip>}
-            {w.buyable > 0 && <Chip className="chip-ok">{t("n_buyable", { n: w.buyable })}</Chip>}
-            {w.needs_human > 0 && <Chip className="chip-danger">{t("n_needs_human", { n: w.needs_human })}</Chip>}
-            {w.listings_new > 0 && <Chip className="chip-accent">{t("n_listings_new", { n: w.listings_new })}</Chip>}
-            {w.info_material > 0 && <Chip className="chip-accent">{t("n_info_material", { n: w.info_material })}</Chip>}
-          </div>
-          {w.last_error && <div className="trunc" style={{ color: "#ffb9ac" }} title={w.last_error}>{w.last_error}</div>}
-        </a>
-      ))}
-    </div>
+    <ul className="lista">
+      {watchers.map((w) => {
+        const waits = [w.needs_human > 0 && t("n_needs_human", { n: w.needs_human }), w.listings_new > 0 && t("n_listings_new", { n: w.listings_new }), w.info_material > 0 && t("n_info_material", { n: w.info_material })].filter(Boolean).join(", ");
+        return (
+          <li key={w.id} className="fila env-fila" style={w.enabled ? undefined : { opacity: 0.6 }} data-uri={`hoard://hermes/watcher/${w.id}`} data-title={w.name}>
+            <a href={`#/watchers/${encodeURIComponent(w.id)}`} className="fila-que"><b>{w.name}</b>
+              <span>{[w.mode === "availability" && t("n_targets", { n: w.targets }), w.buyable > 0 && t("n_buyable", { n: w.buyable }), !w.enabled && t("paused")].filter(Boolean).join(", ")}</span></a>
+            <span className="env-estado" style={w.last_error || w.needs_human ? { color: "var(--danger)" } : undefined} title={w.last_error || undefined}>{w.last_error || waits}</span>
+            <span className="fila-lado"><b><Rel ts={w.last_check_ts} /></b><small><Rel ts={w.next_run_ts} /></small></span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -234,16 +215,15 @@ export default function Novedades() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
-          <h1>{t("news_title")}</h1>
           <p className="help">
             {dash.last_visit_ts
               ? <>{t("last_visit")}: <Rel ts={dash.last_visit_ts} /> <span title={clock(dash.last_visit_ts, lang)}>({shortClock(dash.last_visit_ts, lang)})</span></>
               : t("first_visit")}
-            {" · "}
+            {". "}
             <strong style={{ color: dash.news_count ? "var(--light)" : undefined }}>{t("news_count", { n: dash.news_count })}</strong>
           </p>
         </div>
-        <Busy className="btn btn-primary" busy={busy.visit} onClick={markSeen}>
+        <Busy className="btn" busy={busy.visit} onClick={markSeen}>
           <Icon d="M5 12l5 5 9-10" size={15} />{t("mark_all_seen")}
         </Busy>
       </header>
@@ -332,21 +312,14 @@ export default function Novedades() {
 
       {dash.recent.length > 0 && (
         <Section id="sec-recent" title={t("sec_recent")} count={dash.recent.length} actions={<a className="btn btn-sm" href="#/events">{t("see_all")}</a>}>
-          <div className="panel scroll-x p-0">
-            <table>
-              <tbody>
-                {dash.recent.map((e) => (
-                  <tr key={e.id}>
-                    <td className="whitespace-nowrap" style={{ width: 1 }}><Rel ts={e.detected_at} /></td>
-                    <td style={{ width: 1 }}><EventChip type={e.type} /></td>
-                    <td><span className="clamp2">{e.title}</span></td>
-                    <td className="r"><Price value={e.price} currency={e.currency} /></td>
-                    <td className="r"><Confidence value={e.confidence} factors={e.data?.factors} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="lista">
+            {dash.recent.map((e) => (
+              <li key={e.id} className="fila">
+                <a className="fila-que" href={e.target_id ? `#/target/${encodeURIComponent(e.target_id)}` : "#/events"}><b>{e.title}</b><span>{t(`ev_${e.type}`)}, <Rel ts={e.detected_at} /></span></a>
+                <span className="fila-lado"><Price value={e.price} currency={e.currency} /></span>
+              </li>
+            ))}
+          </ul>
         </Section>
       )}
     </div>

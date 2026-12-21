@@ -83,7 +83,7 @@ function Header({ s, onChanged, fromFamily, related, editing, setEditing }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        {!s.mail_only && <Busy className="btn btn-primary" busy={refreshing} onClick={refresh}><Icon d={ICONS.refresh} size={14} />{t("check_now")}</Busy>}
+        {!s.mail_only && <Busy className="btn" busy={refreshing} onClick={refresh}><Icon d={ICONS.refresh} size={14} />{t("check_now")}</Busy>}
         <ExtLink href={link} className="btn"><Icon d={ICONS.external} size={14} />{t("open_tracking")}</ExtLink>
         <Busy className="btn" busy={busy.mute} onClick={() => update("mute", { muted: !s.muted })}><Icon d={s.muted ? ICONS.bell : ICONS.bellOff} size={14} />{s.muted ? t("unmute") : t("mute")}</Busy>
         <Busy className="btn" busy={busy.archive} onClick={() => update("archive", { archived: !s.archived }, t("saved"))}><Icon d={ICONS.archive} size={14} />{s.archived ? t("unarchive") : t("archive")}</Busy>

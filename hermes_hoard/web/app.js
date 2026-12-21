@@ -13,7 +13,7 @@ const labels = english ? {
   data: "Data location", load: "Could not load the modules. Reload the page to try again.",
 } : {
   open: "Abrir", active: "Activada", inactive: "Desactivada", stopping: "Deteniendo…", starting: "Activando…",
-  allOff: "Todo desactivado · ningún motor en segundo plano", count: (active, total) => `${active} de ${total} funciones activas`,
+  allOff: "Todo desactivado", count: (active, total) => `${active} de ${total} funciones activas`,
   data: "Ubicación de los datos", load: "No se han podido cargar los módulos. Recarga la página para volver a intentarlo.",
 };
 const englishModules = {
@@ -21,20 +21,12 @@ const englishModules = {
   shipments: ["Shipments and trips", "Tracking mail, carriers, arrivals, delivery issues and trip planning."],
 };
 if (english) {
-  document.querySelector(".title-row h1").textContent = "Functions";
-  document.querySelector(".title-row p").textContent = "Turn on the functions you want to use.";
-  document.querySelector(".sidebar .current").lastChild.textContent = "Functions";
-  document.querySelector(".sidebar nav").setAttribute("aria-label", "Sections");
-  document.querySelector(".wordmark").setAttribute("aria-label", "Home");
+  document.querySelector("#functions-title").textContent = "Functions";
   list.setAttribute("aria-label", "Independent functions");
   stopAll.textContent = "Turn all off";
   summary.textContent = "Connecting…";
-  document.querySelector("footer h2").textContent = "Your data";
-  const [behaviour, discovery] = document.querySelectorAll("footer p");
-  behaviour.textContent = "Turning off a function stops its engine and keeps its data and settings. All functions start off on first use.";
-  discovery.textContent = "Functions remember your choice. Opening the tool catalog keeps them in their current state.";
+  document.querySelector("#functions-note").textContent = "Turning a function off stops its engine. Its data and settings are kept.";
 }
-const icons = {screen:'M3 4h18v13H3zM8 21h8M12 17v4',clipboard:'M9 5H5v16h14V5h-4M9 3h6v4H9z',activity:'M3 12h4l3-8 4 16 3-8h4',audio:'M9 4a3 3 0 0 1 6 0v8a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3',services:'M3 3h18v7H3zM3 14h18v7H3zM7 7h1M7 18h1',disk:'M5 3h14l3 14v4H2v-4zM2 17h20M6 20h1M17 20h1',products:'M4 7h16l1 14H3zM8 7V5a4 4 0 0 1 8 0v2',shipments:'M3 6h12v12H3zM15 10h4l3 4v4h-7M5 20h2M17 20h2'};
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -53,20 +45,12 @@ async function request(path, init = {}) {
 function showError(message) { error.textContent = message; error.hidden = !message; }
 
 function render(data) {
-  document.querySelector('#brand').textContent = data.name;
-  document.title = data.name;
   const active = data.modules.filter(m => m.enabled).length;
   summary.textContent = active ? labels.count(active, data.modules.length) : labels.allOff;
-  summary.parentElement.classList.toggle('active', active > 0);
   stopAll.disabled = active === 0;
   list.replaceChildren();
-  const nav = document.querySelector('#module-nav'); nav.replaceChildren();
   for (const module of data.modules) {
     const [name, description] = (english && englishModules[module.id]) || [module.name, module.description];
-    const navLink = element('a', '', 'nav-link'); navLink.href = '#' + module.id;
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', icons[module.id]); svg.append(path);
-    navLink.append(svg, document.createTextNode(name)); nav.append(navLink);
     const row = element('article', '', 'module'); row.id = module.id;
     const content = element('div');
     const heading = element('h2', name); heading.append(element('span', module.origin, 'origin'));
@@ -74,12 +58,10 @@ function render(data) {
     const details = element('details'); details.append(element('summary', labels.data), element('code', module.data_dir)); content.append(details);
     if (module.error) content.append(element('p', module.error, 'module-error'));
     const controls = element('div', '', 'controls');
-    const open = element('a', labels.open, 'open'); open.href = `/${module.id}/`; open.setAttribute('aria-label', `${labels.open} ${name}`);
+    const open = element('a', labels.open, 'h-btn'); open.href = `/${module.id}/`; open.setAttribute('aria-label', `${labels.open} ${name}`);
     open.setAttribute('aria-disabled', String(!module.enabled)); if (!module.enabled) open.tabIndex = -1;
-    const toggle = element('button', '', 'switch'); toggle.type = 'button'; toggle.setAttribute('role', 'switch'); toggle.setAttribute('aria-checked', String(module.enabled)); toggle.setAttribute('aria-label', name);
+    const toggle = element('input', '', 'h-int'); toggle.type = 'checkbox'; toggle.setAttribute('role', 'switch'); toggle.checked = module.enabled; toggle.setAttribute('aria-label', name);
     const label = element('span', module.enabled ? labels.active : labels.inactive);
-    const track = element('span', '', 'switch-track'); track.setAttribute('aria-hidden', 'true'); track.append(element('span', '', 'switch-thumb'));
-    toggle.append(label, track);
     toggle.onclick = async () => {
       toggle.disabled = true; label.textContent = module.enabled ? labels.stopping : labels.starting; showError('');
       try { await request(`/api/modules/${module.id}`, { method: 'PUT', body: JSON.stringify({ enabled: !module.enabled }) }); }
@@ -87,10 +69,10 @@ function render(data) {
       finally {
         await refresh();
         document.dispatchEvent(new Event('hermes-modules-changed'));
-        document.querySelector(`#${module.id} button`)?.focus();
+        document.querySelector(`#${module.id} .h-int`)?.focus();
       }
     };
-    controls.append(open, toggle); row.append(content, controls); list.append(row);
+    controls.append(label, toggle, open); row.append(content, controls); list.append(row);
   }
   list.setAttribute('aria-busy', 'false');
 }

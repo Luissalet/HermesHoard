@@ -298,7 +298,7 @@ export function PriceChart({ points, threshold, minPrice, height = 240 }) {
       <svg className="chart" width={width} height={height} role="img" aria-label={t("price_history")} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         {yTicks.map((v) => (
           <g key={v}>
-            <line x1={pad.l} x2={width - pad.r} y1={sy(v)} y2={sy(v)} stroke="#ffffff12" />
+            <line x1={pad.l} x2={width - pad.r} y1={sy(v)} y2={sy(v)} stroke="var(--hoard-linea-suave)" />
             <text x={pad.l - 6} y={sy(v) + 3} textAnchor="end">{money(v, currency, lang).replace(/\s?[^\d.,\s-]+$/, "")}</text>
           </g>
         ))}
@@ -321,7 +321,7 @@ export function PriceChart({ points, threshold, minPrice, height = 240 }) {
         {data.pts.map((p, i) => (
           <circle key={i} cx={sx(p.x)} cy={sy(p.price)} r={hover === p ? 5 : 3.2} fill={(STATE_META[p.availability] || STATE_META.UNKNOWN).color} stroke="var(--bg)" strokeWidth="1" />
         ))}
-        {hover && <line x1={sx(hover.x)} x2={sx(hover.x)} y1={pad.t} y2={pad.t + h} stroke="#ffffff44" />}
+        {hover && <line x1={sx(hover.x)} x2={sx(hover.x)} y1={pad.t} y2={pad.t + h} stroke="var(--hoard-tinta-off)" />}
       </svg>
       {hover && (
         <div className="panel pointer-events-none absolute text-[11.5px]" style={{ top: 6, left: Math.min(Math.max(sx(hover.x) + 10, 8), Math.max(8, width - 200)), padding: "4px 8px", minWidth: 150 }}>

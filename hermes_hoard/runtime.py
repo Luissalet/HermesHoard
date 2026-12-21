@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import secrets
 from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
@@ -15,17 +16,42 @@ from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, StrictBool, ValidationError
 
 
 DRAIN_S = 10.0     # how long turning a module off waits for calls in flight before cancelling them
 
+from . import offline, shell
 from .link_health import ALIAS_PROBES, alias_probe_call, cold_alias_catalogue
 
 
+def without_codes(data):
+    """The board for an agent: the pickup codes stay on the page (``shipment_get`` gives one when the person asks)."""
+    for row in data["shipments"]["needs"]:
+        if row.pop("code", ""):
+            row["has_code"] = True
+    return data
+
+
 PASSED = ("x-agent-id", "x-agent-session", "x-hoard-mode", "x-hoard-proposal")     # who calls, and whether its changes wait apart
+
+
+class Compress(GZipMiddleware):
+    """Text goes compressed (a phone on mobile data loads a page with a third of the bytes); files keep their exact bytes and ranges."""
+
+    async def __call__(self, scope, receive, send):
+        whole = scope["type"] == "http" and (re.search(r"/(trip-files|material|asset)\b", scope["path"]) or scope["path"].endswith((".png", ".ico", ".woff2", ".jpg")))
+        await (self.app if whole else super().__call__)(scope, receive, send)
+
+
+class Forever(StaticFiles):
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
 
 class Toggle(BaseModel):
@@ -123,6 +149,10 @@ def _local_path(stored, data_dir, windows=os.name == "nt"):
     return data_dir.joinpath(*parts[parts.index("native"):]) if "native" in parts else None
 
 
+def _text(path):
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
 def link_health_definition(product):
     return {"name": product + "_link_health",
             "description": "Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.",
@@ -190,6 +220,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
             proposals.close()
 
     app = FastAPI(title=name, lifespan=lifespan)
+    app.add_middleware(Compress)
     # Besides loopback, the names listed in HERMES_ALLOWED_HOSTS ("*.ts.net" when the Hub publishes Hermes on a tailnet).
     from tantalus_hoard.hoard_link.guard import parse_allowed_hosts
     allowed_hosts = tuple(parse_allowed_hosts(os.environ.get("HERMES_ALLOWED_HOSTS", "")))
@@ -197,7 +228,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     app.state.token = token
     app.state.data_dir = data_dir
     from . import (
-        destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparation_agenda,
+        board, destination_search, expenses, family_intake, itinerary_archive, pickup_agenda, pickup_deadlines, preparation_agenda,
         preparation_board, preparations,
         product_memory, purchase_handoffs, purchase_lines, purchases,
         receipt_history, saved_searches, search, segment_departure, segment_departure_agenda, shipment_transfers, today, trip_budget, trip_sources,
@@ -218,6 +249,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     segment_departure.install(app, modules)
     segment_departure_agenda.install(app, modules, handoff_lock)
     product_memory.install(app, modules)
+    board.install(app, modules)
     today.install(app, modules)
     receipt_history.install(app, modules)
     family_intake.install(app, modules)
@@ -321,7 +353,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
 
     def tools_list():
         return (controls
-                + [purchases.TOOL, expenses.TOOL, today.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL, trip_budget.TOOL,
+                + [purchases.TOOL, expenses.TOOL, today.TOOL, board.TOOL, search.TOOL, pickup_deadlines.TOOL, itinerary_archive.TOOL, trip_budget.TOOL,
                    preparation_agenda.TOOL, preparation_agenda.BATCH_TOOL, preparation_board.TOOL,
                    segment_departure.EDIT_TOOL, segment_departure_agenda.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS + trip_sources.TOOLS
@@ -375,6 +407,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
             return await toggle_module(args.get("module"), Toggle(enabled=args.get("enabled")))
         if tool == today.TOOL["name"]:
             return await today.all_sections(modules)
+        if tool == board.TOOL["name"]:
+            return without_codes(await board.board(modules))
         if tool == preparation_board.TOOL["name"]:
             try:
                 return await preparation_board.board(modules, preparation_board.BoardQuery.model_validate(args))
@@ -520,13 +554,29 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
                                                  **{h: request.headers[h] for h in PASSED if h in request.headers}})
         return JSONResponse(response.json(), status_code=response.status_code)
 
+    mark = offline.build_mark(root / "web", root.parent / "phileas_hoard" / "static", root.parent / "tantalus_hoard" / "static")
+    app.state.build = mark
+    page = shell.page(_text(root / "web" / "index.html"), mark)
+    worker = offline.worker(_text(root / "web" / "sw.js"), mark, catalog)
+
     @app.get("/")
     async def index():
-        return FileResponse(root / "web" / "index.html")
+        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+
+    @app.get("/sw.js")
+    @app.get("/{key}/sw.js")
+    async def service_worker(key: str = ""):
+        return Response(worker, media_type="application/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": f"/{key}/" if key else "/"})
+
+    @app.get("/manifest.webmanifest")
+    async def web_manifest():
+        return JSONResponse(shell.MANIFEST, media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
 
     from .native import install_copilot
     install_copilot(app, product, str(data_dir), app_name=name, inject=False)
 
+    # the same files under a name that changes with every build: a phone keeps them for good and never mixes two builds
+    app.mount(f"/static/v-{mark}", Forever(directory=root / "web"), name="static-build")
     app.mount("/static", StaticFiles(directory=root / "web"), name="static")
 
     @app.api_route("/{key}/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])
@@ -538,6 +588,6 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
         probe = ALIAS_PROBES.get(key) if request.method == "GET" and path.rstrip("/") == "api/agent/tools" else None
         if probe and module.app is None:
             return JSONResponse(cold_alias_catalogue(root, key, probe, catalog))
-        return NativeResponse(module, path, name=name, product=product, on_quit=persist, append_tool=probe)
+        return NativeResponse(module, path, name=name, product=product, on_quit=persist, append_tool=probe, build=mark)
 
     return app

@@ -1,0 +1,93 @@
+"""The home page's answer, the shared frame and what a phone keeps for when there is no network."""
+import re
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from hermes_hoard.app import create_app
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    for name in ("TANTALUS_OFFLINE", "PHILEAS_OFFLINE"):
+        monkeypatch.setenv(name, "1")
+    monkeypatch.setenv("HOARD_HUB_URL", "http://127.0.0.1:1")
+    with TestClient(create_app(tmp_path, port=5221), base_url="http://127.0.0.1:5221") as c:
+        c.headers["Authorization"] = "Bearer " + c.app.state.token
+        yield c
+
+
+def on(c, *modules):
+    for key in modules:
+        assert c.put(f"/api/modules/{key}", json={"enabled": True}).status_code == 200
+
+
+def call(c, tool, /, **arguments):
+    answer = c.post("/api/agent/call", json={"name": tool, "arguments": arguments})
+    body = answer.json()
+    assert answer.status_code == 200, body
+    return body.get("result", body)
+
+
+def test_the_board_gathers_what_needs_the_person_and_the_trip_in_hand(client):
+    on(client, "shipments", "products")
+    svc = client.app.state.modules["shipments"].app.state.services
+    waiting = call(client, "shipment_add", tracking_number="1Z999AA10123456784", label="Tostadora", check_now=False)["shipment"]["id"]
+    svc.store.update_shipment(waiting, status="available_for_pickup", pickup_place="Oficina", pickup_code="482913", pickup_deadline=time.strftime("%Y-%m-%d", time.localtime(time.time() + 86400)))
+    call(client, "shipment_add", tracking_number="JJD000390007893456", carrier="dhl", label="Auriculares", check_now=False)
+    tomorrow = time.strftime("%Y-%m-%d", time.localtime(time.time() + 86400))
+    trip = call(client, "trip_create", title="Oporto", start_date=tomorrow, end_date=tomorrow)["trip"]["id"]
+    call(client, "segment_add", trip=trip, kind="flight", number="VY8468", booking_ref="K7QW2M", from_code="VLC", to_code="OPO", dep_local=tomorrow + "T13:25", seat="12C")
+    board = client.get("/api/today/board").json()
+    parcel = next(r for r in board["shipments"]["needs"] if r["reason"] == "pickup")
+    assert parcel["code"] == "482913" and parcel["place"] == "Oficina" and parcel["id"] == waiting
+    assert [r["title"] for r in board["shipments"]["coming"]] == ["Auriculares"]
+    hand = board["shipments"]["trip"]
+    assert hand["id"] == trip and hand["segments"][0]["booking_ref"] == "K7QW2M" and hand["segments"][0]["seat"] == "12C"
+    assert board["counts"]["coming"] == 1 and board["products"]["state"] == "ready"
+    said = call(client, "hermes_board")["shipments"]["needs"]
+    row = next(r for r in said if r["reason"] == "pickup")
+    assert "code" not in row and row["has_code"] is True                       # an agent asks for the code when the person does
+
+
+def test_a_module_that_is_off_or_breaks_does_not_hide_the_other(client, monkeypatch):
+    on(client, "shipments")
+    board = client.get("/api/today/board").json()
+    assert board["products"] == {"offers": [], "state": "off"} and board["shipments"]["state"] == "ready"
+    svc = client.app.state.modules["shipments"].app.state.services
+    monkeypatch.setattr(svc.travel, "overview", lambda **_: 1 / 0)
+    on(client, "products")
+    board = client.get("/api/today/board").json()
+    assert board["shipments"]["state"] == "error" and board["products"]["state"] == "ready"
+
+
+def test_every_page_wears_the_same_frame_and_its_files_change_name_with_the_build(client):
+    on(client, "shipments", "products")
+    mark = client.app.state.build
+    for path in ("/", "/shipments/", "/products/"):
+        page = client.get(path).text
+        assert page.count('class="hs-pie') == 1 and page.count('class="hs-lado') == 1
+        parts = re.findall(r'(?:src|href)="(/static/[^"]+\.(?:js|css))"', page)
+        assert parts and all(f"/static/v-{mark}/" in p for p in parts)
+        for part in parts:
+            answer = client.get(part)
+            assert answer.status_code == 200 and "immutable" in answer.headers["cache-control"], part
+
+
+def test_the_worker_keeps_reads_only_and_covers_its_own_path(client):
+    for path, scope in (("/sw.js", "/"), ("/shipments/sw.js", "/shipments/"), ("/products/sw.js", "/products/")):
+        answer = client.get(path)
+        assert answer.headers["service-worker-allowed"] == scope and answer.headers["cache-control"] == "no-cache"
+    reads = re.search(r"const READS = new Set\((\[.*?\])\)", answer.text)[1]
+    assert '"trip_get"' in reads and '"target_list"' in reads
+    assert '"shipment_received"' not in reads and '"watcher_delete"' not in reads
+
+
+def test_pages_travel_compressed_and_files_keep_their_bytes(client):
+    on(client, "shipments")
+    assert client.get("/", headers={"Accept-Encoding": "gzip"}).headers.get("content-encoding") == "gzip"
+    trip = call(client, "trip_create", title="Oporto", start_date="2027-01-04")["trip"]["id"]
+    added = client.post(f"/shipments/api/trip-files?name=nota.txt&trip={trip}", content=b"Clave del portal: 4821 " * 200, headers={"Content-Type": "text/plain"}).json()["file"]
+    answer = client.get(added["url"], headers={"Accept-Encoding": "gzip"})
+    assert "content-encoding" not in answer.headers and len(answer.content) == added["bytes"]

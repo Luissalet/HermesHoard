@@ -24,7 +24,7 @@ function etaInfoDay(s, today, t, lang) {
     const bits = [];
     if (s.pickup_deadline) bits.push(t("pickup_until", { date: dayLabel(s.pickup_deadline, lang) }));
     if (s.pickup_place) bits.push(s.pickup_place);
-    return { prefix: t("eta_ready"), main: t("eta_pickup"), sub: bits.join(" · ") };
+    return { prefix: t("eta_ready"), main: t("eta_pickup"), sub: bits.join(", ") };
   }
   const from = s.eta_from;
   const to = s.eta_to || s.eta_from;
@@ -166,17 +166,17 @@ export function actionText(s, t) {
     if (s.pickup_place) parts.push(s.pickup_place);
     if (a.days_left === 0) parts.push(t("act_today"));
     else if (a.days_left === 1) parts.push(t("act_tomorrow"));
-    else if (a.deadline) parts.push(t("pickup_until", { date: a.deadline }));
+    else if (a.deadline) parts.push(t("pickup_until", { date: dayLabel(a.deadline, document.documentElement.lang) }));
   } else if (a.evidence) {
     parts.push(a.evidence);
   }
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 // Why a parcel is in "needs attention".
 export function attentionReason(s, t) {
   if (s.action && s.action.kind !== "pickup") return actionText(s, t);
-  if (s.status === "available_for_pickup") return [s.pickup_place, s.pickup_deadline && t("pickup_until", { date: s.pickup_deadline })].filter(Boolean).join(" · ") || t("att_pickup");
+  if (s.status === "available_for_pickup") return [s.pickup_place, s.pickup_deadline && t("pickup_until", { date: dayLabel(s.pickup_deadline, document.documentElement.lang) })].filter(Boolean).join(", ") || t("att_pickup");
   if (s.status === "failed_attempt") return t("att_failed");
   if (s.status === "exception") return t("att_exception");
   if (s.status === "returned") return t("att_returned");

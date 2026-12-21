@@ -26,7 +26,7 @@ function FetchInfo({ fetch: fr }) {
         {items.map(([k, v]) => <div key={k} className="grid grid-cols-[110px_minmax(0,1fr)] gap-2"><dt className="help">{k}</dt><dd className="m-0 break-words">{String(v)}</dd></div>)}
       </dl>
       {fr.final_url && fr.final_url !== fr.url && <div className="help break-words">→ {fr.final_url}</div>}
-      {fr.error && <div style={{ color: "#ffb9ac" }}>{fr.error}</div>}
+      {fr.error && <div style={{ color: "var(--danger)" }}>{fr.error}</div>}
     </div>
   );
 }

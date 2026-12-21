@@ -80,6 +80,12 @@ def trip_file(request: Request, fid: str, download: bool = False):
                         headers={"Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"})
 
 
+@router.get("/trip-files/{fid}/page/{number}")
+def trip_file_page(request: Request, fid: str, number: int):
+    return FileResponse(services(request).trip_files.page(fid, number), media_type="image/png",
+                        headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
 @router.post("/trip-files")
 async def trip_file_add(request: Request, name: str = "", trip: str = "", segment: str = ""):
     """The body is the file (what a phone's file or camera picker gives)."""

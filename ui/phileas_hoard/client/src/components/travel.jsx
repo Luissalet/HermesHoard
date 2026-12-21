@@ -1,9 +1,10 @@
 import { Arrival, CopyAddress } from "./FamilyRelated.jsx";
+import { useTripFiles } from "./TripFiles.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { dayLabel, isoDate, locale, money, shortClock, windowLabel } from "../format.js";
-import { Busy, Chip, ExtLink, Field, Icon, Modal, useBusy } from "./ui.jsx";
+import { Busy, Chip, CopyButton, ExtLink, Field, Icon, Modal, useBusy } from "./ui.jsx";
 import { useContextProvider, useRebasedDraft } from "./hooks.js";
 import { afterAddSave } from "../copilot-context.js";
 import DeparturePlan from "./DeparturePlan.jsx";
@@ -73,28 +74,19 @@ export function CheckinChip({ state, className = "" }) {
   return <Chip className={`${cls} ${className}`}>{t(`ci_${state}`)}</Chip>;
 }
 
-export function TripCard({ trip, today }) {
+export function TripCard({ trip }) {
   const { t, lang } = useApp();
-  const first = trip.destination_label || trip.destination || trip.title;
+  const notes = [trip.needs_review > 0 && t("trip_review_n", { n: trip.needs_review }), trip.preparations_pending > 0 && t("trip_preparations_n", { n: trip.preparations_pending }),
+    trip.muted && t("trip_muted"), trip.docs?.status === "problem" && t("docs_status_problem")].filter(Boolean);
   return (
-    <a href={`#/viaje/${encodeURIComponent(trip.id)}`} className="trip-card panel space-y-2" style={{ textDecoration: "none", color: "var(--ink)", display: "block" }}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold" style={{ fontSize: 14, overflowWrap: "anywhere" }}>{trip.title || first}</span>
-        <span className="ml-auto flex items-center gap-1.5">
-          {trip.status === "upcoming" && trip.days_to_go !== null && <Chip className="chip-info">{daysToGo(trip, t)}</Chip>}
-          <StatusChip status={trip.status} />
-        </span>
-      </div>
-      <div className="help">{tripWhen(trip, lang)} · {segCount(t, trip.active_segments)}</div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {trip.kinds.map((k) => <span key={k} className="chip" title={t(`kind_${k}`)}><KindIcon kind={k} size={13} />{t(`kind_${k}`)}</span>)}
-        {trip.needs_review > 0 && <Chip className="chip-amber">{t("trip_review_n", { n: trip.needs_review })}</Chip>}
-        {trip.preparations_pending > 0 && <Chip>{t("trip_preparations_n", { n: trip.preparations_pending })}</Chip>}
-        {trip.muted && <Chip>{t("trip_muted")}</Chip>}
-        {trip.docs?.status === "problem" && <Chip className="chip-danger">{t("docs_status_problem")}</Chip>}
-      </div>
-      {trip.next && <div className="help trunc">{t("trip_next", { what: `${trip.next.label} · ${localLabel(trip.next.dep_local, lang, { weekday: false })}` })}</div>}
-    </a>
+    <div className="fila viaje-fila" data-uri={`hoard://hermes/trip/${trip.id}`} data-title={trip.title}>
+      <a className="fila-que" href={`#/viaje/${encodeURIComponent(trip.id)}`}>
+        <b>{trip.title || trip.destination_label}</b>
+        <span>{trip.next ? `${trip.next.label}, ${localLabel(trip.next.dep_local, lang, { weekday: false })}` : segCount(t, trip.active_segments)}</span>
+      </a>
+      <span className="env-estado">{notes.join(", ")}</span>
+      <span className="fila-lado"><b>{tripWhen(trip, lang)}</b>{trip.status === "upcoming" && trip.days_to_go !== null && <small>{daysToGo(trip, t)}</small>}</span>
+    </div>
   );
 }
 
@@ -136,7 +128,10 @@ export function SegmentCard({ s, trip, arrived, departureFocus, selectable, sele
     notify(t("seg_expense_added"));
     await onChanged();
   });
-  const extra = [s.terminal && `${t("seg_terminal")} ${s.terminal}`, s.gate && `${t("seg_gate")} ${s.gate}`, s.coach && `${t("seg_coach")} ${s.coach}`, s.seat && `${t("seg_seat")} ${s.seat}`, s.travel_class].filter(Boolean);
+  const files = useTripFiles(onChanged);
+  const mine = (trip?.files || []).filter((f) => f.segment_id === s.id);
+  const facts = [[t("seg_ref"), s.booking_ref], [t("seg_terminal"), s.terminal], [t("seg_gate"), s.gate], [t("seg_coach"), s.coach], [t("seg_seat"), s.seat], [t("seg_class"), s.travel_class],
+    [t("seg_passengers"), (s.passengers || []).join(", ")], [t("seg_price"), s.price !== null && s.price !== undefined ? money(s.price, s.currency || trip?.currency, lang) : ""]].filter(([, v]) => v);
   return (
     <Arrival as="article" active={arrived && !departureFocus} title={segmentTitle(s)} lang={lang} className={`panel space-y-2 seg-card${cancelled ? " seg-cancelled" : ""}`} aria-label={segmentTitle(s)} style={cancelled ? { opacity: 0.7 } : undefined}>
       <div className="flex flex-wrap items-center gap-2">
@@ -147,18 +142,13 @@ export function SegmentCard({ s, trip, arrived, departureFocus, selectable, sele
           {cancelled && <Chip className="chip-danger">{t("seg_cancelled")}</Chip>}
           {s.needs_review && <Chip className="chip-amber">{t("seg_review")}</Chip>}
           {s.source === "model" && <Chip className="chip-amber" title={t("seg_model")}>{t("seg_model")}</Chip>}
-          {s.edited && <Chip>{t("seg_edited")}</Chip>}
+          {s.edited && <span className="help" title={t("seg_edited")}><Icon d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3" size={13} /></span>}
           {s.kind === "flight" && !cancelled && ci?.applies && <CheckinChip state={ci.state} />}
         </span>
       </div>
       <SegmentSummary s={s} />
       {(!cancelled || s.extra?.departure_plan) && <DeparturePlan key={s.id} segment={s} onChanged={onChanged} focused={departureFocus} />}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {s.booking_ref && <Chip className="mono">{s.booking_ref}</Chip>}
-        {extra.map((x) => <Chip key={x}>{x}</Chip>)}
-        {s.passengers?.length > 0 && <Chip>{s.passengers.join(", ")}</Chip>}
-        {s.price !== null && s.price !== undefined && <Chip>{money(s.price, s.currency || trip?.currency, lang)}</Chip>}
-      </div>
+      <dl className="datos">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}{k === t("seg_ref") && <CopyButton text={v} />}</dd></div>)}</dl>
       {s.kind === "flight" && !cancelled && ci?.applies && (
         <div className="help space-y-0.5">
           {ci.opens_ts ? <div>{t("ci_opens", { when: tsIn(ci.opens_ts, s.dep_tz, lang) })}{ci.closes_ts ? ` · ${t("ci_closes", { when: tsIn(ci.closes_ts, s.dep_tz, lang) })}` : ""}</div> : null}
@@ -172,15 +162,22 @@ export function SegmentCard({ s, trip, arrived, departureFocus, selectable, sele
         </details>
       )}
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
+        {mine.map((f) => <button key={f.id} type="button" className="btn btn-sm" onClick={() => files.open(f)}>{mine.length > 1 ? f.name : s.kind === "flight" ? t("file_pass") : t("file_ticket")}</button>)}
+        {trip && !cancelled && <Busy className="btn btn-sm" busy={files.busy} onClick={() => files.add({ segment: s.id })}>{t("file_add")}</Busy>}
         {(s.links || []).slice(0, 3).map((l) => <ExtLink key={l.url} href={l.url} className="btn btn-sm"><Icon d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" size={13} />{l.kind === "checkin" ? t("ci_open_link") : l.label || l.kind}</ExtLink>)}
         {s.kind === "flight" && !cancelled && (
           <Busy className="btn btn-sm" busy={busy.done} onClick={toggleDone}>{checkinDone ? t("ci_mark_undone") : t("ci_mark_done")}</Busy>
         )}
-        {trip && s.price > 0 && <Busy className="btn btn-sm" busy={busy.exp} onClick={toExpense}>{t("seg_to_expense")}</Busy>}
-        <button type="button" className="btn btn-sm" onClick={() => onEdit(s)}>{t("seg_edit")}</button>
-        <CopyAddress key={s.id} kind="segment" id={s.id} lang={lang} />
-        {onMove && <button type="button" className="btn btn-sm" onClick={() => onMove(s)}>{t("seg_move")}</button>}
-        {onDelete && <button type="button" className="btn btn-sm btn-danger" onClick={() => onDelete(s)}>{t("delete")}</button>}
+        <details className="mas">
+          <summary className="btn btn-sm">{t("more_actions")}</summary>
+          <div className="h-menu h-suelto" onClick={(e) => { if (e.target.closest("button")) e.currentTarget.parentElement.open = false; }}>
+            <button type="button" className="h-fila" onClick={() => onEdit(s)}>{t("seg_edit")}</button>
+            {trip && s.price > 0 && <button type="button" className="h-fila" disabled={busy.exp} onClick={toExpense}>{t("seg_to_expense")}</button>}
+            {onMove && <button type="button" className="h-fila" onClick={() => onMove(s)}>{t("seg_move")}</button>}
+            <CopyAddress key={s.id} kind="segment" id={s.id} lang={lang} />
+            {onDelete && <button type="button" className="h-fila" style={{ color: "var(--danger)" }} onClick={() => onDelete(s)}>{t("delete")}</button>}
+          </div>
+        </details>
       </div>
     </Arrival>
   );

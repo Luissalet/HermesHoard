@@ -58,10 +58,6 @@ export default function Viajes() {
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="min-w-[240px] flex-1">
-          <h1>{t("nav_trips")}</h1>
-          <p className="help">{t("trips_intro")}</p>
-        </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn" onClick={() => setPasting(true)}>{t("trip_paste")}</button>
           {upcoming.length + ongoing.length > 0 && <a className="btn" href="/shipments/api/trips/ics" download><Icon d={ICS_ICON} size={15} />{t("trip_ics_all")}</a>}
@@ -95,7 +91,7 @@ export default function Viajes() {
       {ongoing.length > 0 && (
         <Section id="sec-ongoing" title={t("trips_now")} count={ongoing.length}>
           <TodayView items={(ov?.today_items || []).length ? ov.today_items : ongoing.map((x) => ({ trip_id: x.id, title: x.title, items: [] }))} />
-          <div className="card-grid">{ongoing.map((x) => <TripCard key={x.id} trip={x} />)}</div>
+          <div className="lista">{ongoing.map((x) => <TripCard key={x.id} trip={x} />)}</div>
         </Section>
       )}
 
@@ -118,7 +114,7 @@ export default function Viajes() {
 
       {upcoming.length > 0 && (
         <Section id="sec-upcoming" title={t("trips_upcoming")} count={upcoming.length}>
-          <div className="card-grid">{upcoming.map((x) => <TripCard key={x.id} trip={x} />)}</div>
+          <div className="lista">{upcoming.map((x) => <TripCard key={x.id} trip={x} />)}</div>
         </Section>
       )}
 
@@ -146,7 +142,7 @@ export default function Viajes() {
       {cancelled.length > 0 && (
         <details className="panel">
           <summary className="flex flex-wrap items-center gap-2 font-semibold">{t("trips_cancelled")} <span className="chip">{cancelled.length}</span></summary>
-          <div className="mt-2 card-grid">{cancelled.map((x) => <TripCard key={x.id} trip={x} />)}</div>
+          <div className="mt-2 lista">{cancelled.map((x) => <TripCard key={x.id} trip={x} />)}</div>
         </details>
       )}
 

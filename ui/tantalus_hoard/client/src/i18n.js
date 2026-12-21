@@ -240,6 +240,7 @@ const D = {
   new_watcher: ["Nuevo vigilante", "New watcher"],
   templates: ["Plantillas", "Templates"],
   dismiss: ["Descartar", "Dismiss"],
+  more_actions: ["Más acciones", "More actions"],
   mark_seen: ["Visto", "Seen"],
   info_seen: ["Noticia marcada como vista", "News item marked as seen"],
   info_dismissed: ["Noticia descartada", "News item dismissed"],

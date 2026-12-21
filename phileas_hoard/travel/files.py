@@ -11,6 +11,8 @@ from __future__ import annotations
 import hashlib
 import mimetypes
 import re
+import threading
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional
 
@@ -23,6 +25,8 @@ MIMES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", "
          ".html": "text/html", ".pkpass": "application/vnd.apple.pkpass", ".ics": "text/calendar", ".gpx": "application/gpx+xml"}
 MAGIC = ((b"%PDF-", ".pdf"), (b"\x89PNG", ".png"), (b"\xff\xd8\xff", ".jpg"), (b"GIF8", ".gif"))
 SHOWN = ("application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "text/plain", "text/markdown")
+
+DRAWING = threading.Lock()                # the PDF library is not safe across threads
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS trip_files (
   id TEXT PRIMARY KEY,
@@ -43,6 +47,21 @@ def _clean_name(name: str) -> str:
     return name[:160]
 
 
+@lru_cache(maxsize=256)
+def page_count(path: Path) -> int:
+    """Pages of a PDF, or 0 when they cannot be drawn here: the browser opens the file itself then."""
+    try:
+        import pypdfium2
+        with DRAWING:
+            document = pypdfium2.PdfDocument(path)
+            try:
+                return len(document)
+            finally:
+                document.close()
+    except Exception:  # noqa: BLE001 - a broken or locked PDF is still kept and offered as it is
+        return 0
+
+
 class TripFiles:
     def __init__(self, tstore: Any, folder: Path):
         self.t, self.db, self.folder = tstore, tstore.db, Path(folder)
@@ -51,7 +70,8 @@ class TripFiles:
     # ------------------------------------------------------------------ read
     def _view(self, row: Any) -> dict[str, Any]:
         r = dict(row)
-        return {"id": r["id"], "trip_id": r["at_trip"], "segment_id": r["segment_id"], "name": r["name"], "mime": r["mime"], "bytes": r["bytes"],
+        path = self.folder / (r["sha256"] + r["suffix"])
+        return {"pages": page_count(path) if r["mime"] == "application/pdf" else 0, "id": r["id"], "trip_id": r["at_trip"], "segment_id": r["segment_id"], "name": r["name"], "mime": r["mime"], "bytes": r["bytes"],
                 "source": r["source"], "created_ts": r["created_ts"], "url": f"/shipments/api/trip-files/{r['id']}",
                 "opens": r["mime"] in SHOWN}
 
@@ -68,6 +88,27 @@ class TripFiles:
         if row is None:
             raise PhileasError("not_found", "That file is not here any more.")
         return {**self._view(row), "path": str(self.folder / (row["sha256"] + row["suffix"]))}
+
+    def page(self, fid: str, number: int, width: int = 1240) -> Path:
+        """One page of a PDF as an image: phones do not show a PDF inside a page, least of all without a network."""
+        row = self.get(fid)
+        if not 0 <= number < min(row["pages"], 40):
+            raise PhileasError("not_found", "That page does not exist.")
+        source = Path(row["path"])
+        target = source.with_name(f"{source.stem}-{number}.png")
+        if not target.exists():
+            import pypdfium2
+            with DRAWING:
+                document = pypdfium2.PdfDocument(source)
+                try:
+                    sheet = document[number]
+                    image = sheet.render(scale=min(4.0, width / max(1.0, sheet.get_width()))).to_pil()
+                finally:
+                    document.close()
+            part = target.with_suffix(".part")
+            image.convert("L" if image.convert("RGB").getcolors(256) else "RGB").save(part, "PNG", optimize=True)
+            part.replace(target)
+        return target
 
     # ------------------------------------------------------------------ write
     def add(self, data: bytes, name: str, *, trip: str = "", segment: str = "", mime: str = "", source: str = "") -> dict[str, Any]:
@@ -135,6 +176,8 @@ class TripFiles:
         path = Path(row["path"])
         if self.db.one("SELECT 1 FROM trip_files WHERE sha256 = ?", (path.stem,)) is None:
             path.unlink(missing_ok=True)
+            for drawn in self.folder.glob(path.stem + "-*.png"):
+                drawn.unlink(missing_ok=True)
         return {"deleted": fid, "name": row["name"]}
 
     def move_trip(self, old: str, new: str) -> None:
