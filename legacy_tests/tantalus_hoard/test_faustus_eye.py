@@ -28,11 +28,15 @@ class FakeFaustus:
         self.answers = list(answers)
         self.turns: list[dict] = []
         self.conversations = 0
+        self.archived: list[str] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/hoard-copilot/conversations":
             self.conversations += 1
             return httpx.Response(200, json={"session_id": f"s{self.conversations}", "model": "deepseek-v4.1-flash"})
+        if request.url.path.endswith("/archive"):
+            self.archived.append(request.url.path.split("/")[-2])
+            return httpx.Response(200, json={"status": "archived"})
         if request.url.path == "/api/chat_stream":
             self.turns.append(json.loads(request.content))
             answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
@@ -106,7 +110,7 @@ def test_a_new_faustus_conversation_every_few_looks(svc):
     for i in range(8):
         swap_clock(svc, T0 + 300 * i)
         svc.engine.check_target(t["id"])
-    assert fake.conversations == 2 and len(fake.turns) == 8
+    assert fake.conversations == 2 and len(fake.turns) == 8 and fake.archived == ["s1"]
 
 
 def test_a_buyable_row_hermes_does_not_follow_brings_the_check_forward_once_not_every_look(svc):

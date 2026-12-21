@@ -249,7 +249,8 @@ class FaustusEye:
             client.close()
 
     def _session(self, client: httpx.Client, base: str, target_id: str) -> str:
-        """The Faustus conversation for this target's looks; a new one every few looks so its context stays small."""
+        """The Faustus conversation for this target's looks; a new one every few looks so its context stays small.
+        The one it replaces is archived: these are Hermes's, and in the person's list they bury their own."""
         key = f"faustus_eye.session.{target_id}"
         saved = (self.store.db.get_setting(key, "") or "").split("|")
         if len(saved) == 2 and saved[0] and int(saved[1] or 0) < TURNS_PER_CONVERSATION:
@@ -263,6 +264,11 @@ class FaustusEye:
             raise RuntimeError(f"Faustus no abrió la conversación ({response.status_code})")
         session_id = str(response.json()["session_id"])
         self.store.db.set_setting(key, f"{session_id}|1")
+        if len(saved) == 2 and saved[0] and saved[0] != session_id:
+            try:
+                client.post(f"{base}/api/session/{saved[0]}/archive")
+            except httpx.HTTPError as error:         # tidying up never costs a look
+                log.debug("could not archive the previous look conversation: %s", error)
         return session_id
 
     def _store(self, target_id: str, verdict: dict[str, Any]) -> None:
