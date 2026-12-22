@@ -423,10 +423,10 @@ class Engine:
         ts = when or self.clock()
         mid = "<pasted-" + hashlib.sha1(f"{subject}|{text}".encode("utf-8", "replace")).hexdigest()[:16] + "@phileas>"
         message = {"message_id": mid, "ts": ts, "subject": subject, "text": text, "from_address": from_address, "from_name": "", "links": []}
-        if self.store.mail(mid):
-            row = self.store.mail(mid)
-            return {"facts": row.get("facts"), "already_known": True, "shipments": [row.get("shipment_id")] if row.get("shipment_id") else []}
-        summary = self.ingest([message], force=True)
+        row = self.store.mail(mid)
+        if row and row.get("shipment_id"):
+            return {"facts": row.get("facts"), "already_known": True, "shipments": [row["shipment_id"]]}
+        summary = self.ingest([message], force=True, reprocess=bool(row))       # its parcel was deleted, and here it comes again by hand
         return {"facts": analyze(message).to_dict(), **summary}
 
     def _order_label(self, merchant: str, order_ref: str) -> str:

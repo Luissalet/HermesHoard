@@ -250,8 +250,9 @@ class Travel(Ops):
         """A booking mail pasted by hand. Reads it like any mail; ``trip`` puts what was read into that trip."""
         mid = "<pasted-" + hashlib.sha1(f"{subject}|{text}".encode("utf-8", "replace")).hexdigest()[:16] + "@phileas>"
         known = self.store.mail(mid)
-        if known and known.get("kind") == "travel":
-            return {"already_known": True, "message_id": mid, "state": known.get("state"), "segments": self.t.segments_of_mail(mid)}
+        filed = self.t.segments_of_mail(mid) if known and known.get("kind") == "travel" else []
+        if filed:                                                        # one whose booking was deleted is read again: it is wanted back
+            return {"already_known": True, "message_id": mid, "state": known.get("state"), "segments": filed}
         message = {"message_id": mid, "ts": self.now(), "subject": subject, "text": text, "from_address": from_address, "from_name": "", "links": [], "html": html}
         res = self.process_mail(message, force=True, force_travel=True)
         if res is None:

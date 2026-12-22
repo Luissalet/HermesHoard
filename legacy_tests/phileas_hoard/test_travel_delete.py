@@ -50,6 +50,21 @@ def test_reading_the_same_mail_again_does_not_resurrect_it(svc2):
     assert pasted["created"] == 2 and len(svc2.travel.trips_list("all")) == 1
 
 
+def test_the_same_paste_after_deleting_what_it_made_makes_it_again(svc2):
+    paste = {"subject": tm.IBERIA["subject"], "text": tm.IBERIA["text"], "from_address": "no-reply@iberia.com"}
+    first = tool(svc2, "trip_paste", **paste)
+    assert first["created"] == 2 and tool(svc2, "trip_paste", **paste)["already_known"]
+    for sid in first["segments"]:
+        tool(svc2, "segment_delete", segment=sid, confirm=True)
+    assert tool(svc2, "trip_paste", **paste)["created"] == 2 and len(svc2.tstore.segments()) == 2
+    parcel = {"subject": "Tu pedido ha sido enviado", "text": "Hola, tu pedido ha sido enviado con GLS. Número de seguimiento: 12345678901"}
+    [sent] = tool(svc2, "mail_paste", **parcel)["shipments"]
+    assert tool(svc2, "mail_paste", **parcel)["already_known"]
+    tool(svc2, "shipment_delete", shipment=sent["id"], confirm=True)
+    [again] = tool(svc2, "mail_paste", **parcel)["shipments"]
+    assert again["id"] != sent["id"]
+
+
 def test_other_bookings_are_not_affected(svc2):
     svc2.engine.ingest([tm.IBERIA, tm.VUELING])
     assert len(svc2.travel.trips_list("all")) == 2
