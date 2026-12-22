@@ -81,9 +81,9 @@ body.hs{margin:0;min-height:100dvh;display:grid;grid-template:var(--hs-alto) 1fr
 @media (max-width:1039px){.hy-viaje{border-bottom:1px solid var(--hoard-linea)}.hy-cerca .hy-viaje{display:contents}.hy-cerca .hy-viaje>*{background-color:var(--hoard-alza)}.hy-cerca .hy-viaje>.billete{background:var(--hoard-papel-2);margin:0;border-radius:0}.hy-cerca .hy-viaje>:is(header,.billete,.hy-tramos){order:-1}.hy-cerca .hy-viaje>section{order:1}}
 @media (max-width:760px){
   .hy-fila{grid-template-columns:18px minmax(0,1fr) auto;padding:9px 12px;gap:4px 10px}
-  .hy-hacer{grid-column:2/-1;padding-top:4px}.hy-hacer .h-btn{flex:1 1 0;max-width:220px}
+  .hy-hacer{grid-column:2/-1;padding-top:4px}.hy-hacer .h-btn{flex:0 1 auto;min-width:124px}
   .hy-bloque>h2{padding:0 12px;top:calc(var(--hs-alto) + env(safe-area-inset-top))}
-  .hy-que{min-height:38px}.hy-cod{min-height:36px;align-items:center}.hy-que b,.hy-lado{font-size:15px}.hy-que>span{font-size:13px;line-height:18px;white-space:normal}
+  .hy-que{min-height:38px}.hy-cod{min-height:36px;align-items:center}.hy-lado{align-self:start;font-size:var(--hoard-f1);line-height:20px}.hy-ico{align-self:start;margin-top:2px}.hy-que>b,.hy-que>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}.hy-que>b{line-height:20px}.hy-que>span{line-height:18px}
 }
 
 /* the ticket: paper, in either theme */

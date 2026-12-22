@@ -960,7 +960,7 @@ class Engine:
             ev = self.store.add_event({
                 "watcher_id": watcher_id, "candidate_id": best["id"], "type": CANDIDATE_FOUND, "severity": "low", "status": "confirmed",
                 "confidence": int(best["score"]), "dedupe_key": rules.dedupe_key(watcher_id, CANDIDATE_FOUND, str(len(created)), now),
-                "url": best["url"], "title": f"{len(created)} página(s) nueva(s) para «{watcher['name']}»",
+                "url": best["url"], "title": ("1 página nueva" if len(created) == 1 else f"{len(created)} páginas nuevas") + f" para «{watcher['name']}»",
                 "summary": "; ".join(f"{c['retailer'] or c['host']}: {c['title'][:60]}" for c in created[:4]),
                 "data": {"count": len(created), "candidates": [c["id"] for c in created[:20]]}})
             self.dispatch(ev, watcher)
