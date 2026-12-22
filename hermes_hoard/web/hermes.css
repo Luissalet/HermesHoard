@@ -40,7 +40,7 @@ body.hs{margin:0;min-height:100dvh;display:grid;grid-template:var(--hs-alto) 1fr
   .hs-pie a[aria-current]::before{content:"";position:absolute;top:-1px;left:calc(50% - 14px);width:28px;height:2px;background:var(--hoard-acento)}
   .hs-pie small{position:absolute;top:5px;left:calc(50% + 7px);min-width:16px;padding:0 4px;box-sizing:border-box;border-radius:var(--hoard-r1);background:var(--hoard-acento);color:var(--hoard-sobre-acento);font-size:var(--hoard-f0);line-height:16px;font-weight:600;text-align:center}
   .hs-centro>section:not(#today){padding:12px 12px 32px}
-  html{--hoard-copilot-bottom:calc(64px + env(safe-area-inset-bottom))}.tantalus-copilot-toggle{bottom:calc(64px + env(safe-area-inset-bottom))!important}
+  html{--hoard-copilot-bottom:calc(64px + env(safe-area-inset-bottom))}
 }
 .hy-toast{position:fixed;z-index:90;left:50%;bottom:calc(var(--hs-pie) + 14px);transform:translateX(-50%);max-width:calc(100vw - 24px);box-sizing:border-box}
 
@@ -64,8 +64,8 @@ body.hs{margin:0;min-height:100dvh;display:grid;grid-template:var(--hs-alto) 1fr
 .hy-nada{margin:0;padding:14px 16px;color:var(--hoard-tinta-2);border-bottom:1px solid var(--hoard-linea-suave)}
 .hy-hueco{display:grid;gap:8px;padding:14px 16px 14px 46px;border-bottom:1px solid var(--hoard-linea-suave)}.hy-hueco i:first-child{width:38%}.hy-hueco i:last-child{width:62%}
 .hy-viaje{min-width:0;background:var(--hoard-alza)}
-.hy-viaje>header{display:flex;align-items:baseline;gap:10px;min-height:40px;box-sizing:border-box;padding:10px 14px 6px}
-.hy-viaje>header a{flex:1;min-width:0;color:inherit;text-decoration:none;font-size:var(--hoard-f3)}.hy-viaje>header b{font-weight:600}.hy-viaje>header span{color:var(--hoard-tinta-3);white-space:nowrap}
+.hy-viaje>header{display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:8px 14px}
+.hy-viaje>header a{flex:1;min-width:0;color:inherit;text-decoration:none;font-size:var(--hoard-f3);line-height:20px}.hy-viaje>header a span{display:block;font-size:var(--hoard-f1);line-height:18px}.hy-viaje>header b{font-weight:600}.hy-viaje>header span{color:var(--hoard-tinta-3);white-space:nowrap}
 .hy-viaje>header .hy-cuaderno{flex:none;align-self:center;font-size:var(--hoard-f2)}
 .hy-viaje h3{display:flex;align-items:center;justify-content:space-between;margin:0;height:34px;padding:0 6px 0 14px;font-size:var(--hoard-f1);font-weight:500;color:var(--hoard-tinta-3)}
 .hy-viaje section{padding:0 0 8px;border-top:1px solid var(--hoard-linea-suave)}
@@ -83,7 +83,7 @@ body.hs{margin:0;min-height:100dvh;display:grid;grid-template:var(--hs-alto) 1fr
   .hy-fila{grid-template-columns:18px minmax(0,1fr) auto;padding:9px 12px;gap:4px 10px}
   .hy-hacer{grid-column:2/-1;padding-top:4px}.hy-hacer .h-btn{flex:1 1 0;max-width:220px}
   .hy-bloque>h2{padding:0 12px;top:calc(var(--hs-alto) + env(safe-area-inset-top))}
-  .hy-que{min-height:38px}.hy-cod{min-height:36px;align-items:center}.hy-viaje>header{padding:0 14px;align-items:center}.hy-viaje>header a{display:flex;align-items:center;min-height:44px}.hy-que b,.hy-lado{font-size:15px}.hy-que>span{font-size:13px;line-height:18px;white-space:normal}
+  .hy-que{min-height:38px}.hy-cod{min-height:36px;align-items:center}.hy-que b,.hy-lado{font-size:15px}.hy-que>span{font-size:13px;line-height:18px;white-space:normal}
 }
 
 /* the ticket: paper, in either theme */

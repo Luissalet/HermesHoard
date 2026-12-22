@@ -85,7 +85,7 @@ const D = {
   sched_idle: ["Planificador activo", "Scheduler running"],
   sched_current: ["Ahora", "Now"],
   sched_queue: ["{n} en cola", "{n} queued"],
-  sched_done: ["{n} hechas", "{n} done"],
+  sched_done: ["{n} hechas", "{n} done", "{n} hecha", "{n} done"],
   unseen_n: ["{n} sin ver", "{n} unseen"],
 
   // common words
@@ -171,23 +171,23 @@ const D = {
   news_title: ["Novedades desde tu última visita", "News since your last visit"],
   last_visit: ["Última visita", "Last visit"],
   first_visit: ["Primera visita: todavía no has marcado nada como visto", "First visit: nothing has been marked as seen yet"],
-  news_count: ["{n} novedades", "{n} news"],
+  news_count: ["{n} novedades", "{n} news", "{n} novedad", "{n} news"],
   mark_all_seen: ["Marcar todo como visto", "Mark all as seen"],
-  marked_seen: ["{n} avisos marcados como vistos", "{n} events marked as seen"],
+  marked_seen: ["{n} avisos marcados como vistos", "{n} events marked as seen", "{n} aviso marcado como visto", "{n} event marked as seen"],
   sec_news: ["Avisos confirmados", "Confirmed alerts"],
   sec_releases: ["Lanzamientos", "Releases"],
   releases_explain: ["Calendario de los agregadores de stock para lo que vigilas: qué sale, cuándo, qué cadenas lo tienen y dónde hay preventa o stock.", "Stock-aggregator calendar for what you watch: what comes out, when, which chains have it and where there is pre-order or stock."],
   rel_today: ["Hoy", "Today"],
   rel_tomorrow: ["Mañana", "Tomorrow"],
   rel_in_days: ["En {n} días", "In {n} days"],
-  rel_days_ago: ["Hace {n} días", "{n} days ago"],
+  rel_days_ago: ["Hace {n} días", "{n} days ago", "Hace {n} día", "{n} day ago"],
   rel_yesterday: ["Ayer", "Yesterday"],
   rel_no_date: ["Sin fecha", "No date"],
   rel_chains: ["Cadenas", "Chains"],
   rel_shops: ["Preventa o stock", "Pre-order or stock"],
   rel_no_shops: ["Aún ninguna tienda con preventa o stock.", "No shop has it yet."],
   rel_soldout_n: ["Agotado en {n} tiendas", "Sold out at {n} shops"],
-  rel_stores_n: ["{n} tiendas", "{n} shops"],
+  rel_stores_n: ["{n} tiendas", "{n} shops", "{n} tienda", "{n} shop"],
   rel_more_shops: ["y {n} tiendas más", "and {n} more shops"],
   rel_see_page: ["Ver ficha", "Release page"],
   sec_chains: ["Grandes cadenas", "Chains"],
@@ -272,14 +272,14 @@ const D = {
   material: ["Material", "Material"],
   confidence: ["Confianza", "Confidence"],
   confidence_hint: ["Confianza del dato: 75 o más avisa; entre 55 y 74 se revalida antes; menos de 55 solo se registra.", "Confidence of the reading: 75 or more alerts; 55-74 is revalidated first; below 55 is only logged."],
-  n_targets: ["{n} productos", "{n} products"],
-  n_buyable: ["{n} disponibles", "{n} available"],
-  n_needs_human: ["{n} bloqueados", "{n} blocked"],
-  n_listings_new: ["{n} anuncios nuevos", "{n} new listings"],
-  n_info_material: ["{n} noticias", "{n} news items"],
-  n_queries: ["{n} búsquedas", "{n} queries"],
-  n_sources: ["{n} fuentes", "{n} sources"],
-  n_snippets: ["{n} fragmentos", "{n} snippets"],
+  n_targets: ["{n} productos", "{n} products", "{n} producto", "{n} product"],
+  n_buyable: ["{n} disponibles", "{n} available", "{n} disponible", "{n} available"],
+  n_needs_human: ["{n} bloqueados", "{n} blocked", "{n} bloqueado", "{n} blocked"],
+  n_listings_new: ["{n} anuncios nuevos", "{n} new listings", "{n} anuncio nuevo", "{n} new listing"],
+  n_info_material: ["{n} noticias", "{n} news items", "{n} noticia", "{n} news item"],
+  n_queries: ["{n} búsquedas", "{n} queries", "{n} búsqueda", "{n} query"],
+  n_sources: ["{n} fuentes", "{n} sources", "{n} fuente", "{n} source"],
+  n_snippets: ["{n} fragmentos", "{n} snippets", "{n} fragmento", "{n} snippet"],
   last_check: ["Última comprobación", "Last check"],
   next_run: ["Próxima", "Next"],
   last_error: ["Último error", "Last error"],
@@ -360,10 +360,10 @@ const D = {
   starts_disabled: ["Empieza desactivada", "Starts disabled"],
   install: ["Instalar", "Install"],
   install_all: ["Instalar todas", "Install all"],
-  presets_installed: ["{n} plantillas instaladas", "{n} templates installed"],
+  presets_installed: ["{n} plantillas instaladas", "{n} templates installed", "{n} plantilla instalada", "{n} template installed"],
   export_json: ["Exportar JSON", "Export JSON"],
   import_json: ["Importar JSON", "Import JSON"],
-  exported: ["{n} vigilantes exportados", "{n} watchers exported"],
+  exported: ["{n} vigilantes exportados", "{n} watchers exported", "{n} vigilante exportado", "{n} watcher exported"],
   imported: ["Importado: {created} creados, {updated} actualizados", "Imported: {created} created, {updated} updated"],
   import_bad_json: ["El archivo no es un JSON válido", "The file is not valid JSON"],
   prefilled_from_search: ["Formulario rellenado desde tu búsqueda de segunda mano; revísalo y crea el vigilante.", "Form prefilled from your second-hand search; review it and create the watcher."],
@@ -814,9 +814,9 @@ const D = {
   mail_restore: ["Restaurar", "Restore"],
   noise_readonly: ["Informe de solo lectura: no se da de baja, archiva, mueve ni borra nada.", "Read-only report: nothing is unsubscribed, archived, moved or deleted."],
   noise_window: ["Ventana", "Window"],
-  noise_days: ["{n} días", "{n} days"],
+  noise_days: ["{n} días", "{n} days", "{n} día", "{n} day"],
   noise_only: ["Solo remitentes con promociones que nadie lee", "Only senders whose promotions nobody reads"],
-  noise_promo_n: ["{n} promocionales", "{n} promotional"],
+  noise_promo_n: ["{n} promocionales", "{n} promotional", "{n} promocional", "{n} promotional"],
   noise_reader_hint: ["Un Hoard que lee los recibos o envíos de un remitente no lee sus promociones; solo Tantalus lee las de las tiendas que sigue.", "A Hoard that reads a sender's receipts or parcels does not read its promotions; only Tantalus reads those of the stores it follows."],
   noise_refresh: ["Releer cabeceras", "Re-read headers"],
   noise_reading: ["Leyendo cabeceras…", "Reading headers…"],
@@ -879,12 +879,13 @@ export function saveLang(lang) {
   }
 }
 
+// An entry is [es, en], or [es, en, es for one, en for one].
 export function makeT(lang) {
   const index = lang === "en" ? 1 : 0;
   return (key, vars) => {
     const entry = D[key];
     if (entry === undefined) return key;
-    let value = entry[index] ?? entry[0];
+    let value = (Number(vars?.n) === 1 && entry[index + 2]) || (entry[index] ?? entry[0]);
     if (vars) for (const [name, v] of Object.entries(vars)) value = value.replaceAll(`{${name}}`, String(v));
     return value;
   };

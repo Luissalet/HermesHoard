@@ -35,6 +35,18 @@ export function localLabel(iso, lang, { weekday = true } = {}) {
   return iso.length > 10 ? `${day}, ${iso.slice(11, 16)}` : day;
 }
 
+/** «hora local», only when the clock of that place is not the one of this device. */
+export function zoneName(tz, ts, lang) {
+  if (!tz) return "";
+  try {
+    const at = new Date((ts || Date.now() / 1000) * 1000), clock = (timeZone) => new Intl.DateTimeFormat("en-GB", { timeZone, dateStyle: "short", timeStyle: "short" }).format(at);
+    if (clock(tz) === clock(undefined)) return "";
+    return lang === "en" ? "local time" : "hora local";
+  } catch {
+    return "";
+  }
+}
+
 // A timestamp shown in the time zone of the place it belongs to.
 export function tsIn(ts, tz, lang) {
   if (!ts) return "";
@@ -104,8 +116,8 @@ export function SegmentSummary({ s }) {
   return (
     <div className="space-y-0.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-        <span className="num">{stay ? t("seg_dep_lodging") : car ? t("seg_dep_car") : t("seg_dep")}: {localLabel(s.dep_local, lang)}{s.dep_tz && !stay ? <span className="help"> {s.dep_tz.split("/").pop().replace("_", " ")}</span> : null}</span>
-        {s.arr_local && <span className="num">{stay ? t("seg_arr_lodging") : car ? t("seg_arr_car") : t("seg_arr")}: {localLabel(s.arr_local, lang)}</span>}
+        <span className="num">{stay ? t("seg_dep_lodging") : car ? t("seg_dep_car") : t("seg_dep")}: {localLabel(s.dep_local, lang)}{!stay && <span className="help"> {zoneName(s.dep_tz, s.dep_ts, lang)}</span>}</span>
+        {s.arr_local && <span className="num">{stay ? t("seg_arr_lodging") : car ? t("seg_arr_car") : t("seg_arr")}: {localLabel(s.arr_local, lang)}{!stay && <span className="help"> {zoneName(s.arr_tz, s.arr_ts, lang)}</span>}</span>}
       </div>
       {!stay && (from || to) && <div className="help">{[s.from_code && `${s.from_code}`, from].filter(Boolean).join(" ")} → {[s.to_code && `${s.to_code}`, to].filter(Boolean).join(" ")}</div>}
       {stay && s.address && <div className="help" style={{ overflowWrap: "anywhere" }}>{s.address}</div>}

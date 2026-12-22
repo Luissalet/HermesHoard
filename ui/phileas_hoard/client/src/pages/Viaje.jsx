@@ -554,7 +554,7 @@ export default function Viaje({ param, query }) {
     <div className="space-y-5">
       <Arrival active={fromFamily && !segmentId} title={trip.title} lang={lang} className="space-y-2">
         <div className="cab">
-          <a href="#/viajes" className="btn btn-sm" aria-label={t("trip_back")} title={t("trip_back")}><Icon d={ICONS.back} size={14} /></a>
+          <a href="#/viajes" className="btn btn-sm" style={{ flex: "none" }} aria-label={t("trip_back")} title={t("trip_back")}><Icon d={ICONS.back} size={14} /></a>
           <h1 data-proposal-path="title">{trip.title}</h1>
           {trip.status !== "upcoming" && <StatusChip status={trip.status} />}
           {trip.status === "upcoming" && trip.days_to_go !== null && <Chip>{daysToGo(trip, t)}</Chip>}

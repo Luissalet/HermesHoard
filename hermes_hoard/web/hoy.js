@@ -202,7 +202,7 @@ function hand(trip) {
   const input = h("input", { class: "h-campo", placeholder: T.newprep, "aria-label": T.newprep, maxLength: 160 });
   const dates = [day(trip.start_date, { bare: true }), day(trip.end_date, { bare: true })].filter(Boolean).join(` ${T.to} `);
   return h("aside", { class: "hy-viaje" },
-    h("header", null, h("a", { href: trip.url }, h("b", null, trip.title)), h("span", null, dates), h("a", { class: "h-btn hy-cuaderno", href: "/cuaderno/" }, en ? "Notebook" : "Cuaderno")),
+    h("header", null, h("a", { href: trip.url }, h("b", null, trip.title), h("span", null, dates)), h("a", { class: "h-btn hy-cuaderno", href: "/cuaderno/" }, en ? "Notebook" : "Cuaderno")),
     shown && ticket(shown, trip),
     trip.segments.length > 1 && h("ul", { class: "hy-tramos" }, ...trip.segments.map((s) => h("li", null, h("button", { type: "button", class: "h-fila", "data-hoard-thing": `hoard://hermes/segment/${s.id}`, "aria-pressed": String(s === shown), "data-past": ends(s) <= now || null, onclick: () => { chosen = s.id; paint(); } },
       svg(s.kind, 16), h("span", { class: "h-crece" }, s.label), h("small", null, [day(s.dep_local || s.start_date), hour(s.dep_local)].filter(Boolean).join(" ")))))),
