@@ -7,6 +7,9 @@ import { Busy, Chip, Confidence, CopyButton, ExtLink, Icon, ICONS, Modal, Progre
 import { useContextProvider } from "./hooks.js";
 
 // What to show as "when": { prefix, main, sub, late } — plus the carrier's time window on the day, when it gave one.
+// the shop and the carrier, without what the title says already
+export const whose = (s) => [...new Set([s.merchant, s.carrier_name])].filter((v) => v && !(s.label || "").toLowerCase().startsWith(v.toLowerCase())).join(", ");
+
 export function etaInfo(s, today, t, lang) {
   const info = etaInfoDay(s, today, t, lang);
   if (s.eta_time && !["delivered", "returned", "available_for_pickup"].includes(s.status) && !info.late) {
@@ -26,6 +29,7 @@ function etaInfoDay(s, today, t, lang) {
     if (s.pickup_place) bits.push(s.pickup_place);
     return { prefix: t("eta_ready"), main: t("eta_pickup"), sub: bits.join(", ") };
   }
+  if (s.overdue_days > 1) return { prefix: t("eta_was_due"), main: dayLabel(s.due, lang), sub: t("eta_days_late", { n: s.overdue_days }), late: true };
   const from = s.eta_from;
   const to = s.eta_to || s.eta_from;
   if (!from) return { prefix: "", main: t("eta_none"), sub: t("eta_none_hint") };
@@ -107,7 +111,7 @@ export function ShipmentCard({ shipment: s, onChanged }) {
           <h3 className="clamp2 shipment-title">
             <a href={`#/envio/${encodeURIComponent(s.id)}`} style={{ color: "inherit", textDecoration: "none" }}>{s.label || s.item || s.tracking_number || t("parcel")}</a>
           </h3>
-          <div className="help trunc">{[s.merchant, s.carrier_name].filter(Boolean).join(", ") || "—"}</div>
+          <div className="help trunc">{whose(s) || "—"}</div>
         </div>
         <Eta shipment={s} />
       </div>
@@ -148,7 +152,7 @@ export function CompactRow({ shipment: s, reason }) {
     <a className="panel panel-tight flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 no-underline" href={`#/envio/${encodeURIComponent(s.id)}`} style={{ color: "var(--ink)" }}>
       <div className="min-w-[170px] flex-1">
         <div className="trunc font-semibold">{s.label || s.item || s.tracking_number}</div>
-        <div className="help trunc">{[s.merchant, s.carrier_name].filter(Boolean).join(", ")}</div>
+        <div className="help trunc">{whose(s)}</div>
       </div>
       <StatusPill status={s.status} label={s.status_label} />
       {reason && <Chip className="chip-amber chip-wrap">{reason}</Chip>}

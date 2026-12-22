@@ -107,6 +107,8 @@ const button = (text, onclick, cls = "") => h("button", { type: "button", class:
 
 let lead = true;                                            // one primary button on the page: the first thing that needs you
 const first = () => { const cls = lead ? "h-btn-1" : ""; lead = false; return cls; };
+// the shop and the carrier, without what the title says already
+const whose = (r) => [...new Set([r.shop, r.carrier])].filter((v) => v && !r.title.toLowerCase().startsWith(v.toLowerCase())).join(", ");
 function need(r) {
   const key = r.uri + r.reason;
   if (gone.has(key)) return null;
@@ -120,7 +122,7 @@ function need(r) {
       if (!r.date && r.since && ago(r.since) > 2) lines.push(T.since(ago(r.since)));
       actions.push(button(T.collected, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.collected, () => tool("shipments", "shipment_reopen", { shipment: r.id })), first()));
     } else if (r.reason === "overdue") {
-      lines.push(`${T.due(r.overdue)}. ${T.came}`, [r.shop !== r.title && r.shop, r.carrier].filter(Boolean).join(", "));
+      lines.push(`${T.due(r.overdue)}. ${T.came}`, whose(r));
       side = "";
       actions.push(button(T.yes, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.received, () => tool("shipments", "shipment_reopen", { shipment: r.id }))),
         button(T.notyet, () => handled(key, () => tool("shipments", "shipment_waiting", { shipment: r.id }), T.noted)));
@@ -130,7 +132,7 @@ function need(r) {
       side = "";
       actions.push(h("a", { class: "h-btn", href: r.url }, T.purchase));
     } else {
-      lines.push(T[r.reason] || r.said, [r.shop, r.carrier].filter(Boolean).join(", "));
+      lines.push(T[r.reason] || r.said, whose(r));
       if (web(r.tracking)) actions.push(link(r.tracking, T.track));
     }
   } else if (r.reason === "checkin") {
@@ -164,7 +166,7 @@ function parcel(r) {
   const now = iso(new Date()), range = r.date_from && r.date_to && r.date_from !== r.date_to;
   const from = r.unsent ? T.unsent : r.late ? day(r.due) : range && r.date_from <= now ? T.before(day(r.date_to, { bare: true })) : range ? `${day(r.date_from)} ${T.to} ${day(r.date_to)}` : day(r.date);
   return row({ icon: "shipment", uri: r.uri, title: r.title, url: r.url, key, urgent: r.late, side: from,
-    lines: [r.late && r.overdue ? T.due(r.overdue) : [r.said, r.at].filter(Boolean).join(", "), [r.shop !== r.title && r.shop, r.carrier !== r.title && r.carrier].filter(Boolean).join(", ")],
+    lines: [r.late && r.overdue ? T.due(r.overdue) : [r.said, r.at].filter(Boolean).join(", "), whose(r)],
     actions: r.reason === "arrival" ? [button(T.received, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.received, () => tool("shipments", "shipment_reopen", { shipment: r.id })))] : [] });
 }
 const block = (title, rows, more) => rows.length ? h("section", { class: "hy-bloque" }, h("h2", null, title, more), h("ul", null, ...rows)) : null;

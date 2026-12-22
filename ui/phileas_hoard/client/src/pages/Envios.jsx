@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
-import { actionText, AddNumberModal, attentionReason, etaInfo, ReceivedButton, TrackingNumber, useRefresh } from "../components/cards.jsx";
+import { actionText, AddNumberModal, attentionReason, etaInfo, whose, ReceivedButton, TrackingNumber, useRefresh } from "../components/cards.jsx";
 import { useMailScan } from "../components/hooks.js";
 import { Busy, ErrorBox, ExtLink, Icon, ICONS, Rel, Section } from "../components/ui.jsx";
 import { clock, dayLabel, money } from "../format.js";
@@ -84,9 +84,9 @@ function Row({ s, chosen, onChoose }) {
   return (
     <li className="fila env-fila" aria-selected={chosen || undefined} data-hoard-thing={`hoard://hermes/shipment/${s.id}`} data-hoard-title={s.label}>
       <a className="fila-que" href={`#/envio/${encodeURIComponent(s.id)}`} onClick={open} onDoubleClick={() => { window.location.hash = `#/envio/${encodeURIComponent(s.id)}`; }}>
-        <b>{s.label || s.item || s.tracking_number}</b><span>{[s.merchant, s.carrier_name].filter(Boolean).join(", ")}</span>
+        <b>{s.label || s.item || s.tracking_number}</b><span>{whose(s)}</span>
       </a>
-      <span className="env-estado" title={wait || undefined} style={wait ? { color: "var(--danger)" } : undefined}>{wait || [s.status_label, s.last_location].filter(Boolean).join(", ")}</span>
+      <span className="env-estado" title={wait || undefined} style={wait ? { color: "var(--danger)" } : undefined}>{(eta.late && eta.sub) || wait || [s.status_label, s.last_location].filter(Boolean).join(", ")}</span>
       <span className="fila-lado"><b style={s.late ? { color: "var(--danger)" } : undefined}>{eta.main}</b>{eta.sub && !wait && <small>{eta.sub}</small>}</span>
       <ReceivedButton shipment={s} className="btn btn-sm env-boton" />
     </li>

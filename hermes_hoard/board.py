@@ -28,6 +28,11 @@ TOOL = {
 }
 
 
+def said(card):
+    """How it goes. A mail's subject is the shop talking («Get ready!»): the state in plain words says more."""
+    return card["status_label"] if card["status_source"] == "mail" else card["status_text"] or card["status_label"]
+
+
 def day_of(ts):
     return date.fromtimestamp(ts).isoformat() if ts else ""
 
@@ -39,19 +44,19 @@ def parcels(svc):
         card = svc.card(svc.store.shipment(ident))
         seen.add(ident)
         row.update(id=ident, since=day_of(card["status_ts"]) if row["reason"] == "pickup" else "", shop=card["merchant"], carrier=card["carrier_name"], number=card["tracking_number"], tracking=card["tracking_url"],
-                   said=card["status_text"] or card["status_label"], place=card["pickup_place"], code=card["pickup_code"],
+                   said=said(card), place=card["pickup_place"], code=card["pickup_code"],
                    arrived=card["status"] == DELIVERED)
         (coming if row["reason"] == "arrival" else needs).append(row)
     for shipment in svc.store.shipments(active=True, limit=300):
         if shipment["id"] in seen:
             continue
         card = svc.card(shipment)
-        said = any(shipment.get(k) for k in ("carrier_eta_from", "merchant_eta_from", "promise_min_days", "promise_max_days", "shipped_ts"))
+        dated = any(shipment.get(k) for k in ("carrier_eta_from", "merchant_eta_from", "promise_min_days", "promise_max_days", "shipped_ts"))
         row = {**today.item("shipment", shipment["id"], card["label"] or card["item"] or card["merchant"]), "reason": "coming", "id": shipment["id"],
                        "date": card["eta_likely"], "date_from": card["eta_from"], "date_to": card["eta_to"], "shop": card["merchant"],
                        "carrier": card["carrier_name"], "number": card["tracking_number"], "tracking": card["tracking_url"],
-                       "said": card["status_text"] or card["status_label"], "at": card["last_location"], "late": card["late"],
-               "due": card["due"], "overdue": card["overdue_days"], "unsent": card["status"] == ORDERED and not said}
+                       "said": said(card), "at": card["last_location"], "late": card["late"],
+               "due": card["due"], "overdue": card["overdue_days"], "unsent": card["status"] == ORDERED and not dated}
         if card["asks"]:
             needs.append({**row, "reason": "overdue"})
         else:

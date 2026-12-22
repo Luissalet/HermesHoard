@@ -144,3 +144,16 @@ def test_the_estimate_never_writes_back_an_older_purchase(svc, monkeypatch):
     store.update_shipment(sid, forget=("note",))
     extra = store.shipment(sid)["extra"]
     assert extra["kept_ts"] and "note" not in extra and extra["purchase_order"]["receipts"]
+
+
+def test_the_list_calls_today_only_what_is_expected_today(svc):
+    """The estimate of a late parcel is always «today», and a window of weeks says nothing of today; an unknown carrier has no name."""
+    day = svc.engine.today().isoformat()
+    far = parcel(svc, "Far")
+    now = parcel(svc, "Now", carrier_eta_from=day, carrier_eta_to=day)
+    late = parcel(svc, "Late", idle=9, carrier_eta_from="2020-01-01", carrier_eta_to="2020-01-01")
+    svc.store.update_shipment(far, eta_likely=day, eta_from=day, eta_to="2999-01-01", carrier="other")
+    dash = svc.dashboard()
+    assert [c["id"] for c in dash["today_list"]] == [now]
+    assert {late, far} <= {c["id"] for c in dash["active"]}
+    assert svc.card(svc.store.shipment(far))["carrier_name"] == ""

@@ -319,7 +319,8 @@ class Services:
         attention = [c for c in active if c["status"] in (EXCEPTION, FAILED_ATTEMPT, AVAILABLE_FOR_PICKUP) or c["late"] or c["action"] or
                      (c["last_error"] and (c.get("fail_count") or 0) >= 3)]
         action_list = sorted([c for c in active if c["action"]], key=action_sort_key)
-        today_list = [c for c in active if c["status"] == OUT_FOR_DELIVERY or c["eta_likely"] == today]
+        soon = (date.fromtimestamp(now) + timedelta(days=1)).isoformat()     # a window of three weeks says nothing of today
+        today_list = [c for c in active if c["status"] == OUT_FOR_DELIVERY or (c["eta_likely"] == today and not c["late"] and (c["eta_to"] or "") <= soon)]
         week = (date.fromtimestamp(now) - timedelta(days=7)).isoformat()
         delivered = [self.card(s) for s in self.store.shipments(archived=None, history_only=False, active=False, limit=40)
                      if s.get("delivered_ts") and date.fromtimestamp(s["delivered_ts"]).isoformat() >= week]
