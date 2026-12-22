@@ -2,7 +2,6 @@
 import os
 import socket
 import threading
-import time
 
 import pytest
 import uvicorn
@@ -27,22 +26,22 @@ def test_the_last_correction_is_the_one_that_stays(tmp_path, monkeypatch):
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=os.getenv("HERMES_TEST_CHANNEL") or None, headless=True)
-            page, slow = browser.new_page(service_workers="block"), []
-
-            def pass_on(route):
-                if slow and route.request.method == "PUT":
-                    time.sleep(1)
-                route.continue_()
-            page.route("**/api/journal/entries/**", pass_on)
+            page = browser.new_page(service_workers="block")
             page.goto(f"http://127.0.0.1:{port}/cuaderno/")
             ident = page.evaluate("async () => { const { id } = await Cola.addText('one'); await Cola.send(); return id; }")
-            slow.append(1)
             page.evaluate("""async (id) => {
+                const own = window.fetch;
+                let left;
+                const going = new Promise((r) => { left = r; });
+                window.fetch = async (...asked) => {
+                    if (asked[1]?.method === 'PUT' && String(asked[1].body).includes('two')) { left(); await new Promise((r) => setTimeout(r, 600)); }
+                    return own(...asked);
+                };
                 await Cola.edit(id, { text: 'two' });
-                const going = Cola.send();
-                await new Promise((r) => setTimeout(r, 400));
+                const sent = Cola.send();
+                await going;
                 await Cola.edit(id, { text: 'three' });
-                await going; await Cola.send();
+                await sent; await Cola.send();
             }""", ident)
             day = page.evaluate("(id) => Cola.get(id).then((i) => Cola.dayOf(i.meta.local))", ident)
             read = lambda: page.request.get(f"http://127.0.0.1:{port}/api/journal/days/{day}").text()  # noqa: E731
