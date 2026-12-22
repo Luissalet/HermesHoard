@@ -1,6 +1,7 @@
 // Actions taken without a network wait here and go out, in order, when it comes back. Only actions that can be repeated
 // safely are queued: marking a parcel received twice leaves it received.
 const KEY = "hermes-outbox";
+const DAY = 86400000;
 const SAFE = new Set(["shipment_received", "shipment_reopen", "checkin_done", "events_mark_seen", "trip_preparation_set", "trip_update"]);
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
@@ -11,7 +12,7 @@ function write(items) {
 export const waiting = () => read().length;
 
 export class Failed extends Error {
-  constructor(message, status) { super(message); this.status = status; }
+  constructor(message, status, hint = "") { super(message.replace(/\.$/, "") + (hint && ". " + hint)); this.status = status; this.said = message; }
 }
 
 async function post(path, body) {
@@ -23,7 +24,7 @@ async function post(path, body) {
   if (response.status === 503 && data.code === "network") throw new Failed("network", 0);
   if (!response.ok) {
     const said = typeof data.detail === "string" ? data.detail : data.error;
-    throw new Failed((said || "Error " + response.status) + (data.hint ? ". " + data.hint : ""), response.status);
+    throw new Failed(said || "Error " + response.status, response.status, data.hint);
   }
   return data;
 }
@@ -42,14 +43,18 @@ export const tool = (module, name, args) => send(name, `/${module}/api/ui/call`,
 
 async function drain() {
   let sent = 0;
+  const refused = [];
   for (let items = read(); items.length; items = read()) {
     const [first] = items;
     try { await post(first.path, first.body); sent += 1; } catch (error) {
-      if (error.status === 0 || error.status >= 500) break;      // still no network: keep the order
+      const later = error.status >= 500 || error.said === "module_disabled";                    // it may come back, or be turned on again
+      if (error.status === 0 || (later && Date.now() - first.ts < DAY)) break;                     // still no network: keep the order
+      refused.push({ name: first.name, why: error.said });       // it will never go through: whoever did it has to know
     }
     write(read().filter((item) => item.id !== first.id));        // that one, whatever another window has sent meanwhile
   }
   if (sent) document.dispatchEvent(new CustomEvent("hermes-outbox-sent", { detail: { sent } }));
+  if (refused.length) document.dispatchEvent(new CustomEvent("hermes-outbox-refused", { detail: { refused } }));
   return sent;
 }
 

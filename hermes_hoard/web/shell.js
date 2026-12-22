@@ -65,8 +65,10 @@ addEventListener("pointermove", (e) => {
 
 // ---- counters and network
 const said = lang === "en"
-  ? { off: "No network", queue: (n) => n === 1 ? "1 change waiting" : `${n} changes waiting` }
-  : { off: "Sin red", queue: (n) => n === 1 ? "1 cambio por enviar" : `${n} cambios por enviar` };
+  ? { off: "No network", queue: (n) => n === 1 ? "1 change waiting" : `${n} changes waiting`, lost: "This could not be saved", idle: "it is off", ok: "OK" }
+  : { off: "Sin red", queue: (n) => n === 1 ? "1 cambio por enviar" : `${n} cambios por enviar`, lost: "Esto no se ha podido guardar", idle: "está apagado", ok: "Vale" };
+const DONE = { shipment_received: ["Recibido", "Received"], shipment_reopen: ["Volver a seguir", "Follow again"], checkin_done: ["Check-in hecho", "Check-in done"],
+  events_mark_seen: ["Visto", "Seen"], trip_preparation_set: ["Preparativo", "Preparation"], trip_update: ["Cambio del viaje", "Trip change"] };
 let reachable = true;
 function network() {
   const node = $(".hs-red"), n = waiting();
@@ -99,6 +101,21 @@ export function board() {
 }
 for (const name of ["online", "offline"]) addEventListener(name, () => { if (location.pathname !== "/") void board().catch(() => {}); });
 document.addEventListener("hermes-outbox", network);
+// What was done without a network and the app refuses later stays on screen until it is read: this window may be behind another.
+document.addEventListener("hermes-outbox-refused", ({ detail }) => {
+  document.querySelector(".hs-perdido")?.remove();
+  const node = document.createElement("div"), text = document.createElement("span"), ok = document.createElement("button");
+  node.className = "h-toast h-suelto hy-toast hs-perdido";
+  node.setAttribute("role", "alert");
+  text.textContent = `${said.lost}: ` + detail.refused.slice(0, 3).map(({ name, why }) => `${DONE[name]?.[lang === "en" ? 1 : 0] || name} (${why === "module_disabled" ? said.idle : why.replace(/\.$/, "")})`).join("; ")
+    + (detail.refused.length > 3 ? ` +${detail.refused.length - 3}` : "") + ".";
+  ok.className = "h-btn h-btn-0 h-btn-s";
+  ok.type = "button";
+  ok.textContent = said.ok;
+  ok.onclick = () => node.remove();
+  node.append(text, ok);
+  document.body.append(node);
+});
 network();
 if (location.pathname !== "/") {
   void board().catch(() => {});
