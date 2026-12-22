@@ -151,6 +151,25 @@
   },
   "notes": "Start explicitly from Hoard Hub. Catalogue discovery never starts the server or engines. All modules default OFF; choices persist after explicit activation. Histories are mapped in place, never copied.",
   "x-family": {
+    "news": [
+      {
+        "id": "trip-offline",
+        "since": "2026-12-22",
+        "says": {"es": "Tu viaje se abre sin red, con las tarjetas de embarque dentro", "en": "Your trip opens with no network, boarding passes included"},
+        "try": {"open": "/shipments/#/viajes"},
+        "words": "avión billete vuelo localizador offline sin conexión modo avión"
+      },
+      {
+        "id": "home-now",
+        "since": "2026-12-22",
+        "says": {
+          "es": "Al abrir Hermes ves qué paquete recoger, con su código, y lo marcas con un toque",
+          "en": "Opening Hermes shows which parcel to collect, with its code, and you tick it off in one tap"
+        },
+        "try": {"open": "/"},
+        "words": "recoger correos pedido entrega código recogida"
+      }
+    ],
     "hosted": {"ok": false, "why": {"es": "Vigila las tiendas y el correo todo el tiempo.", "en": "It watches the shops and the mail all the time."}},
     "link_check": {"health_tool": "hermes_link_health"},
     "handoffs": [

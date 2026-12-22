@@ -99,3 +99,11 @@ def test_pages_travel_compressed_and_files_keep_their_bytes(client):
     added = client.post(f"/shipments/api/trip-files?name=nota.txt&trip={trip}", content=b"Clave del portal: 4821 " * 200, headers={"Content-Type": "text/plain"}).json()["file"]
     answer = client.get(added["url"], headers={"Accept-Encoding": "gzip"})
     assert "content-encoding" not in answer.headers and len(answer.content) == added["bytes"]
+
+
+def test_a_page_asked_from_a_phone_is_whole_and_compressed_once(client, monkeypatch):
+    from phileas_hoard.hoard_link import fast
+    monkeypatch.setattr(fast, "SMALL", 1)
+    on(client, "shipments")
+    page = client.get("/shipments/", headers={"accept-encoding": "gzip", "tailscale-user-login": "x"})
+    assert page.headers.get("content-encoding") == "gzip" and "hs-pie" in page.text and "</html>" in page.text

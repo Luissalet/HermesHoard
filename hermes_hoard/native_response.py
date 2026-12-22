@@ -52,7 +52,7 @@ class NativeResponse(Response):
             native = module.app
             module.requests[task] = self.path.endswith("/live")
         child_scope = dict(scope, path="/" + self.path, raw_path=("/" + self.path).encode(), root_path="")
-        excluded = (b"authorization", b"accept-encoding") if self.append_tool else (b"authorization",)
+        excluded = (b"authorization", b"accept-encoding")      # pages are rewritten on their way: this host compresses, not the module
         headers = [(k, v) for k, v in scope["headers"] if k not in excluded]
         token_path = module.data_dir / "mcp-token"
         if token_path.exists():
