@@ -127,7 +127,7 @@ class Family:
                     first, last = spans[b["id"]]
                     pages = [p for p in self.j.store.pages(b["id"]) if p["state"] == "kept"]
                     out.append(fm.thing("notebook", b["id"], b["title"], updated=max([b["updated_ts"], *[p["updated_ts"] for p in pages]]), created=b["created_ts"],
-                                        summary=f"{web_page.long_day(first, lang)}{'' if first == last else ' – ' + web_page.long_day(last, lang)}, {count(len(pages), say['days'])}",
+                                        summary=f"{web_page.long_day(first, lang)}{'' if first == last else (' to ' if lang == 'en' else ' a ') + web_page.long_day(last, lang)}, {count(len(pages), say['days'])}",
                                         revision=f"r-{int(b['updated_ts'])}-{sum(p['revision'] for p in pages)}"))
         if q.wants("page"):
             for p in self.j.store.pages():

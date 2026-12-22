@@ -173,7 +173,8 @@ const field = (label, value, onclick) => value ? h("div", null, h("dt", null, la
 function ticket(s, trip) {
   const moves = ["flight", "train", "bus", "ferry"].includes(s.kind);
   const files = trip.files.filter((f) => f.segment_id === s.id);
-  const name = (side) => s[side + "_city_label"] || s[side + "_name"] || "";
+  const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const name = (side) => { const city = s[side + "_city_label"] || "", own = s[side + "_name"] || ""; return own && plain(own) === plain(city) ? own : city || own; };      // as it was written, accents too
   const top = h("header", null, svg(s.kind), h("b", null, moves ? [s.number, s.carrier || s.provider].filter(Boolean).join("  ") : s.kind_label), h("time", null, day(s.dep_local || s.start_date)));
   const side = (w) => h("div", null, h("b", { class: "bl-hora" }, hour(s[w === "from" ? "dep_local" : "arr_local"]) || "–"), h("strong", null, s[w + "_code"] || name(w)), s[w + "_code"] ? h("span", null, name(w)) : null);
   const middle = moves ? h("div", { class: "bl-ruta" }, side("from"), h("i", { "aria-hidden": "true" }), side("to"))

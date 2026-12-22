@@ -118,7 +118,7 @@ async function drawDay() {
   out.push(extra);
   for (const hook of dayHooks) hook(extra, day, shown?.day === day ? shown : null);
   const bookings = shown?.day === day ? shown.bookings : [];
-  if (bookings.length) out.push(h("ul", { class: "cu-reservas", "aria-label": T.bookings }, ...bookings.map((b) => h("li", null, svg(I[b.kind === "flight" ? "plane" : b.kind] || I.event, 18), h("b", null, b.title), h("span", null, b.lines.join(b.kind === "lodging" ? "" : " – "))))));
+  if (bookings.length) out.push(h("ul", { class: "cu-reservas", "aria-label": T.bookings }, ...bookings.map((b) => h("li", null, svg(I[b.kind === "flight" ? "plane" : b.kind] || I.event, 18), h("b", null, b.title), h("span", null, b.lines.join(en ? " to " : " a "))))));
   if (!rows.length) out.push(h("div", { class: "h-vacio cu-vacio" }, h("b", null, T.empty), day === today() && h("span", null, T.emptyToday)));
   // photos left close together make one group; what was said goes in its place in time
   let group = null;
@@ -150,7 +150,7 @@ const sheet = document.getElementById("cu-hoja");
 let leave = null;
 export function openSheet(...kids) {
   leave = document.activeElement;
-  sheet.replaceChildren(...kids);
+  sheet.replaceChildren(...kids.filter(Boolean));
   sheet.hidden = false;
   document.body.classList.add("cu-tapado");
   if (!history.state?.sheet) history.pushState({ sheet: true }, "");
