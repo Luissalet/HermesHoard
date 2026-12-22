@@ -33,28 +33,30 @@ export async function send(name, path, body) {
   if (read().length && SAFE.has(name)) await flush();
   try { return await post(path, body); } catch (error) {
     if (error.status !== 0 || !SAFE.has(name)) throw error;
-    write([...read(), { name, path, body, ts: Date.now() }]);
+    write([...read(), { id: Date.now().toString(36) + Math.random().toString(36).slice(2), name, path, body, ts: Date.now() }]);
     return { queued: true };
   }
 }
 
 export const tool = (module, name, args) => send(name, `/${module}/api/ui/call`, { name, arguments: args });
 
+async function drain() {
+  let sent = 0;
+  for (let items = read(); items.length; items = read()) {
+    const [first] = items;
+    try { await post(first.path, first.body); sent += 1; } catch (error) {
+      if (error.status === 0 || error.status >= 500) break;      // still no network: keep the order
+    }
+    write(read().filter((item) => item.id !== first.id));        // that one, whatever another window has sent meanwhile
+  }
+  if (sent) document.dispatchEvent(new CustomEvent("hermes-outbox-sent", { detail: { sent } }));
+  return sent;
+}
+
+// The network comes back for every open window at once: they share the list, so they take turns where the browser lets them.
 let busy = null;
 export function flush() {
-  busy ||= (async () => {
-    let sent = 0;
-    try {
-      for (let items = read(); items.length; items = read()) {
-        try { await post(items[0].path, items[0].body); sent += 1; } catch (error) {
-          if (error.status === 0 || error.status >= 500) break;      // still no network: keep the order
-        }
-        write(read().slice(1));
-      }
-    } finally { busy = null; }
-    if (sent) document.dispatchEvent(new CustomEvent("hermes-outbox-sent", { detail: { sent } }));
-    return sent;
-  })();
+  busy ||= (globalThis.navigator?.locks ? navigator.locks.request("hermes-outbox", drain) : drain()).finally(() => { busy = null; });
   return busy;
 }
 
