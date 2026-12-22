@@ -23,14 +23,6 @@ Both modules are **off on first start**. Opening the dashboard or discovering it
 
 The native interfaces are under `/products/` and `/shipments/`. Both offer Spanish and English in Settings and share the Hoard theme, the Hermes icon and the Faustus copilot. The home page uses the language saved in the browser.
 
-## On the phone
-
-The home page is what you need now: parcels to collect with their code, check-ins, restocks and price drops, each with its action beside it. When a trip is near or under way, its ticket goes first with times, terminal, seat and booking reference, followed by the rest of the bookings, the files, the preparations and the notes.
-
-Four destinations stay at the bottom of the screen (Today, Shipments, Trips, Products) and every other section is in the menu. Install the page from the browser to open it like any other app.
-
-It works without a network. The page opens with the last data kept on the phone and says since when. The trip in hand is kept whole, with its boarding passes. What you mark as received, done or prepared waits on the phone and goes out when the network returns.
-
 **Trip files.** Add a boarding pass, a ticket or a photo to a booking or to the whole trip from the phone's files or camera, or send it from another family app. PDF pages open inside the page, with the screen kept on.
 
 ## Travel notebook

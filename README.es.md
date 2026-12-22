@@ -23,14 +23,6 @@ Ambos módulos están **apagados en el primer arranque**. Abrir el panel o descu
 
 Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen castellano e inglés en Ajustes y comparten el tema Hoard, el icono de Hermes y el copiloto de Faustus. La portada usa el idioma guardado en el navegador.
 
-## En el móvil
-
-La portada enseña lo que hace falta ahora: paquetes por recoger con su código, facturaciones abiertas, reposiciones y bajadas de precio, cada cosa con su acción al lado. Cuando un viaje está cerca o en marcha, su billete va primero, con horas, terminal, asiento y localizador, y detrás el resto de las reservas, los archivos, los preparativos y las notas.
-
-Abajo quedan siempre cuatro destinos (Hoy, Envíos, Viajes y Productos) y el resto de las secciones está en el menú. Instala la página desde el navegador para abrirla como cualquier otra app.
-
-Funciona sin red. La página se abre con los últimos datos guardados en el móvil y dice de cuándo son. El viaje en curso se guarda entero, con sus tarjetas de embarque. Lo que marques como recibido, hecho o preparado espera en el móvil y se envía cuando vuelve la red.
-
 **Archivos del viaje.** Añade una tarjeta de embarque, un billete o una foto a una reserva o al viaje entero desde los archivos o la cámara del móvil, o envíalos desde otra app de la familia. Las páginas de un PDF se abren dentro de la propia página, con la pantalla encendida.
 
 ## Cuaderno de viaje
