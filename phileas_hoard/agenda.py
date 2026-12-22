@@ -159,7 +159,7 @@ def _trip_items(svc: Any, date_from: date, date_to: date, today: date, base: str
         title = DATES_AT_THE_END.sub("", (trip.get("title") or trip.get("destination") or "").strip())
         if title and start and date.fromisoformat(start) <= date_to and date.fromisoformat(end) >= date_from:
             item = {"id": f"phileas:trip:{trip['id']}", "title": title, "start": start, "all_day": True, "kind": "trip", "uri": f"hoard://hermes/trip/{trip['id']}", "tz": _main_zone(segs),
-                    "place": (trip.get("destination") or "")[:200], "priority": "normal", "url": url, "detail": (trip.get("destination") or "")[:240]}
+                    "place": (trip.get("destination") or "")[:200], "priority": "normal", "url": url, "detail": ""}
             if end != start:
                 item["end"] = end
             items.append(item)
