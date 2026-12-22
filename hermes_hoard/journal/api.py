@@ -106,6 +106,20 @@ def install(app, journal):
         return HTMLResponse(f'<!doctype html><html lang="{journal.trips.lang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(day)}</title>'
                             f'<link rel="stylesheet" href="/static/hoard-theme.css"><style>body{{margin:0;background:var(--hoard-papel-2)}}{css}</style></head><body>{journal.pages.html(own, day)}</body></html>')
 
+    @app.get(base + "/phone")
+    def phone(request: Request):
+        """The address a phone opens and its code to scan: the one in use, or this computer's in the private network."""
+        from phileas_hoard.hoard_link import codes
+        from phileas_hoard.hoard_link import phone as door
+        host = request.headers.get("host", "")
+        name, _, port = host.rpartition(":")
+        url = f"{request.headers.get('x-forwarded-proto') or request.url.scheme}://{host}"
+        if (name or port).strip("[]") in ("127.0.0.1", "localhost", "::1"):
+            there = door.private_network(int(port) if port.isdigit() else 5221)
+            url = str(there.get("url") or "").rstrip("/") if there.get("published") and not there.get("public") else ""
+        url = url and url + "/cuaderno/"
+        return {"ok": True, "url": url, "qr": codes.svg(codes.qr_matrix(url), size="220px", title=url) if url else ""}
+
     @app.get(base + "/books/{ident}/read")
     def read(ident: str):
         """The whole notebook, to read in the browser."""

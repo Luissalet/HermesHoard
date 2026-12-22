@@ -151,4 +151,12 @@ views.libro = async (main, title) => {
 };
 menuHooks.push((row) => row(T.book, () => { closeSheet(); setTimeout(() => { location.hash = "#/libro"; }, 60); }));
 menuHooks.push((row) => canInstall() && row(en ? "Add to the home screen" : "Poner en la pantalla de inicio", () => { closeSheet(); void install(); }));
+// From a computer: the address, to scan with the phone.
+menuHooks.push((row) => matchMedia("(pointer: fine)").matches && row(en ? "Open on the phone" : "Abrir en el móvil", async () => {
+  try {
+    const { url, qr } = await api("phone"), code = h("div", { class: "cu-qr" });
+    code.innerHTML = qr;
+    openSheet(head(en ? "Open on the phone" : "Abrir en el móvil"), h("div", { class: "cu-det" }, url ? code : null, h("p", { class: "cu-sin" }, url || (en ? "Hermes is not published in your private network" : "Hermes no está publicado en tu red privada"))));
+  } catch (error) { toast(error.message); }
+}));
 paint(0);

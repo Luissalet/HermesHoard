@@ -5,7 +5,7 @@ Una página para el móvil donde dejas fotos, notas de voz y frases, y que cada 
 ## Ponerlo en el móvil
 
 1. El teléfono tiene que llegar a Hermes por HTTPS. Lo más cómodo es una red privada entre tus equipos que publique el puerto 5221 con su certificado. Arranca Hermes con `HERMES_ALLOWED_HOSTS` y el nombre de esa red, por ejemplo `HERMES_ALLOWED_HOSTS=*.example.net`.
-2. Abre `https://<equipo>:5221/cuaderno/` una vez. Cuando dice «Ya funciona sin red», el teléfono ya tiene todo lo que necesita y el servidor puede apagarse.
+2. Abre `https://<equipo>:5221/cuaderno/` una vez. Desde un ordenador, **Abrir en el móvil**, en los tres puntos, enseña esa dirección para escanearla. Cuando dice «Ya funciona sin red», el teléfono ya tiene todo lo que necesita y el servidor puede apagarse.
 3. Contesta que sí a «¿Ponerlo en la pantalla de inicio?». La opción sigue después en el botón de los tres puntos y en el menú del navegador, como *Instalar aplicación* o *Añadir a pantalla de inicio*. Si Hermes ya está instalado en ese teléfono, el navegador no lo ofrece y hay que usar su menú.
 4. La primera vez que dejas algo pregunta si quieres guardar el lugar. Puedes cambiarlo después en los tres puntos.
 

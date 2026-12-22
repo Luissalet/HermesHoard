@@ -5,7 +5,7 @@ A page for the phone where you leave photos, voice notes and sentences, and that
 ## Put it on a phone
 
 1. The phone has to reach Hermes over HTTPS. The easiest way is a private network between your devices that publishes port 5221 with its certificate. Start Hermes with `HERMES_ALLOWED_HOSTS` and the name of that network, for example `HERMES_ALLOWED_HOSTS=*.example.net`.
-2. Open `https://<computer>:5221/cuaderno/` once. When it says "It works without a network now", the phone has everything it needs and the server can be switched off.
+2. Open `https://<computer>:5221/cuaderno/` once. From a computer, **Open on the phone**, under the three dots, shows that address to scan. When it says "It works without a network now", the phone has everything it needs and the server can be switched off.
 3. Say yes to "Put it on the home screen?". The option stays under the three dots and in the browser's menu, as *Install app* or *Add to Home screen*. If Hermes is already installed on that phone the browser does not offer it, and its menu is the way.
 4. The first time you leave something it asks whether to keep the place. You can change that later under the three dots.
 

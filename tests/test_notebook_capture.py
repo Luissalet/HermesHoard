@@ -210,6 +210,16 @@ def test_an_agent_leaves_a_photo_by_its_path_and_a_sentence(make, tmp_path):
     assert [e["id"] for e in tools.call(own, "notebook_day", {"day": "2026-12-23"})["entries"]] == [photo["id"], note["id"]]
 
 
+def test_the_address_for_the_phone_is_the_one_in_use_or_the_private_one(make, monkeypatch):
+    from phileas_hoard.hoard_link import phone
+    _, client = make()
+    said = client.get("/api/journal/phone", headers={"host": "casa.example.net:5221", "x-forwarded-proto": "https"}).json()
+    assert said["url"] == "https://casa.example.net:5221/cuaderno/" and said["qr"].startswith("<svg")
+    for there, url in (({"published": True, "url": "https://casa.example.net:5221/"}, "https://casa.example.net:5221/cuaderno/"), ({"published": True, "public": True, "url": "https://x"}, ""), ({"published": False}, "")):
+        monkeypatch.setattr(phone, "private_network", lambda port, there=there: there)
+        assert client.get("/api/journal/phone", headers={"host": "127.0.0.1:5221"}).json()["url"] == url
+
+
 def test_the_page_and_its_worker_are_served_with_the_build_in_their_addresses(make):
     _, client = make()
     assert '"/static/v-test/cuaderno/cola.js"' in client.get("/cuaderno/").text
