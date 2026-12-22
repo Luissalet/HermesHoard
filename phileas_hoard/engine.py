@@ -8,7 +8,9 @@ Everything that changes a shipment goes through ``Engine`` so the rules live in 
   of the same moment.
 * **Checks** are paced by status (out for delivery every 30 min, in transit every 2 h, nothing at night) and by what a
   source asked for after a failure.
-* **Notifications** are deduplicated per shipment and type; the first mail import builds history quietly.
+* **Notifications** are deduplicated per shipment and type; the first mail import builds history quietly. An estimate that only
+  moves because another day has passed is not news: a late parcel is announced once.
+* **Old age**: a parcel nobody writes about any more closes by itself, quietly (``_spent``), and comes back if a mail speaks of it.
 """
 
 from __future__ import annotations
@@ -36,6 +38,10 @@ HISTORY_AGE_DAYS = 10          # on the first import, parcels whose last mail is
 QUIET_AGE_S = 36 * 3600        # mails older than this never notify
 STALE_DELIVERY_DAYS = 4        # in transit without news for this many delivery days → "stale"
 GIVE_UP_NOT_FOUND_DAYS = 14
+CLOSE_OUT_DAYS = 4             # out for delivery and then silence: it came
+CLOSE_PICKUP_DAYS = 5          # after the last day to collect it
+CLOSE_PAST_DAYS = 14           # after the day it was expected, on top of the silence
+CLOSE_FAR_DAYS = 60            # the silence allowed to a parcel that crosses customs (``mail.history_days`` for the rest)
 
 
 def _date_of(ts: Optional[float]) -> Optional[date]:
@@ -330,6 +336,8 @@ class Engine:
         sid = shipment["id"]
         if (shipment.get("extra") or {}).get("received_ts"):
             return sid, created
+        if not bootstrap and self.reopen_closed(sid):
+            shipment = self.store.shipment(sid)
         updates: dict[str, Any] = {}
         if facts.item and not shipment.get("item"):
             updates["item"] = facts.item[:200]
@@ -462,6 +470,44 @@ class Engine:
         self.store.update_shipment(s["id"], **updates)
         self.recompute_eta(s["id"], quiet=True)
         return action
+
+    def _spent(self, s: dict[str, Any]) -> str:
+        """Why a parcel means nothing any more ("" while it does): silence, measured against how long its journey may take. A parcel
+        added by hand is the person's and never closes by itself."""
+        if s.get("source") not in ("mail", "", None) or s["status"] in FINAL:
+            return ""
+        idle = (self.clock() - max(self.activity_ts(s), float((s.get("extra") or {}).get("kept_ts") or 0))) / DAY
+        if s["status"] == OUT_FOR_DELIVERY:
+            return "out_for_delivery" if idle > CLOSE_OUT_DAYS else ""
+        if s["status"] == AVAILABLE_FOR_PICKUP and s.get("pickup_deadline"):
+            return "pickup" if idle > CLOSE_PICKUP_DAYS and self._days_since(s["pickup_deadline"]) > CLOSE_PICKUP_DAYS else ""
+        origin = eta_mod.zone(s.get("origin_country") or "") or eta_mod.MERCHANT_ORIGIN.get(s.get("merchant") or "", "")
+        if idle <= (max(CLOSE_FAR_DAYS, self.history_days()) if s["status"] == CUSTOMS or origin == "WORLD" else self.history_days()):
+            return ""
+        expected = max((s.get(k) or "" for k in ("carrier_eta_to", "carrier_eta_from", "merchant_eta_to", "merchant_eta_from")), default="")
+        return "" if expected and self._days_since(expected) <= CLOSE_PAST_DAYS else "silence"
+
+    def _days_since(self, day: str) -> int:
+        try:
+            return (self.today() - date.fromisoformat(str(day)[:10])).days
+        except ValueError:
+            return 9999
+
+    def _close(self, s: dict[str, Any], why: str) -> None:
+        """To the history without a word, remembering how it was in case a mail brings it back."""
+        before = {k: s.get(k) for k in ("status", "status_ts", "status_text", "status_source", "delivered_ts", "delivered_assumed")}
+        self.store.update_shipment(s["id"], extra={**(s.get("extra") or {}), "closed": {"ts": self.clock(), "why": why, "before": before}})
+        self._settle(s)
+
+    def reopen_closed(self, sid: str) -> bool:
+        """A parcel that closed by itself, back as it was: a new mail speaks of it, or the person says it is still expected."""
+        extra = dict(self.store.shipment(sid).get("extra") or {})
+        closed = extra.pop("closed", None)
+        if not closed:
+            return False
+        extra["kept_ts"] = self.clock()
+        self.store.update_shipment(sid, **closed["before"], extra=extra, history_only=False, archived=False, next_check_ts=None)
+        return True
 
     def _settle_if_stale(self, sid: str) -> None:
         s = self.store.shipment(sid)
@@ -709,9 +755,13 @@ class Engine:
         self.store.update_shipment(sid, eta_from=est.eta_from, eta_to=est.eta_to, eta_likely=est.eta_likely, eta_confidence=est.confidence,
                                    eta_basis=basis)
         extra = dict(s.get("extra") or {})
-        extra.update(late=est.late, days_left=est.days_left, similar=est.similar)
+        said = [s.get(k) for k in ("status", "carrier_eta_from", "carrier_eta_to", "merchant_eta_from", "merchant_eta_to", "promise_min_days",
+                                   "promise_max_days", "shipped_ts", "first_scan_ts")]
+        # the estimate of a late parcel slides one day every day: only what somebody said, or being late for the first time, is news
+        news = ("eta_said" in extra and extra["eta_said"] != said) or (est.late and not extra.get("late"))
+        extra.update(late=est.late, days_left=est.days_left, similar=est.similar, eta_said=said)
         self.store.update_shipment(sid, extra=extra)
-        if (not quiet and old_likely and est.eta_likely and est.eta_likely != old_likely and s["status"] in ACTIVE
+        if (not quiet and news and old_likely and est.eta_likely and est.eta_likely != old_likely and s["status"] in ACTIVE
                 and not s.get("history_only") and not s.get("muted") and s["status"] not in (OUT_FOR_DELIVERY, AVAILABLE_FOR_PICKUP)):
             try:
                 shift = (date.fromisoformat(est.eta_likely) - date.fromisoformat(old_likely)).days
@@ -726,7 +776,7 @@ class Engine:
     # ================================================================== housekeeping
     def housekeeping(self) -> dict[str, int]:
         now, today, cal = self.clock(), self.today(), self.calendar()
-        archived = assumed = stale = reminders = 0
+        archived = assumed = stale = reminders = closed = 0
         keep_days = int(self.setting("archive.after_days", "5"))
         for s in self.store.shipments(archived=False, history_only=False, limit=1000):
             sid = s["id"]
@@ -747,6 +797,11 @@ class Engine:
                 self.store.update_shipment(sid, archived=True, last_error="the carrier never knew this number")
                 archived += 1
                 continue
+            why = self._spent(s)
+            if why:
+                self._close(s, why)
+                closed += 1
+                continue
             if s["status"] in (IN_TRANSIT, CUSTOMS, LABEL_CREATED) and s.get("last_change_ts"):
                 quiet_days = cal.count(_date_of(s["last_change_ts"]), today, s.get("carrier") or "")
                 if quiet_days >= STALE_DELIVERY_DAYS and not s.get("muted"):
@@ -764,7 +819,7 @@ class Engine:
                         reminders += 1
             if s.get("eta_likely"):
                 self.recompute_eta(sid)
-        return {"archived": archived, "assumed_delivered": assumed, "stale": stale, "pickup_reminders": reminders}
+        return {"archived": archived, "assumed_delivered": assumed, "closed": closed, "stale": stale, "pickup_reminders": reminders}
 
     # ================================================================== notifications
     def notify(self, s: dict[str, Any], type_: str, severity: str, title: str, body: str, *, dedupe: str) -> bool:

@@ -417,6 +417,8 @@ class Services:
         s = self.store.find_shipment(sid)
         allowed = {"label", "merchant", "carrier", "tracking_number", "notes", "archived", "muted", "origin_country", "item"}
         updates = {k: v for k, v in fields.items() if k in allowed and v is not None}
+        if updates.get("archived") is False:
+            self.engine.reopen_closed(sid)                 # it had closed by itself: the person still expects it
         if "tracking_number" in updates:
             updates["tracking_number"] = numbers.normalize(updates["tracking_number"])
             if updates["tracking_number"] and not numbers.plausible(updates["tracking_number"]):

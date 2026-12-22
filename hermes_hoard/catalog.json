@@ -7084,7 +7084,7 @@
   },
   {
     "name": "housekeeping_run",
-    "description": "Archive old deliveries, flag stale parcels, pickup reminders, refresh estimates. Mantenimiento.",
+    "description": "Archive old deliveries, close parcels gone silent, pickup reminders, refresh estimates. Mantenimiento.\nRuns every hour by itself. A parcel read from mail closes quietly when it was out for delivery and nothing followed for 4 days, 5 days after the last day to collect it, or when nobody has written about it for mail.history_days (30; 60 from outside Europe or at customs) and the expected day passed 2 weeks ago. A new mail about it brings it back, and so does shipment_update archived=false. Parcels added by hand never close.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,

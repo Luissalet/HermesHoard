@@ -412,7 +412,10 @@ TOOLS: list[Tool] = [
          SecretArgs, _ann(False, idempotent=True), run_secret_set),
     Tool("scheduler_status", "Background jobs: lanes, queue, last mail scan. Estado del planificador.", Empty, _ann(True), run_scheduler),
     Tool("runs_list", "Recent mail scans and carrier checks with their result. Últimas comprobaciones.", LimitArgs, _ann(True), run_runs),
-    Tool("housekeeping_run", "Archive old deliveries, flag stale parcels, pickup reminders, refresh estimates. Mantenimiento.",
+    Tool("housekeeping_run", "Archive old deliveries, close parcels gone silent, pickup reminders, refresh estimates. Mantenimiento.\n"
+         "Runs every hour by itself. A parcel read from mail closes quietly when it was out for delivery and nothing followed for 4 days, 5 days after "
+         "the last day to collect it, or when nobody has written about it for mail.history_days (30; 60 from outside Europe or at customs) and the "
+         "expected day passed 2 weeks ago. A new mail about it brings it back, and so does shipment_update archived=false. Parcels added by hand never close.",
          Empty, _ann(False, idempotent=True), run_housekeeping),
 ]
 from .travel_tools import TRAVEL_TOOLS  # noqa: E402

@@ -146,6 +146,7 @@ Site profiles come from the shop catalog. Successful and failed reads measure pa
 - **Action required** lists, above everything else, the parcels that will not move until you act: customs to pay, customs documents, an address to fix, a failed delivery, and parcels waiting at a pickup point. Nothing is paid or answered for you.
 - Delivery estimates that know about customs, explanations of each estimate, delivery history and statistics, and incidents.
 - Delivery calendar preview and ICS download of estimated delivery dates and pickup deadlines (a snapshot, not a live subscription).
+- A late parcel is announced once. A parcel read from mail that nobody writes about any more closes by itself and moves to History: 4 days after going out for delivery, 5 days after its last pickup day, or 30 days without news (60 from outside Europe or at customs) once its expected date is 2 weeks past. A new mail about it brings it back.
 - Mark a parcel as received to stop tracking it and keep it in History. Use **Resume tracking** to undo a manual receipt. Merge duplicate records from the shipment details. Delivered purchases can create warranty deadlines in the paperwork app. See [Shipments and travel](provenance/phileas_hoard/README.md) for the module's settings, tools and routes.
 
 **Trips**

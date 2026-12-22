@@ -39,6 +39,8 @@ Las opciones de investigación web, comparación de precios y tiendas están en 
 
 **Hoy en Hermes** reúne envíos con acciones pendientes o entrega prevista hoy, viajes próximos y avisos vigentes de productos. Cada bloque lleva a la ficha correspondiente.
 
+Un envío que se retrasa se avisa una vez. Los envíos leídos del correo de los que nadie vuelve a escribir se cierran solos y pasan al historial: a los 4 días de estar en reparto, a los 5 de acabar el plazo de recogida, o tras 30 días sin noticias (60 si vienen de fuera de Europa o están en aduanas) cuando la fecha prevista pasó hace dos semanas. Un correo nuevo lo devuelve.
+
 **Buscar en Hermes** encuentra envíos, viajes, tramos, vigilantes y productos por texto, referencias o número de seguimiento. Puedes filtrar por tipo y ver datos como la tienda, la fecha o el precio en la fila. Al volver de una ficha se recuperan la consulta y el filtro.
 Puedes guardar una búsqueda con su filtro de tipo y volver a ejecutarla desde la portada.
 Usa **Ctrl+K** desde cualquiera de los módulos para ir a Buscar. Las flechas recorren los resultados e Intro abre la ficha. También puedes buscar por la dirección exacta de Hermes.

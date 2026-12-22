@@ -122,6 +122,8 @@ La consulta puede ser una dirección exacta de Hermes para abrir directamente un
 
 La operación de interfaz **Seguir envío** ofrece los mismos campos. Los módulos de Productos y Envíos se activan desde Funciones o con `hermes_set_module`.
 
+Un envío que se retrasa se avisa una vez. Los envíos leídos del correo de los que nadie vuelve a escribir se cierran solos y pasan al historial, sin aviso: a los 4 días de estar en reparto, a los 5 de acabar el plazo de recogida, o tras 30 días sin noticias (60 si vienen de fuera de Europa o están en aduanas) cuando la fecha prevista pasó hace dos semanas. Un correo nuevo lo devuelve como estaba y `shipment_update` con `archived=false` también. `housekeeping_run` hace esa revisión ya y devuelve cuántos ha cerrado en `closed`; por sí sola se hace cada hora. Los envíos añadidos a mano no se cierran.
+
 `shipment_expense_save` registra el importe de un envío en el libro de cuentas, usando la cuenta y categoría indicadas. Devuelve la dirección del movimiento y recupera el existente en un reintento. El importe se expresa en la moneda de la cuenta.
 
 `shipment_pickup_deadline_save` envía el plazo de recogida que consta en el envío al gestor de papeleo. Devuelve la dirección del plazo y su fecha. La siguiente llamada actualiza el mismo plazo y conserva la dirección del envío como origen.
