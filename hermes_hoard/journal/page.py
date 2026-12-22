@@ -123,7 +123,9 @@ def route(points, bookings, places, day):
             continue
         if len(ends) != 2 or b["at"][:10] != day:
             continue
-        found = places.journey(*[(p["city"] or p["name"], p.get("country") or "") for p in ends], near=[(p["lat"], p["lon"]) for p in points])
+        # an airport is that of the city everyone means by the name, however near a village called the same is
+        cities = [places.find(p["city"] or p["name"], p.get("country") or "") for p in ends] if all(p.get("code") for p in ends) else []
+        found = cities if cities and all(cities) else places.journey(*[(p["city"] or p["name"], p.get("country") or "") for p in ends], near=[(p["lat"], p["lon"]) for p in points])
         if not found:
             continue
         start = b["at"]

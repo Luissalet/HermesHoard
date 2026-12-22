@@ -189,6 +189,7 @@ def test_a_trip_makes_its_book_with_every_day_of_it(make):  # noqa: F811
     own, client = make(trips=[TRIP], segments=[TRAIN])
     bare = own.books.of_trip(TRIP["id"])                                           # nobody has written anything: its bookings are the book
     assert [p["day"] for p in bare["pages"]] == [DAY] and "Tren Renfe 17902" in own.books.markdown(bare) and not own.store.books()
+    assert bare["pages"][0]["doc"]["blocks"][0]["text"] == "Tren Renfe 17902, Madrid 10:30, Cáceres 14:12."
     say(client, "text_00001", "Migas en un bar sin nombre.", lat=39.4745, lon=-6.3706)
     say(client, "text_00002", "Subimos a la torre.", local="2026-12-24T10:00:00")
     client.post(f"/api/journal/days/{DAY}/page", json={"do": "make"})
@@ -202,3 +203,16 @@ def test_a_trip_makes_its_book_with_every_day_of_it(make):  # noqa: F811
         assert tools.call(own, "notebook_export", {"trip": TRIP["id"], "format": "pdf"})["pages"] >= 3
     with pytest.raises(Exception, match="no_trip"):
         own.books.of_trip("t_none")
+
+
+FLIGHT = {**TRAIN, "id": "g_2", "kind": "flight", "number": "AL 1121", "carrier": "", "from_name": "Porto", "from_city": "Porto", "from_country": "PT", "from_code": "OPO", "to_name": "Valencia", "to_city": "Valencia",
+          "to_country": "ES", "to_code": "VLC", "dep_local": "2026-12-25T20:15", "arr_local": "2026-12-25T22:55"}
+
+
+def test_days_with_only_bookings_share_a_page_and_an_airport_is_that_of_the_city(make):  # noqa: F811
+    own, _ = make(trips=[TRIP], segments=[TRAIN, FLIGHT, {**TRAIN, "id": "g_3", "kind": "lodging", "provider": "Casa do Farol", "dep_local": "2026-12-24T15:00", "arr_local": "2026-12-25T11:00"}])
+    pages = own.books.of_trip(TRIP["id"])["pages"]
+    assert len(pages) == 1 and pages[0]["label"] == "23 a 25 de diciembre de 2026" and len(pages[0]["doc"]["blocks"]) == 3
+    assert pages[0]["doc"]["blocks"][2]["text"].startswith("Viernes 25 de diciembre. Casa do Farol, salida 11:00. Vuelo AL 1121")
+    end = pages[0]["doc"]["route"][-1]
+    assert end["name"] in ("Valencia", "València") and abs(end["lat"] - 39.47) < 0.3 and abs(end["lon"] + 0.38) < 0.4           # not the village near A Coruña

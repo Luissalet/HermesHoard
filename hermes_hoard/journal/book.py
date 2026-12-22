@@ -50,22 +50,40 @@ class Books:
         return path
 
     def of_trip(self, trip_id):
-        """The notebook of a trip, with a page for every day of it: the ones it has, and for the rest what was left that day and its
-        bookings. A trip nobody kept a notebook of makes a book too, and nothing is stored."""
+        """The notebook of a trip with every day of it: the pages it has and, for the rest, what was left that day. The days with only bookings
+        go together on one page. A trip nobody kept a notebook of makes a book too, and nothing is stored."""
         trip = next((t for t in self.j.trips.all() if t["id"] == trip_id), None)
         book = next((b for b in self.j.store.books() if trip_id and b["trip_id"] == trip_id), None)
         if trip is None and book is None:
             fail(404, "no_trip")
         book = dict(book) if book else {"id": "viaje-" + re.sub(r"[^A-Za-z0-9_-]", "", trip_id)[:60], "title": trip.get("title") or trip.get("name") or "", "subtitle": "", "cover": "", "trip_id": trip_id}
         have = {p["day"]: p for p in self.j.store.pages(book["id"]) if p["doc"]}
-        out = [p for p in have.values() if p["state"] != "discarded"]
-        for day in days_of(trip or {}):
-            if day in have:
+        out, bare = [p for p in have.values() if p["state"] != "discarded"], []
+        for day in [*days_of(trip or {}), ""]:
+            entries, bookings, lang = self.j.pages.material(book, day) if day and day not in have else ([], [], self.j.trips.lang())
+            left = any(e for e in entries if not e["aside"])
+            if bookings and not left:
+                bare.append((day, bookings))
                 continue
-            entries, bookings, lang = self.j.pages.material(book, day)
-            if bookings or any(e for e in entries if not e["aside"]):
+            if bare:
+                out.append(self.booked(bare, lang))
+                bare = []
+            if left:
                 out.append({"day": day, "state": "kept", "doc": pg.compose(entries, bookings, self.j.pages.places, day, lang=lang)})
         return {**book, "pages": sorted(out, key=lambda p: p["day"])} if out else fail(409, "no_pages")
+
+    def booked(self, days, lang):
+        """One page for some days in a row of which only the bookings are known: a paragraph for each day something happens."""
+        places, blocks, way, seen = self.j.pages.places, [], [], []
+        for day, bookings in days:
+            told = [b for b in bookings if b["lines"] or b["kind"] != "lodging"] or ([] if blocks else bookings)
+            if told:
+                blocks.append({"id": f"p{len(blocks) + 1}", "t": "p", "text": (f"{web_page.long_day(day, lang).capitalize()}. " if len(days) > 1 else "") + ". ".join(", ".join([b["title"], *b["lines"]]) for b in told) + ".", "from": [], "at": day})
+            way += pg.route([], bookings, places, day)
+            seen += [b for b in bookings if b["id"] not in {x["id"] for x in seen}]
+        first, last = days[0][0], days[-1][0]
+        return {"day": first, "until": last, "state": "kept", "label": dates(first, last, lang) if first != last else "", "doc": {
+            "v": 1, "day": first, "lang": lang, "title": pg.title_of([], seen, {}, [], first, lang), "hero": "", "blocks": blocks, "captions": {}, "bookings": [], "route": way, "names": {}, "voices": [], "left": [], "turn": 0, "text_by": "person"}}
 
     def days(self, book):
         """The kept pages; while none has been kept, the ones that wait."""
@@ -76,7 +94,7 @@ class Books:
 
     def about(self, book, pages):
         lang = self.j.trips.lang()
-        return {"lang": lang, "when": dates(pages[0]["day"], pages[-1]["day"], lang) if pages else "", "photos": sum(len(pg.photos_in(p["doc"])) for p in pages)}
+        return {"lang": lang, "when": dates(pages[0]["day"], pages[-1].get("until") or pages[-1]["day"], lang) if pages else "", "photos": sum(len(pg.photos_in(p["doc"])) for p in pages)}
 
     def way(self, pages):
         """The stops of the whole trip: each town once each time one gets there."""
@@ -103,7 +121,7 @@ class Books:
         out = [f'<header class="tapa{" con" if cover else ""}">' + (f'<img src="{escape(source(cover, 2400), quote=True)}" alt="">' if cover else "")
                + f'<div><h1>{web_page.typeset(book["title"])}</h1>' + (f'<p class="sub">{web_page.typeset(book["subtitle"])}</p>' if book["subtitle"] else "") + f'<p>{about["when"]}</p></div></header>']
         drawn = sketch.draw(self.j.pages.places, self.way(pages), width=760, height=560, lang=lang, title=say["map"], text=.95)
-        index = "".join(f'<li><a href="#d{p["day"]}"><span>{web_page.long_day(p["day"], lang)}</span>{web_page.typeset(p["doc"].get("title") or "")}</a></li>' for p in pages)
+        index = "".join(f'<li><a href="#d{p["day"]}"><span>{(p.get("label") or web_page.long_day(p["day"], lang))}</span>{web_page.typeset(p["doc"].get("title") or "")}</a></li>' for p in pages)
         out.append(f'<section class="plan">{drawn}<ol>{index}</ol></section>')
         for p in pages:
             out.append(web_page.day_html(p["doc"], [e for e in entries if e["day"] == p["day"] or e["id"] in pg.photos_in(p["doc"])], source, self.j.pages.places, voice=voice))
@@ -154,7 +172,7 @@ class Books:
         about = self.about(book, pages)
         out = [f"# {book['title']}", "", *([book["subtitle"], ""] if book["subtitle"] else []), about["when"], ""]
         for p in pages:
-            out += ["## " + (p["doc"].get("title") or ""), "", "*" + web_page.long_day(p["day"], about["lang"]) + "*", ""]
+            out += ["## " + (p["doc"].get("title") or ""), "", "*" + (p.get("label") or web_page.long_day(p["day"], about["lang"])) + "*", ""]
             out += [line for b in p["doc"].get("bookings") or [] for line in ["- " + ", ".join([b["title"], *b["lines"]])]] + ([""] if p["doc"].get("bookings") else [])
             for b in p["doc"].get("blocks") or []:
                 if b["t"] == "p":
@@ -208,12 +226,12 @@ class Books:
             hero = photo(doc["hero"], doc) if doc.get("hero") else None
             chart = drawn(doc.get("route") or [], f"mapa-{p['day']}.svg", height=440, text=1.45)
             lines = [{"k": x, "v": b["title"]} if len(x := " ".join(b["lines"][:1])) < 9 and x[:1].isdigit() else ", ".join([b["title"], *b["lines"]]) for b in doc.get("bookings") or []]
-            chapters.append({"id": "d" + p["day"], "title": doc.get("title") or "", "label": web_page.long_day(p["day"], lang), **({"image": hero["src"], "focus": hero.get("focus")} if hero else {}),
+            chapters.append({"id": "d" + p["day"], "title": doc.get("title") or "", "label": (p.get("label") or web_page.long_day(p["day"], lang)), **({"image": hero["src"], "focus": hero.get("focus")} if hero else {}),
                              "aside": {**({"lines": lines} if lines else {}), **({"map": chart} if chart else {})}, "blocks": blocks})
         cover = self.cover(book, pages, list(entries.values()))
         return {"title": book["title"] if only is None else pages[0]["doc"].get("title") or book["title"], **({"subtitle": book["subtitle"]} if book["subtitle"] and only is None else {}), "lang": lang, "design": "lamina",
                 "front": {"half-title": False, "title-page": only is None, "contents": "front" if only is None and len(pages) > 3 else "none"}, "options": {"open": "any", "float": False},
-                "colophon": f"{about['when']}. {say['made']} {say['credits']}" if only is None else "", "chapters": chapters,
+                "colophon": f"{about['when']}. {say['made'] + ' ' if entries else ''}{say['credits']}" if only is None else "", "chapters": chapters,
                 **({"cover": {"image": f"{cover['id']}.jpg", "layout": "full"}} if cover and photo(cover["id"], {}) else {})}
 
     def pdf(self, book, *, kind="screen", only=None):
