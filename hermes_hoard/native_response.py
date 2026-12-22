@@ -3,16 +3,15 @@ import asyncio
 import json
 import re
 
-from . import shell
 from starlette.responses import JSONResponse, Response
 
 
 class NativeResponse(Response):
-    def __init__(self, module, path, *, name, product, on_quit, append_tool=None, build=""):
+    def __init__(self, module, path, *, name, product, on_quit, append_tool=None):
         super().__init__()
         self.module, self.path = module, path
         self.name, self.product, self.on_quit = name, product, on_quit
-        self.append_tool, self.build = append_tool, build
+        self.append_tool = append_tool
 
     def decorate(self, body, headers):
         key, path, product, name = self.module.spec["id"], self.path, self.product, self.name
@@ -31,14 +30,27 @@ class NativeResponse(Response):
         if "text/html" in ctype:
             body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + name + " · " + self.module.spec["name"] + "</title>").encode(), body, count=1)
             body = re.sub(rb'data-hoard-app="[^"]*"', f'data-hoard-app="{product}"'.encode(), body)
-            body = shell.dress(body.decode("utf-8"), self.build, key).encode()
+            extra = (b'<link rel="stylesheet" href="/static/product-theme.css"><link rel="stylesheet" href="/static/module-shell.css">'
+                     b'<script type="module" src="/static/purchases.js"></script>'
+                     b'<script type="module" src="/static/preparations.js"></script>'
+                     b'<script type="module" src="/static/search.js"></script>')
+            body = body.replace(b"</head>", extra + b"</head>", 1)
+            bar = (f'<nav class="fusion-bar" aria-label="{name}"><a href="/"><img src="/static/icon-192.png" width="28" height="28" alt="">{name}</a>'
+                   f'<span>{self.module.spec["name"]}</span><a class="fusion-functions" href="/">Funciones</a></nav>').encode()
+            body = re.sub(rb'(<body[^>]*>)', lambda m: m[0] + bar, body, count=1)
             body = body.replace(b'"/api/copilot/', f'"/{key}/api/copilot/'.encode()).replace(b"'/api/copilot/", f"'/{key}/api/copilot/".encode())
         if path == "manifest.webmanifest" and "json" in ctype:
             manifest = json.loads(body)
-            manifest.update(name=name, short_name=name.split("'")[0], start_url="/", scope="/", id="/")
+            manifest.update(name=name + " · " + self.module.spec["name"], short_name=name.split("'")[0],
+                            start_url=f"/{key}/", scope=f"/{key}/")
             manifest["icons"] = [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
                                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}]
             body = json.dumps(manifest).encode()
+        if path == "sw.js":
+            body = body.replace(b'const CACHE_NAME = ', f'const CACHE_NAME = "{key}-" + '.encode())
+            body = body.replace(b'"/api/"', f'"/{key}/api/"'.encode()).replace(b'"/assets/"', f'"/{key}/assets/"'.encode())
+            body = body.replace(b'name !== CACHE_NAME', f'name.startsWith("{key}-") && name !== CACHE_NAME'.encode())
+            headers["service-worker-allowed"] = f"/{key}/"
         if key == "disk" and ("text/html" in ctype or "javascript" in ctype):
             body = re.sub(rb'([\x22\x27\x60])/(?!disk/|static/|/)(?=[a-zA-Z])', rb'\1/disk/', body)
         return body
@@ -66,7 +78,7 @@ class NativeResponse(Response):
                 start = dict(message)
                 hdr = {k.decode().lower(): v.decode() for k, v in message.get("headers", [])}
                 ctype = hdr.get("content-type", "")
-                buffered = "text/html" in ctype or self.path == "manifest.webmanifest" or (module.spec["id"] == "disk" and "javascript" in ctype)
+                buffered = "text/html" in ctype or self.path in ("manifest.webmanifest", "sw.js") or (module.spec["id"] == "disk" and "javascript" in ctype)
                 buffered = buffered or (self.append_tool is not None and start["status"] == 200 and "json" in ctype)
                 if "text/event-stream" in ctype:
                     module.requests[task] = True

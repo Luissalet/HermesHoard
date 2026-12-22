@@ -1,0 +1,34 @@
+/* A page of the notebook: paper, ink and photos. The same rules draw it on the phone, on a wide screen and in the copy that is kept. */
+.pg{--papel:var(--hoard-papel-2,#fffefa);--tinta:var(--hoard-papel-tinta,#232321);--gris:#5b594f;--raya:rgba(35,35,33,.22);background:var(--papel);color:var(--tinta);font:400 18px/29px "Literata",Georgia,serif;font-variant-numeric:oldstyle-nums proportional-nums;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+.pg *,.pg *::before{box-sizing:border-box}
+.pg figure{margin:0}.pg img{display:block;width:100%;aspect-ratio:var(--r);object-fit:cover;background:rgba(0,0,0,.09)}
+.pg figcaption{padding-top:6px;font:400 13px/18px "Radio Canada",system-ui,sans-serif;color:var(--gris);font-variant-numeric:lining-nums;-webkit-hyphens:manual;hyphens:manual}
+.pg-abre .pg-f figcaption{padding:6px 18px 0}
+.pg-cab{padding:20px 18px 6px}.pg-cab p{margin:0;font:500 13.5px/20px "Radio Canada",system-ui,sans-serif;color:var(--gris);font-variant-numeric:lining-nums}
+.pg-cab :is(h1,h2,h3){margin:1px 0 0;font:500 31px/37px "Literata",Georgia,serif;letter-spacing:-.01em;text-wrap:balance;-webkit-hyphens:manual;hyphens:manual}
+.pg-lado{padding:8px 18px 0;display:grid;gap:14px}
+.pg-datos{list-style:none;margin:0;padding:0;font:400 14px/20px "Radio Canada",system-ui,sans-serif;font-variant-numeric:lining-nums tabular-nums}
+.pg-datos li{position:relative;display:flex;flex-wrap:wrap;gap:0 10px;padding:7px 0 7px 26px;border-top:1px solid var(--raya)}.pg-datos li:last-child{border-bottom:1px solid var(--raya)}
+.pg-datos svg{position:absolute;left:0;top:8px;width:18px;height:18px;fill:none;stroke:var(--gris);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.pg-datos b{font-weight:600;flex-basis:100%}.pg-datos span{color:var(--gris)}
+.pg .pg-mapa svg{display:block;width:100%;height:auto;stroke:none}
+.pg-texto{padding:12px 18px 34px}
+.pg-texto>p{margin:0;text-wrap:pretty}.pg-texto>p+p{text-indent:1.35em}
+.pg-oir{display:inline-grid;place-items:center;width:26px;height:26px;margin:-3px 0 -3px 6px;padding:0;border:0;background:none;color:var(--gris);vertical-align:middle;cursor:pointer;text-indent:0}
+.pg-oir svg{width:18px;height:18px;fill:currentColor;stroke:none}.pg-oir[aria-pressed=true]{color:#a06a00}
+.pg-fotos,.pg-sola{margin:18px -18px;display:grid;gap:4px}.pg-fila{display:flex;gap:4px;align-items:flex-start}.pg-fila>.pg-f{flex:calc(var(--r)*10) 1 0;min-width:0}
+.pg-fila figcaption,.pg-sola figcaption{padding-inline:4px}.pg-fila>.pg-f:first-child figcaption,.pg-sola figcaption{padding-left:18px}
+.pg-texto>:is(.pg-fotos,.pg-sola):last-child{margin-bottom:-34px}
+.pg+.pg{border-top:1px solid var(--raya)}
+@media (min-width:860px){
+  .pg{display:grid;grid-template-columns:minmax(0,1fr) 264px;column-gap:44px;max-width:960px;margin-inline:auto;padding:0 64px 56px;font-size:18.500px;line-height:30px}
+  .pg-abre{grid-column:1/-1;margin:0 -64px}.pg-abre img{max-height:560px}.pg-abre .pg-f figcaption{padding-inline:64px}
+  .pg-cab{grid-column:1/-1;padding:30px 0 14px}.pg-cab :is(h1,h2,h3){font-size:40px;line-height:46px}
+  .pg-lado{grid-column:2;grid-row:3;align-content:start;padding:8px 0 0}
+  .pg-texto{grid-column:1;grid-row:3;padding:0}.pg-sola-col .pg-texto{grid-column:1/-1;max-width:620px}
+  .pg-alta{grid-template-rows:auto auto 1fr}.pg-alta .pg-abre{grid-column:2;grid-row:1/3;margin:0 -64px 0 -120px}.pg-alta .pg-abre .pg-f figcaption{padding-inline:0}.pg-alta .pg-cab{grid-column:1;grid-row:2;align-self:end;padding-right:120px}
+  .pg-sin{padding-top:20px}
+  .pg-fotos,.pg-sola{margin:22px 0}.pg-fila>.pg-f:first-child figcaption,.pg-sola figcaption{padding-left:0}.pg-texto>:is(.pg-fotos,.pg-sola):last-child{margin-bottom:0}
+  .pg-sola,.pg-fila>.pg-f.pg-alto:only-child{max-width:430px}
+}
+@media print{.pg{break-before:page}.pg-fila,.pg-abre,.pg-datos li{break-inside:avoid}}

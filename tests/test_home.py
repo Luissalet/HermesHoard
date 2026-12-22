@@ -1,4 +1,4 @@
-"""The home page's answer, the shared frame and what a phone keeps for when there is no network."""
+"""The home page's answer, the way back from each interface and what a phone gets."""
 import re
 import time
 
@@ -62,26 +62,28 @@ def test_a_module_that_is_off_or_breaks_does_not_hide_the_other(client, monkeypa
     assert board["shipments"]["state"] == "error" and board["products"]["state"] == "ready"
 
 
-def test_every_page_wears_the_same_frame_and_its_files_change_name_with_the_build(client):
+def test_every_page_has_its_way_back_and_asks_only_for_files_that_exist(client):
     on(client, "shipments", "products")
     mark = client.app.state.build
     for path in ("/", "/shipments/", "/products/"):
         page = client.get(path).text
-        assert page.count('class="hs-pie') == 1 and page.count('class="hs-lado') == 1
-        parts = re.findall(r'(?:src|href)="(/static/[^"]+\.(?:js|css))"', page)
-        assert parts and all(f"/static/v-{mark}/" in p for p in parts)
+        assert page.count('class="fusion-bar"') == (path != "/"), path
+        parts = re.findall(r'(?:src|href)="(/[^"#?]+\.(?:js|css|png|ico))"', page)
+        assert parts
         for part in parts:
-            answer = client.get(part)
-            assert answer.status_code == 200 and "immutable" in answer.headers["cache-control"], part
+            answer = client.get(part, headers={"referer": "http://127.0.0.1:5221" + path})
+            assert answer.status_code == 200, part
+            if path == "/" and part.endswith((".js", ".css")) and part.startswith("/static/"):
+                assert f"/v-{mark}/" in part and "immutable" in answer.headers["cache-control"], part
 
 
-def test_the_worker_keeps_reads_only_and_covers_its_own_path(client):
-    for path, scope in (("/sw.js", "/"), ("/shipments/sw.js", "/shipments/"), ("/products/sw.js", "/products/")):
-        answer = client.get(path)
-        assert answer.headers["service-worker-allowed"] == scope and answer.headers["cache-control"] == "no-cache"
-    reads = re.search(r"const READS = new Set\((\[.*?\])\)", answer.text)[1]
-    assert '"trip_get"' in reads and '"target_list"' in reads
-    assert '"shipment_received"' not in reads and '"watcher_delete"' not in reads
+def test_each_interface_keeps_its_worker_and_the_host_retires_its_own(client):
+    on(client, "shipments", "products")
+    for key in ("shipments", "products"):
+        answer = client.get(f"/{key}/sw.js")
+        assert answer.headers["service-worker-allowed"] == f"/{key}/" and f'"{key}-" + ' in answer.text
+    host = client.get("/sw.js").text
+    assert "unregister()" in host and 'name.startsWith("hermes-")' in host
 
 
 def test_every_page_carries_the_family_gestures_once(client):
@@ -106,7 +108,7 @@ def test_a_page_asked_from_a_phone_is_whole_and_compressed_once(client, monkeypa
     monkeypatch.setattr(fast, "SMALL", 1)
     on(client, "shipments")
     page = client.get("/shipments/", headers={"accept-encoding": "gzip", "tailscale-user-login": "x"})
-    assert page.headers.get("content-encoding") == "gzip" and "hs-pie" in page.text and "</html>" in page.text
+    assert page.headers.get("content-encoding") == "gzip" and "fusion-bar" in page.text and "</html>" in page.text
 
 
 def test_the_board_asks_about_what_was_due_and_puts_the_parcel_to_collect_first(client):

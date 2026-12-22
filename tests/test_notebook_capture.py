@@ -238,5 +238,5 @@ def test_the_page_and_its_worker_are_served_with_the_build_in_their_addresses(ma
 
 
 def test_the_worker_of_the_rest_of_hermes_leaves_the_notebooks_storage_alone():
-    text = (Path(notebook.__file__).parent.parent / "web" / "sw.js").read_text(encoding="utf-8")
-    assert '!n.startsWith("cuaderno-")' in text.split("activate", 1)[1].split("clients.claim", 1)[0]
+    from hermes_hoard.offline import FAREWELL
+    assert 'name.startsWith("hermes-")' in FAREWELL and "cuaderno" not in FAREWELL

@@ -566,16 +566,14 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     mark = offline.build_mark(root / "web", root.parent / "phileas_hoard" / "static", root.parent / "tantalus_hoard" / "static")
     app.state.build = mark
     page = shell.page(_text(root / "web" / "index.html"), mark)
-    worker = offline.worker(_text(root / "web" / "sw.js"), mark, catalog)
 
     @app.get("/")
     async def index():
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     @app.get("/sw.js")
-    @app.get("/{key}/sw.js")
-    async def service_worker(key: str = ""):
-        return Response(worker, media_type="application/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": f"/{key}/" if key else "/"})
+    async def service_worker():
+        return Response(offline.FAREWELL, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
     @app.get("/manifest.webmanifest")
     async def web_manifest():
@@ -597,6 +595,6 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
         probe = ALIAS_PROBES.get(key) if request.method == "GET" and path.rstrip("/") == "api/agent/tools" else None
         if probe and module.app is None:
             return JSONResponse(cold_alias_catalogue(root, key, probe, catalog))
-        return NativeResponse(module, path, name=name, product=product, on_quit=persist, append_tool=probe, build=mark)
+        return NativeResponse(module, path, name=name, product=product, on_quit=persist, append_tool=probe)
 
     return app
