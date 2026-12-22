@@ -172,7 +172,7 @@ function ChannelCard({ channel, info, secrets, settings, onChanged, testResult, 
                     <div className="flex flex-wrap items-center gap-2">
                       <Busy type="button" className="btn btn-sm" busy={busy.chat} onClick={() => findChat({ set })}>{t("find_chat_id")}</Busy>
                       {chat && !chat.ok && <span className="help" role="status">{chat.error}</span>}
-                      {chat && chat.ok && <span className="help" role="status">{chat.name}, {chat.chat_id}</span>}
+                      {chat && chat.ok && <span className="help" role="status">{chat.name} · {chat.chat_id}</span>}
                       <span className="help">{t("find_chat_id_hint")}</span>
                     </div>
                   )}
@@ -307,7 +307,7 @@ function XSettings({ settings, setSetting, busy: settingBusy }) {
   });
   const readNow = () => run("read", async () => {
     const r = await api.call("x_read");
-    setResult({ read: r, ready: r.session === "ok", message: (r.errors || []).join(", ") });
+    setResult({ read: r, ready: r.session === "ok", message: (r.errors || []).join(" · ") });
     await xs.reload();
   });
   const st = xs.data;
@@ -515,9 +515,9 @@ export default function Settings() {
           <dl className="m-0 grid gap-x-6 gap-y-1.5 md:grid-cols-2">
             <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2"><dt className="help">{t("data_dir")}</dt><dd className="m-0 mono">{status.data_dir}</dd></div>
             <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2"><dt className="help">{t("search_engines")}</dt><dd className="m-0">{(status.search_engines || []).join(", ") || "—"}</dd></div>
-            <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2"><dt className="help">{t("browser")}</dt><dd className="m-0">{status.browser?.enabled ? t("enabled") : t("disabled")}, Playwright: {status.browser?.playwright ? t("yes") : t("no")}</dd></div>
-            <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2"><dt className="help">{t("model")}</dt><dd className="m-0"><span title={status.llm?.reason || ""}>{status.llm?.available ? t("model_available") : t("model_unavailable")}</span>, {t("llm_calls", { calls: status.llm?.calls ?? 0, failures: status.llm?.failures ?? 0 })}</dd></div>
-            <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2"><dt className="help">{t("scheduler")}</dt><dd className="m-0">{status.scheduler?.running ? (status.scheduler.paused ? t("sched_paused") : t("sched_idle")) : t("sched_off")}, {t("sched_queue", { n: status.scheduler?.queue ?? 0 })}, {t("sched_done", { n: status.scheduler?.jobs_done ?? 0 })}</dd></div>
+            <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2"><dt className="help">{t("browser")}</dt><dd className="m-0">{status.browser?.enabled ? t("enabled") : t("disabled")} · Playwright: {status.browser?.playwright ? t("yes") : t("no")}</dd></div>
+            <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2"><dt className="help">{t("model")}</dt><dd className="m-0"><span title={status.llm?.reason || ""}>{status.llm?.available ? t("model_available") : t("model_unavailable")}</span> · {t("llm_calls", { calls: status.llm?.calls ?? 0, failures: status.llm?.failures ?? 0 })}</dd></div>
+            <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2"><dt className="help">{t("scheduler")}</dt><dd className="m-0">{status.scheduler?.running ? (status.scheduler.paused ? t("sched_paused") : t("sched_idle")) : t("sched_off")} · {t("sched_queue", { n: status.scheduler?.queue ?? 0 })} · {t("sched_done", { n: status.scheduler?.jobs_done ?? 0 })}</dd></div>
             <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2"><dt className="help">{t("offline")}</dt><dd className="m-0">{status.offline ? t("yes") : t("no")}{health?.hoard_link ? "" : ""}</dd></div>
           </dl>
         </div>

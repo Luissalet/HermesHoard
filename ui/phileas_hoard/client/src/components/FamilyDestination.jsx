@@ -79,12 +79,12 @@ export default function FamilyDestination({ shipment, kind, value, onChange, lan
         <input value={value.revision} onChange={(event) => onChange({ ...value, revision: event.target.value })} disabled={disabled} />
       </label>}
     </div>
-    {picked && <p className="help break-words">{picked.title}, {picked.app}</p>}
+    {picked && <p className="help break-words">{picked.title} · {picked.app}</p>}
     {state && <p className="help" role={state === "error" ? "alert" : "status"}>{t[state]}</p>}
     {records.length > 0 && <ul className="m-0 list-none space-y-1 p-0">
       {records.map((record) => <li key={record.ref.uri}>
         <button type="button" className="btn btn-sm max-w-full break-words" onClick={() => choose(record)}>
-          {record.title}, {record.app}
+          {record.title} · {record.app}
         </button>
       </li>)}
     </ul>}

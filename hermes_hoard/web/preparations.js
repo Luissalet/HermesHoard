@@ -13,7 +13,7 @@ const copy = {
     agendaPending: "Agenda está procesando el preparativo.", agendaError: "No se ha podido guardar en Agenda. Reinténtalo.",
     agendaReady: "Preparativo en Agenda", agendaCancelled: "Cancelado desde Agenda",
     agendaAll: "Enviar pendientes con fecha a Agenda",
-    agendaCounts: ({done, pending, failed}) => done + " en Agenda, " + pending + " en curso, " + failed + " con error",
+    agendaCounts: ({done, pending, failed}) => done + " en Agenda · " + pending + " en curso · " + failed + " con error",
     boardBack: "Volver a preparativos", missing: "Este preparativo ya no está en la lista." },
   en: { title: "Preparations", pending: "pending", loading: "Loading preparations…",
     empty: "Add what you still need to do before the trip.", failed: "Preparations could not be loaded or saved.",
@@ -26,7 +26,7 @@ const copy = {
     agendaPending: "Agenda is processing the preparation.", agendaError: "Could not save to Agenda. Try again.",
     agendaReady: "Preparation in Agenda", agendaCancelled: "Cancelled from Agenda",
     agendaAll: "Send dated pending tasks to Agenda",
-    agendaCounts: ({done, pending, failed}) => done + " in Agenda, " + pending + " in progress, " + failed + " failed",
+    agendaCounts: ({done, pending, failed}) => done + " in Agenda · " + pending + " in progress · " + failed + " failed",
     boardBack: "Back to preparations", missing: "This preparation is no longer in the list." },
 };
 
@@ -109,7 +109,7 @@ async function render() {
       const { items } = await request("/api/trips/" + match[1] + "/preparation-sources");
       if (version !== renderVersion) return;
       choice.replaceChildren(node("option", words.choose, { value: "" }), ...items.map((item) =>
-        node("option", [item.title || item.trip, item.start].filter(Boolean).join(", ") + " (" + item.count + ")", { value: item.trip })));
+        node("option", [item.title || item.trip, item.start].filter(Boolean).join(" · ") + " (" + item.count + ")", { value: item.trip })));
       copyButton.disabled = true;
       reuseForm.hidden = !items.length;
       reuseStatus.textContent = items.length ? "" : words.none;
@@ -173,7 +173,7 @@ async function render() {
   function show(data) {
     button.textContent = words.title + " (" + data.pending + ")";
     status.textContent = data.items.length
-      ? data.pending + " " + words.pending + (data.overdue ? ", " + data.overdue + " " + words.overdue : "")
+      ? data.pending + " " + words.pending + (data.overdue ? " · " + data.overdue + " " + words.overdue : "")
       : words.empty;
     form.hidden = false;
     agendaAll.hidden = data.items.filter((item) => item.due && !item.done).length < 2;
@@ -191,7 +191,7 @@ async function render() {
       const name = node("input", "", { value: item.title, required: true });
       name.setAttribute("aria-label", item.title);
       const due = node("input", "", { type: "date", value: item.due || "" });
-      due.setAttribute("aria-label", words.due + ", " + item.title);
+      due.setAttribute("aria-label", words.due + " · " + item.title);
       const save = node("button", words.save, { type: "submit" });
       const remove = node("button", words.remove, { type: "button" });
       edit.append(name, due, save);
@@ -205,7 +205,7 @@ async function render() {
       const linked = item.agenda?.receipt?.result?.uri;
       if (item.due) {
         const agenda = node("button", linked ? words.agendaUpdate : words.agenda, { type: "button" });
-        agenda.setAttribute("aria-label", agenda.textContent + ", " + item.title);
+        agenda.setAttribute("aria-label", agenda.textContent + " · " + item.title);
         agenda.onclick = () => void publish(item, undefined, agenda);
         row.append(agenda);
       }
@@ -215,7 +215,7 @@ async function render() {
     }));
     if (opened && !arrived) {
       arrived = true;
-      if (requestedTask && !activeRow) status.textContent += ", " + words.missing;
+      if (requestedTask && !activeRow) status.textContent += " · " + words.missing;
       const target = activeRow || title;
       requestAnimationFrame(() => {
         if (version !== renderVersion || !target.isConnected) return;

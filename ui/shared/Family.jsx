@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import "./family.css";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const FAMILY = BASE + "/api/family";

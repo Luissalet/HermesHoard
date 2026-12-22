@@ -28,7 +28,7 @@ export default function ProductMemory({ kind, id, lang }) {
       if (!response.ok) throw new Error();
       const data = await response.json();
       setMessage(save ? (data.queued ? copy.queued : copy.saved)
-        : data.item ? (data.cached ? copy.cached + ", " : "") + data.item.title : copy.empty);
+        : data.item ? (data.cached ? copy.cached + " · " : "") + data.item.title : copy.empty);
     } catch {
       setMessage(copy.error);
     } finally {

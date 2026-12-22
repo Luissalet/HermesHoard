@@ -72,11 +72,14 @@ function SchedulerLight({ scheduler, t }) {
   const color = { off: "var(--muted)", paused: "var(--warn)", busy: "var(--accent)", idle: "var(--ok)" }[state];
   const cur = scheduler.current;
   return (
-    <span aria-live="polite">
-      <span className="dot" style={{ background: color }} />{t(`sched_${state}`)}
-      {cur && <span title={`${cur.kind} ${cur.ref}`}>{". "}{t("sched_current")}: {cur.kind} {cur.ref}</span>}
-      {". "}<span>{t("sched_queue", { n: scheduler.queue ?? 0 })}, {t("sched_done", { n: scheduler.jobs_done ?? 0 })}</span>
-    </span>
+    <div className="space-y-0.5" aria-live="polite">
+      <div className="flex items-center gap-2 font-semibold text-[12px]" style={{ color: "var(--ink)" }}>
+        <span className="dot" style={{ background: color }} />
+        {t(`sched_${state}`)}
+      </div>
+      {cur && <div className="help trunc" title={`${cur.kind} ${cur.ref}`}>{t("sched_current")}: {cur.kind} {cur.ref}</div>}
+      <div className="help">{t("sched_queue", { n: scheduler.queue ?? 0 })} · {t("sched_done", { n: scheduler.jobs_done ?? 0 })}</div>
+    </div>
   );
 }
 
@@ -97,7 +100,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
-  useEffect(() => { document.title = "Hermes"; }, []);
+  useEffect(() => {
+    const n = dash?.news_count || 0;
+    document.title = n ? `(${n}) Hermes's Hoard` : "Hermes's Hoard";
+  }, [dash]);
 
   const refreshDash = useCallback(async () => {
     try {
@@ -168,12 +174,49 @@ export default function App() {
 
   const hidden = HIDDEN.find((p) => p.path === route.page);
   const page = hidden || PAGES.find((p) => p.path === route.page) || PAGES.find((p) => !p.path);
+  const activePath = hidden ? hidden.parent : page.path;
+  const nav = useRef(null);
+  useEffect(() => {
+    const bar = nav.current;
+    const current = bar?.querySelector('[aria-current="page"]');
+    const reveal = () => {
+      if (current && bar.scrollWidth > bar.clientWidth) {
+        bar.scrollLeft = current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2;
+      }
+    };
+    reveal();
+    window.addEventListener("resize", reveal);
+    return () => window.removeEventListener("resize", reveal);
+  }, [activePath]);
   const Component = page.component;
+  const unseen = dash?.news_count || 0;
 
   return (
     <AppContext.Provider value={value}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-black focus:p-2">{t("skip")}</a>
-      <main id="main">
+      <div className="min-h-dvh md:grid md:grid-cols-[210px_minmax(0,1fr)]">
+        <aside className="sticky top-0 z-10 border-b md:flex md:h-dvh md:flex-col md:self-start md:border-b-0 md:border-r" style={{ background: "var(--sidebar)", borderColor: "var(--line)" }}>
+          <div className="flex items-center gap-3 px-4 py-3 md:py-4">
+            <img src="/products/icon-192.png" alt="" width="30" height="30" className="rounded-lg" />
+            <div className="text-[14px] font-semibold leading-tight">Hermes's Hoard</div>
+          </div>
+          <nav ref={nav} aria-label={t("sections")} className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col">
+            {PAGES.map((p) => (
+              <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0 text-[13px]" aria-current={p.path === activePath ? "page" : undefined}>
+                <Icon d={p.icon} />
+                {t(p.key)}
+                {p.badge && unseen > 0 && <span className="nav-badge" aria-label={t("unseen_n", { n: unseen })}>{unseen > 99 ? "99+" : unseen}</span>}
+              </a>
+            ))}
+          </nav>
+          <div className="hidden flex-1 md:block" />
+          <div className="hidden space-y-3 border-t px-4 py-3 md:block" style={{ borderColor: "var(--line)" }}>
+            <SchedulerLight scheduler={dash?.scheduler} t={t} />
+            {health?.offline && <span className="chip chip-amber">{t("offline_on")}</span>}
+            <button type="button" className="btn btn-sm" onClick={() => changeLang(lang === "es" ? "en" : "es")}>{t("language")}</button>
+          </div>
+        </aside>
+        <main id="main" className="min-w-0 px-4 py-4 md:px-7 md:py-6">
           {dashError && !dash && (
             <div className="banner banner-danger mb-4" role="alert">
               {t("unreachable")}: {dashError.message}. <button type="button" className="btn-link" onClick={refreshDash}>{t("retry")}</button>
@@ -187,12 +230,12 @@ export default function App() {
           <React.Suspense fallback={<p role="status">{lang === "es" ? "Cargando…" : "Loading…"}</p>}>
             <Component key={`${route.page}/${route.param || ""}`} param={route.param} sub={route.sub} query={route.query} />
           </React.Suspense>
-          <footer className="pie-estado">
+          <div className="mt-8 flex flex-wrap items-center gap-3 border-t pt-3 md:hidden" style={{ borderColor: "var(--line)" }}>
             <SchedulerLight scheduler={dash?.scheduler} t={t} />
-            {health?.offline && <span>{t("offline_on")}</span>}
-            <button type="button" className="btn-link" onClick={() => changeLang(lang === "es" ? "en" : "es")}>{t("language")}</button>
-          </footer>
-      </main>
+            <button type="button" className="btn btn-sm" onClick={() => changeLang(lang === "es" ? "en" : "es")}>{t("language")}</button>
+          </div>
+        </main>
+      </div>
       <Toast toast={toast} onClose={() => setToast(null)} />
       <FaustusCopilot route={route} lang={lang} onChanged={refreshDash} />
       <ConfirmDialog request={confirmReq} onClose={closeConfirm} />

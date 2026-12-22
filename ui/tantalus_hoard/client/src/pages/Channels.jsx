@@ -23,11 +23,11 @@ export function Provenance({source, t}) {
   const names = labels(t);
   const d = source.duration_seconds;
   return <small className="ss-origin">
-    {source.channels.map(ch => names[ch]).join(" + ")}, {[
+    {source.channels.map(ch => names[ch]).join(" + ")} · {[
       source.provider || source.engine, (source.index_locales?.length || source.language) && t("Índice ","Index ")+(source.index_locales?.join(", ")||source.language), source.author || source.creator, source.authors?.join(", "),
       source.doi, source.license, d && Math.floor(d/60)+":"+String(d%60).padStart(2,"0")+" min",
       source.metadata_status==="indexed" && t("Solo índice","Index only")
-    ].filter(Boolean).join(", ")}
+    ].filter(Boolean).join(" · ")}
   </small>;
 }
 
@@ -81,11 +81,11 @@ export function Channels({space, t, refresh, busy, wait}) {
     <ErrorBox error={error}/>
     {report && <div aria-live="polite">
       {report.issue==="changed" ? t("La tarjeta ha cambiado. Repite la búsqueda.","The card has changed. Search again.") : <>
-        <strong>{t("Pistas nuevas","New leads")}, {report.added}</strong>
-        <p>{Object.entries(report.added_by_channel).map(([c,n])=>names[c]+" "+n).join(", ")}</p>
+        <strong>{t("Pistas nuevas","New leads")} · {report.added}</strong>
+        <p>{Object.entries(report.added_by_channel).map(([c,n])=>names[c]+" "+n).join(" · ")}</p>
         <small>{t("Una pista puede aparecer en varios canales.","A lead can appear in multiple channels.")}</small>
-        <small>{t("Ya guardadas","Already saved")} {report.duplicates}, {t("Descartadas por los filtros","Filtered out")} {report.skipped}</small>
-        {report.issue && <p>{t("Consulta incompleta. Incidencias de proveedores","Partial search. Provider issues")}, {report.provider_issues}</p>}
+        <small>{t("Ya guardadas","Already saved")} {report.duplicates} · {t("Descartadas por los filtros","Filtered out")} {report.skipped}</small>
+        {report.issue && <p>{t("Consulta incompleta. Incidencias de proveedores","Partial search. Provider issues")} · {report.provider_issues}</p>}
       </>}
     </div>}
   </details>;

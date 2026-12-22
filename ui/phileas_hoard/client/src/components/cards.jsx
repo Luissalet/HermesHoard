@@ -7,13 +7,10 @@ import { Busy, Chip, Confidence, CopyButton, ExtLink, Icon, ICONS, Modal, Progre
 import { useContextProvider } from "./hooks.js";
 
 // What to show as "when": { prefix, main, sub, late } — plus the carrier's time window on the day, when it gave one.
-// the shop and the carrier, without what the title says already
-export const whose = (s) => [...new Set([s.merchant, s.carrier_name])].filter((v) => v && !(s.label || "").toLowerCase().startsWith(v.toLowerCase())).join(", ");
-
 export function etaInfo(s, today, t, lang) {
   const info = etaInfoDay(s, today, t, lang);
   if (s.eta_time && !["delivered", "returned", "available_for_pickup"].includes(s.status) && !info.late) {
-    info.sub = [info.sub, s.eta_time].filter(Boolean).join(", ");
+    info.sub = [info.sub, s.eta_time].filter(Boolean).join(" · ");
   }
   return info;
 }
@@ -27,9 +24,8 @@ function etaInfoDay(s, today, t, lang) {
     const bits = [];
     if (s.pickup_deadline) bits.push(t("pickup_until", { date: dayLabel(s.pickup_deadline, lang) }));
     if (s.pickup_place) bits.push(s.pickup_place);
-    return { prefix: t("eta_ready"), main: t("eta_pickup"), sub: bits.join(", ") };
+    return { prefix: t("eta_ready"), main: t("eta_pickup"), sub: bits.join(" · ") };
   }
-  if (s.overdue_days > 1) return { prefix: t("eta_was_due"), main: dayLabel(s.due, lang), sub: t("eta_days_late", { n: s.overdue_days }), late: true };
   const from = s.eta_from;
   const to = s.eta_to || s.eta_from;
   if (!from) return { prefix: "", main: t("eta_none"), sub: t("eta_none_hint") };
@@ -103,7 +99,7 @@ export function ShipmentCard({ shipment: s, onChanged }) {
   const basis = (s.eta_basis || []).find((b) => b.used) || (s.eta_basis || [])[0];
   const problem = PROBLEM.has(s.status);
   const link = s.tracking_url || s.merchant_url;
-  const lastLine = [s.last_location, s.status_text].filter(Boolean).join(", ");
+  const lastLine = [s.last_location, s.status_text].filter(Boolean).join(" · ");
   return (
     <article className={`panel ship ${s.late || problem ? "card-late" : ""}`} aria-label={s.label || s.tracking_number}>
       <div className="shipment-summary">
@@ -111,7 +107,7 @@ export function ShipmentCard({ shipment: s, onChanged }) {
           <h3 className="clamp2 shipment-title">
             <a href={`#/envio/${encodeURIComponent(s.id)}`} style={{ color: "inherit", textDecoration: "none" }}>{s.label || s.item || s.tracking_number || t("parcel")}</a>
           </h3>
-          <div className="help trunc">{whose(s) || "—"}</div>
+          <div className="help trunc">{[s.merchant, s.carrier_name].filter(Boolean).join(" · ") || "—"}</div>
         </div>
         <Eta shipment={s} />
       </div>
@@ -132,7 +128,7 @@ export function ShipmentCard({ shipment: s, onChanged }) {
           <TrackingNumber shipment={s} />
           <Progress value={s.progress} />
           <Confidence value={s.eta_confidence} />
-          {lastLine && <p className="help">{lastLine}{s.status_ts ? `, ${shortClock(s.status_ts, lang)}` : ""}</p>}
+          {lastLine && <p className="help">{lastLine}{s.status_ts ? ` · ${shortClock(s.status_ts, lang)}` : ""}</p>}
           {basis && <p className="help">{basis.text}</p>}
           {s.last_error && <p className="help" style={{ color: "var(--hoard-danger)" }}>{s.last_error}</p>}
         {s.mail_only
@@ -152,16 +148,16 @@ export function CompactRow({ shipment: s, reason }) {
     <a className="panel panel-tight flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 no-underline" href={`#/envio/${encodeURIComponent(s.id)}`} style={{ color: "var(--ink)" }}>
       <div className="min-w-[170px] flex-1">
         <div className="trunc font-semibold">{s.label || s.item || s.tracking_number}</div>
-        <div className="help trunc">{whose(s)}</div>
+        <div className="help trunc">{[s.merchant, s.carrier_name].filter(Boolean).join(" · ")}</div>
       </div>
       <StatusPill status={s.status} label={s.status_label} />
       {reason && <Chip className="chip-amber chip-wrap">{reason}</Chip>}
-      <span className="help">{[info.main, info.sub].filter(Boolean).join(", ")}</span>
+      <span className="help">{[info.main, info.sub].filter(Boolean).join(" · ")}</span>
     </a>
   );
 }
 
-// What the parcel needs from you, in one line: "Aduanas: paga para que siga, hasta el 12 nov".
+// What the parcel needs from you, in one line: "Aduanas: paga para que siga · hasta el 12 nov".
 export function actionText(s, t) {
   const a = s.action;
   if (!a) return "";
@@ -170,17 +166,17 @@ export function actionText(s, t) {
     if (s.pickup_place) parts.push(s.pickup_place);
     if (a.days_left === 0) parts.push(t("act_today"));
     else if (a.days_left === 1) parts.push(t("act_tomorrow"));
-    else if (a.deadline) parts.push(t("pickup_until", { date: dayLabel(a.deadline, document.documentElement.lang) }));
+    else if (a.deadline) parts.push(t("pickup_until", { date: a.deadline }));
   } else if (a.evidence) {
     parts.push(a.evidence);
   }
-  return parts.join(", ");
+  return parts.join(" · ");
 }
 
 // Why a parcel is in "needs attention".
 export function attentionReason(s, t) {
   if (s.action && s.action.kind !== "pickup") return actionText(s, t);
-  if (s.status === "available_for_pickup") return [s.pickup_place, s.pickup_deadline && t("pickup_until", { date: dayLabel(s.pickup_deadline, document.documentElement.lang) })].filter(Boolean).join(", ") || t("att_pickup");
+  if (s.status === "available_for_pickup") return [s.pickup_place, s.pickup_deadline && t("pickup_until", { date: s.pickup_deadline })].filter(Boolean).join(" · ") || t("att_pickup");
   if (s.status === "failed_attempt") return t("att_failed");
   if (s.status === "exception") return t("att_exception");
   if (s.status === "returned") return t("att_returned");

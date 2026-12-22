@@ -26,7 +26,7 @@ export function DomainFields({t}) {
 
 export function DomainSummary({rules, t}) {
   return <p className="help" style={{overflowWrap:"anywhere"}}>{[
-    rules.include_domains && t("Solo","Only")+", "+rules.include_domains.join(", "),
-    rules.exclude_domains && t("Excluir","Exclude")+", "+rules.exclude_domains.join(", ")
+    rules.include_domains && t("Solo","Only")+" · "+rules.include_domains.join(", "),
+    rules.exclude_domains && t("Excluir","Exclude")+" · "+rules.exclude_domains.join(", ")
   ].filter(Boolean).join(" / ")}</p>;
 }

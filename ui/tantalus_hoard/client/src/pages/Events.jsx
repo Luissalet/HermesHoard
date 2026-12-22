@@ -22,7 +22,7 @@ function EventsTab({ initialWatcher }) {
   const dismiss = (e) => run(`d-${e.id}`, async () => { await api.call("event_dismiss", { event_id: e.id }); notify(t("event_dismissed")); reload(); refreshDash(); });
   const resend = (e) => run(`n-${e.id}`, async () => {
     const r = await api.call("event_notify", { event_id: e.id });
-    notify((r.results || []).map((x) => `${t(`ch_${x.channel}`)} ${x.ok ? "✓" : `✗ ${x.error || ""}`}`).join(", ") || t("nothing_sent"));
+    notify((r.results || []).map((x) => `${t(`ch_${x.channel}`)} ${x.ok ? "✓" : `✗ ${x.error || ""}`}`).join(" · ") || t("nothing_sent"));
     reload();
   });
   return (

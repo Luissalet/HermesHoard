@@ -10,7 +10,6 @@ import { afterAddSave } from "../copilot-context.js";
 import { publishView } from "../copilot-context.js";
 import { dayLabel, money, num } from "../format.js";
 import PersonNameEditor from "../components/PersonNameEditor.jsx";
-import TripFiles from "../components/TripFiles.jsx";
 import TripSplit from "../components/TripSplit.jsx";
 import TripMerge from "../components/TripMerge.jsx";
 import TripBudget from "../components/TripBudget.jsx";
@@ -306,7 +305,7 @@ function LedgerBox({ trip, view, onChanged }) {
           {result.accounts?.length > 0 && <span className="help block">{t("exp_ledger_choose")} {result.accounts.join(", ")}</span>}
         </div>
       )}
-      {status === "ok" && <div className="banner banner-info" role="status">{t("exp_ledger_ok", { n: result.sent.length })}, {result.account}{result.category ? `, ${result.category}` : ""}</div>}
+      {status === "ok" && <div className="banner banner-info" role="status">{t("exp_ledger_ok", { n: result.sent.length })} · {result.account}{result.category ? ` · ${result.category}` : ""}</div>}
       {result?.pending?.length > 0 && (
         <ul className="help m-0 list-disc pl-5">
           {result.pending.map((p) => <li key={p.expense}>{p.description} — {money(p.my_share, trip.currency, lang)}</li>)}
@@ -353,7 +352,7 @@ function ExpensesTab({ trip }) {
                 {data.expenses.map((e) => (
                   <tr key={e.id}>
                     <td className="whitespace-nowrap">{dayLabel(e.date, lang, { weekday: false })}</td>
-                    <td>{e.description}<div className="help">{t(`cat_${e.category}`)}{e.sent_to_ledger ? `, ${t("exp_in_ledger")}` : ""}</div></td>
+                    <td>{e.description}<div className="help">{t(`cat_${e.category}`)}{e.sent_to_ledger ? ` · ${t("exp_in_ledger")}` : ""}</div></td>
                     <td>{e.payer}</td>
                     <td className="r num">{money(e.amount, e.currency, lang)}{e.currency !== cur && <div className="help">{money(e.base_amount, cur, lang)}</div>}</td>
                     <td className="r num">{money(e.my_share, cur, lang)}</td>
@@ -375,7 +374,7 @@ function ExpensesTab({ trip }) {
                 <tbody>
                   {summary.balances.map((b) => (
                     <tr key={b.person_id}>
-                      <td>{b.name}{b.is_me ? <span className="help">, {t("exp_person_me")}</span> : ""}</td>
+                      <td>{b.name}{b.is_me ? <span className="help"> · {t("exp_person_me")}</span> : ""}</td>
                       <td className="r num">{money(b.paid, cur, lang)}</td>
                       <td className="r num">{money(b.owed, cur, lang)}</td>
                       <td className="r num" style={{ color: b.net > 0 ? "var(--hoard-success)" : b.net < 0 ? "var(--hoard-danger)" : undefined, fontWeight: 600 }}>{b.net > 0 ? "+" : ""}{money(b.net, cur, lang)}</td>
@@ -494,7 +493,7 @@ function ItineraryArchive({ trip, lang }) {
       {busy ? copy.busy : document ? copy.version : copy.save}
     </button>
     {document && <span className="help min-w-0 break-all" role="status">
-      {copy.status}{", "}<FamilyLinks lang={lang}>{document.uri}</FamilyLinks>
+      {copy.status}{" · "}<FamilyLinks lang={lang}>{document.uri}</FamilyLinks>
     </span>}
     {error && <span className="help" role="alert">{copy.error}</span>}
   </div>;
@@ -513,12 +512,6 @@ export default function Viaje({ param, query }) {
   const [modal, setModal] = useState(null);
   const [picked, setPicked] = useState(new Set());
   const after = async () => { await reload(); refreshDash(); };
-  // a change the person keeps from a proposal is already in the trip: read it again
-  useEffect(() => {
-    document.addEventListener("hoard-proposal-applied", after);
-    const watching = window.hoardProposals?.watch?.(document.querySelector("#main"), { uri: `hoard://hermes/trip/${id}` });
-    return () => { document.removeEventListener("hoard-proposal-applied", after); if (typeof watching === "function") watching(); else watching?.stop?.(); };
-  }, [id, !!data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <DetailStatus error={error} missing={!id} lang={lang} back="#/viajes" reload={reload} />;
   const trip = data.trip;
@@ -553,60 +546,54 @@ export default function Viaje({ param, query }) {
   return (
     <div className="space-y-5">
       <Arrival active={fromFamily && !segmentId} title={trip.title} lang={lang} className="space-y-2">
-        <div className="cab">
-          <a href="#/viajes" className="btn btn-sm" style={{ flex: "none" }} aria-label={t("trip_back")} title={t("trip_back")}><Icon d={ICONS.back} size={14} /></a>
-          <h1 data-proposal-path="title">{trip.title}</h1>
-          {trip.status !== "upcoming" && <StatusChip status={trip.status} />}
-          {trip.status === "upcoming" && trip.days_to_go !== null && <Chip>{daysToGo(trip, t)}</Chip>}
+        <a href="#/viajes" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("trip_back")}</a>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 style={{ overflowWrap: "anywhere" }}>{trip.title}</h1>
+          {!modal && <CopyAddress key={trip.id} kind="trip" id={trip.id} lang={lang} />}
+          {tab === "plan" && !trip.private && !modal && <RelatedJump lang={lang} />}
+          <StatusChip status={trip.status} />
+          {trip.status === "upcoming" && trip.days_to_go !== null && <Chip className="chip-info">{daysToGo(trip, t)}</Chip>}
           {trip.muted && <Chip>{t("trip_muted")}</Chip>}
           {reviewCount > 0 && <Chip className="chip-amber">{t("trip_review_n", { n: reviewCount })}</Chip>}
+        </div>
+        <p className="help">{tripWhen(trip, lang)} · {segCount(t, trip.active_segments)} · {trip.currency}</p>
+        <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-sm btn-primary" onClick={() => setModal({ kind: "add" })}><Icon d={ICONS.plus} size={14} />{t("seg_add")}</button>
           <button type="button" className="btn btn-sm" onClick={() => setModal({ kind: "paste" })}>{t("trip_paste")}</button>
-          <details className="mas">
-            <summary className="btn btn-sm">{t("more_actions")}</summary>
-            <div className="h-menu h-suelto" onClick={(e) => { if (e.target.closest("a, button")) e.currentTarget.parentElement.open = false; }}>
-              <a className="h-fila" href={`/shipments/api/trips/${encodeURIComponent(trip.id)}/ics`} download>{t("trip_ics")}</a>
-              <button type="button" className="h-fila" onClick={() => setModal({ kind: "rename" })}>{t("trip_rename")}</button>
-              <button type="button" className="h-fila" disabled={busy.mute} onClick={() => doc("mute", { muted: !trip.muted })}>{trip.muted ? t("trip_unmute") : t("trip_mute")}</button>
-              {others.length > 0 && <button type="button" className="h-fila" onClick={() => setModal({ kind: "merge" })}>{t("trip_merge")}</button>}
-              <button type="button" className="h-fila" disabled={busy.cancel} onClick={() => doc("cancel", { cancelled: !trip.cancelled })}>{trip.cancelled ? t("trip_uncancel") : t("trip_cancel")}</button>
-              <hr />
-              <button type="button" className="h-fila" onClick={delTripKeep}>{t("trip_delete_keep")}</button>
-              <button type="button" className="h-fila" style={{ color: "var(--danger)" }} onClick={delTrip}>{t("trip_delete")}</button>
-            </div>
-          </details>
+          <a className="btn btn-sm" href={`/shipments/api/trips/${encodeURIComponent(trip.id)}/ics`} download><Icon d={ICS_ICON} size={14} />{t("trip_ics")}</a>
+          <button type="button" className="btn btn-sm" onClick={() => setModal({ kind: "rename" })}><Icon d={ICONS.pencil} size={14} />{t("trip_rename")}</button>
+          <Busy className="btn btn-sm" busy={busy.mute} onClick={() => doc("mute", { muted: !trip.muted })}>{trip.muted ? t("trip_unmute") : t("trip_mute")}</Busy>
+          {others.length > 0 && <button type="button" className="btn btn-sm" onClick={() => setModal({ kind: "merge" })}>{t("trip_merge")}</button>}
+          <Busy className="btn btn-sm" busy={busy.cancel} onClick={() => doc("cancel", { cancelled: !trip.cancelled })}>{trip.cancelled ? t("trip_uncancel") : t("trip_cancel")}</Busy>
+          <button type="button" className="btn btn-sm btn-danger" onClick={delTrip}>{t("trip_delete")}</button>
+          <button type="button" className="btn btn-sm" onClick={delTripKeep}>{t("trip_delete_keep")}</button>
         </div>
-        <p className="help">{tripWhen(trip, lang)}, {segCount(t, trip.active_segments)}, {trip.currency}</p>
-        <div className="flex flex-wrap items-center gap-2">{!modal && <CopyAddress key={trip.id} kind="trip" id={trip.id} lang={lang} />}
-          {tab === "plan" && !trip.private && !modal && <RelatedJump lang={lang} />}</div>
         <ItineraryArchive key={trip.id} trip={trip} lang={lang} />
       </Arrival>
 
       <ErrorBox error={error} />
-      <hoard-proposal uri={`hoard://hermes/trip/${trip.id}`} />
       {data.unassigned_hint > 0 && <div className="banner banner-info">{t("trip_unassigned", { n: data.unassigned_hint })}</div>}
 
       <Tabs active={tab} onChange={setTab} tabs={[{ key: "plan", label: t("tab_plan") }, { key: "expenses", label: t("tab_expenses"), count: trip.expenses || null }]} />
 
       {tab === "plan" && (
         <div className="space-y-5">
+          <CheckinSection segments={segments} />
+          <DocsSection tripId={trip.id} auto={trip.status === "upcoming" || trip.status === "ongoing"} />
+          <Timeline days={data.timeline} today={today} />
+
           <Section id="sec-segments" title={t("sec_segments")} count={segments.length}
             actions={canSplit ? <button type="button" className="btn btn-sm" onClick={() => setModal({ kind: "split" })}>{t(picked.size === 1 ? "trip_split_1" : "trip_split_n", { n: picked.size })}</button> : null}>
             {segments.length === 0 ? <div className="panel help text-center">{t("trips_empty_body")}</div> : (
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
                 {segments.map((s) => (
-                  <SegmentCard key={s.id} s={s} trip={{ ...trip, files: data.files }} arrived={fromFamily && s.id === segmentId}
+                  <SegmentCard key={s.id} s={s} trip={trip} arrived={fromFamily && s.id === segmentId}
                     departureFocus={query?.get("panel") === "departure-plan" && s.id === segmentId} selectable={segments.length > 1} selected={picked.has(s.id)} onSelect={select}
                     onEdit={(x) => setModal({ kind: "edit", segment: x })} onMove={(x) => setModal({ kind: "move", segment: x })} onDelete={delSeg} onChanged={after} />
                 ))}
               </div>
             )}
           </Section>
-
-          <TripFiles trip={trip} files={data.files || []} segments={segments} onChanged={after} />
-          <CheckinSection segments={segments} />
-          <DocsSection tripId={trip.id} auto={trip.status === "upcoming" || trip.status === "ongoing"} />
-          <Timeline days={data.timeline} today={today} />
 
           {data.links.length > 0 && (
             <Section id="sec-links" title={t("sec_links")} count={data.links.length}>

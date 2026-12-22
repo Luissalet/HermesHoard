@@ -83,7 +83,7 @@ if (form) {
       try { parts.push(new Intl.NumberFormat(locale, { style: "currency", currency: info.currency }).format(info.price)); }
       catch { parts.push(String(info.price) + " " + info.currency); }
     }
-    return parts.filter(Boolean).join(", ");
+    return parts.filter(Boolean).join(" · ");
   }
 
   async function search() {
@@ -118,7 +118,7 @@ if (form) {
       showFilters(data.counts);
       const summary = data.count ? copy.count(data.items.length, data.count) : copy.empty;
       const unavailable = Object.entries(data.modules).filter(([, state]) => state !== "ready");
-      const availability = unavailable.map(([key, state]) => copy[key] + ", " + copy[state]);
+      const availability = unavailable.map(([key, state]) => copy[key] + " · " + copy[state]);
       status.textContent = [summary, ...availability].join("  |  ");
       results.replaceChildren(...data.items.map((row) => {
         const li = node("li");
@@ -195,15 +195,26 @@ if (form) {
 if (bar) {
   const link = node("a", "", { href: "/#search" });
   link.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
-  link.className = "h-btn h-btn-0 h-btn-s";
-  bar.prepend(link);
+  bar.append(link);
   function update() {
     const copy = labels[document.documentElement.lang] || labels.es;
     const search = new URLSearchParams(location.hash.split("?")[1] || "");
-    link.textContent = copy.back;
-    link.hidden = search.get("return") !== "search";
+    link.textContent = search.get("return") === "search" ? copy.back : copy.nav;
+    bar.querySelector(".fusion-functions").textContent = copy.functions;
   }
   new MutationObserver(update).observe(document.documentElement, { attributeFilter: ["lang"] });
   window.addEventListener("hashchange", update);
   update();
+}
+if (form || bar) {
+  document.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+    event.preventDefault();
+    if (form) {
+      if (location.hash !== "#search") location.hash = "search";
+      document.getElementById("hermes-search-input").focus();
+    } else {
+      location.assign("/#search");
+    }
+  });
 }

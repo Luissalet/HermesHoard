@@ -125,7 +125,7 @@ function DealsTab() {
                   <td className="whitespace-nowrap font-semibold">{d.store}<div className="help">{t("mail_age", { d: d.age_days })}</div></td>
                   <td style={{ minWidth: 240, maxWidth: 460 }}>
                     <div className="font-semibold">{d.title}</div>
-                    {d.kind === "campaign" && d.titles?.length > 0 && <div className="help clamp2" title={d.titles.join(", ")}>{d.titles.join(", ")}</div>}
+                    {d.kind === "campaign" && d.titles?.length > 0 && <div className="help clamp2" title={d.titles.join(" · ")}>{d.titles.join(" · ")}</div>}
                   </td>
                   <td><Discount deal={d} /></td>
                   <td className="r"><Price value={d.price} currency={d.currency} old={d.old_price} /></td>
@@ -155,7 +155,7 @@ function Unsubscribe({ info }) {
   // Shown as text on purpose: the app never opens or follows an unsubscribe link, and a click on a one-click link could unsubscribe at once.
   return (
     <details>
-      <summary className="help">{t("noise_unsub_show")}{info.one_click ? `, ${t("noise_one_click")}` : ""}</summary>
+      <summary className="help">{t("noise_unsub_show")}{info.one_click ? ` · ${t("noise_one_click")}` : ""}</summary>
       {info.http && <div className="mono mt-1 max-w-[360px] select-all break-all">{info.http}</div>}
       {info.mailto && <div className="mono mt-1 max-w-[360px] select-all break-all">{info.mailto}</div>}
     </details>
@@ -189,7 +189,7 @@ function NoiseTab() {
         <>
           <div className="kpis">
             <div className="kpi"><b className="num">{num(data.inbound, 0, lang)}</b><span>{t("noise_inbound")}</span></div>
-            <div className="kpi"><b className="num">{num(data.promotional, 0, lang)}, {num(data.promotional_share * 100, 0, lang)}%</b><span>{t("noise_promo")}</span></div>
+            <div className="kpi"><b className="num">{num(data.promotional, 0, lang)} · {num(data.promotional_share * 100, 0, lang)}%</b><span>{t("noise_promo")}</span></div>
             <div className="kpi"><b className="num">{num(data.noise_count, 0, lang)}</b><span>{t("noise_noise")}</span></div>
             <div className="kpi"><b className="num">{num(data.noise_domains, 0, lang)}</b><span>{t("noise_domains")}</span></div>
           </div>
@@ -207,7 +207,7 @@ function NoiseTab() {
                         <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: "var(--field)" }}><div style={{ width: `${Math.max(3, (r.count / biggest) * 100)}%`, height: 6, borderRadius: 3, background: "var(--accent)" }} /></div>
                         <div className="help">{num(r.share * 100, 1, lang)}%</div>
                       </td>
-                      <td className="help">{Object.entries(r.categories).map(([k, v]) => `${k} ${v}`).join(", ")}</td>
+                      <td className="help">{Object.entries(r.categories).map(([k, v]) => `${k} ${v}`).join(" · ")}</td>
                       <td><Unsubscribe info={r.unsubscribe} /></td>
                       <td className="whitespace-nowrap">{r.last_date || "—"}</td>
                       <td>{r.consumers.length ? r.consumers.map((c) => <Chip key={c} className="chip-ok">{c}</Chip>) : <Chip className="chip-amber">{t("noise_none")}</Chip>}</td>

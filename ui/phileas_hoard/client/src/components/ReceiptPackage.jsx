@@ -49,7 +49,7 @@ export function ReceiptPackage({ shipment, receipt, lang, reload }) {
   }
 
   return <div className="space-y-1">
-    {receipt.package && <p>{t.shipment}, <a className="btn-link break-words" href={receipt.package.url}>
+    {receipt.package && <p>{t.shipment} · <a className="btn-link break-words" href={receipt.package.url}>
       {receipt.package.title || t.shipment}
     </a></p>}
     <details>
@@ -81,7 +81,7 @@ function PackageQuantities({ plan, t, busy, onRecord }) {
     <summary className="font-semibold">{t.partial}</summary>
     <form className="space-y-2 py-2" onSubmit={submit}>
       {plan.lines.map((line) => <label key={line.line_id} className="flex flex-wrap items-center gap-2">
-        <span>{t.amount}, {line.title} ({line.unit})</span>
+        <span>{t.amount} · {line.title} ({line.unit})</span>
         <input type="number" step="any" min="0" value={values[line.line_id] ?? ""} disabled={busy}
           onChange={(event) => setValues({ ...values, [line.line_id]: event.target.value })} />
       </label>)}
@@ -160,10 +160,10 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
 
   if (!data?.items.length && !data?.plans.length && !error && !focusPlans) return null;
   const quantity = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
-  const amounts = (lines, field = "quantity") => lines.map((line) => line.title + ", " + quantity.format(line[field]) + " " + line.unit).join(", ");
+  const amounts = (lines, field = "quantity") => lines.map((line) => line.title + " · " + quantity.format(line[field]) + " " + line.unit).join(", ");
   const lineLinks = (lines) => <ul className="m-0 list-none space-y-0.5 p-0">
     {lines.map((line) => <li key={line.line_id}>
-      <a className="btn-link break-words" href={line.url}>{line.title}, {quantity.format(line.quantity)} {line.unit}</a>
+      <a className="btn-link break-words" href={line.url}>{line.title} · {quantity.format(line.quantity)} {line.unit}</a>
     </li>)}
   </ul>;
   const orders = new Map((data?.items || []).map((item) => [item.shipment, item.title || t.receipt]));
@@ -180,9 +180,9 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
             return <li key={plan.order.shipment} className="space-y-1">
               <a className="btn-link break-words" href={plan.order.url}>{plan.order.title || t.receipt}</a>
               {lineLinks(plan.lines)}
-              {received.length > 0 && <p className="help">{t.received}, {amounts(received, "received")}</p>}
+              {received.length > 0 && <p className="help">{t.received} · {amounts(received, "received")}</p>}
               {pending.length > 0 ? <>
-                <p className="help">{t.remaining}, {amounts(pending, "remaining")}</p>
+                <p className="help">{t.remaining} · {amounts(pending, "remaining")}</p>
                 <Busy className="btn btn-sm min-h-11" type="button" disabled={!!busy}
                   busy={busy === plan.order.shipment} onClick={() => void record(plan.order.shipment)}>{t.receive}</Busy>
               </> : <p className="help">{t.receivedAll}</p>}
@@ -200,12 +200,12 @@ export function PackageReceipts({ shipment, lang, focusPlans = false }) {
         </a>
         <ul className="panel m-0 list-none space-y-2">
           {data.items.map((item) => <li key={item.shipment + ":" + item.receipt}>
-            <a className="btn-link break-words" href={item.url}>{item.title || t.receipt}</a>{", "}
+            <a className="btn-link break-words" href={item.url}>{item.title || t.receipt}</a>{" · "}
             <time dateTime={item.received_at}>{clock(Date.parse(item.received_at) / 1000, lang)}</time>
             {lineLinks(item.lines)}
             {item.inventory.map((ref) => {
               const address = familyRefAddress(ref);
-              return <p className="help" key={address}>{t.inventory}, <FamilyLinks className="break-all" lang={lang}>{address}</FamilyLinks></p>;
+              return <p className="help" key={address}>{t.inventory} · <FamilyLinks className="break-all" lang={lang}>{address}</FamilyLinks></p>;
             })}
             <ReceiptLedgerHandoff shipment={item.shipment} receipt={{ id: item.receipt, lines: item.lines, handoffs: item.ledger }}
               currency={item.currency} lang={lang} onSaved={refresh} />

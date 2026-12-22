@@ -36,7 +36,7 @@ export default function PersonNameEditor({ person, tripId, tripTitle, onChanged 
     <button type="button" className="btn btn-sm" aria-expanded={open}
       aria-label={`${t("exp_person_rename")}: ${person.name} (${person.id})`} onClick={() => setOpen(!open)}>{t("exp_person_rename")}</button>
     {open && <form className="mt-2 space-y-2" onSubmit={save} aria-label={t("exp_person_rename")}>
-      <p className="help break-words">{tripTitle}, {tripId}<br />{person.name}, {person.id}</p>
+      <p className="help break-words">{tripTitle} · {tripId}<br />{person.name} · {person.id}</p>
       <p className="help">{t("exp_person_rename_help")}</p>
       <Field label={t("exp_person_new_name")}><input className="field" required maxLength={40} value={form.draft.name}
         onChange={(event) => form.set("name", event.target.value)} /></Field>

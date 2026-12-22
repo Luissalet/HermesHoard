@@ -32,10 +32,10 @@ function Outcome({ handoff, receipt, ledger, currency, lang, scale, t }) {
   const { amounts, applied } = receiptOutcome(handoff.details, receipt.lines, scale);
   const quantity = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 12 });
   return <div className="space-y-1" data-receipt-outcome={handoff.operation}>
-    <p><strong>{ledger ? t.ledgerOutcome : t.inventoryOutcome}</strong>, {t.saved} ·{" "}
+    <p><strong>{ledger ? t.ledgerOutcome : t.inventoryOutcome}</strong> · {t.saved} ·{" "}
       <FamilyLinks className="break-all" lang={lang}>{familyRefAddress(handoff.result)}</FamilyLinks>
     </p>
-    {handoff.document && <p>{t.document}, <FamilyLinks className="break-all" lang={lang}>{familyRefAddress(handoff.document)}</FamilyLinks></p>}
+    {handoff.document && <p>{t.document} · <FamilyLinks className="break-all" lang={lang}>{familyRefAddress(handoff.document)}</FamilyLinks></p>}
     {ledger && (amounts.matched !== null || amounts.remaining !== null) && <dl className="flex flex-wrap gap-x-6 gap-y-1">
       {Object.entries(amounts).filter(([, amount]) => amount !== null).map(([field, amount]) =>
         <div key={field}><dt>{t[field]}</dt><dd className="m-0 num">{money(amount, currency, lang)}</dd></div>)}
@@ -44,7 +44,7 @@ function Outcome({ handoff, receipt, ledger, currency, lang, scale, t }) {
       <p>{t.applied}</p>
       <ul className="m-0 list-none p-0">
         {applied.map((line, index) => <li key={line.line_id + ":" + index}>
-          {line.title}, {quantity.format(line.quantity)} {line.unit}
+          {line.title} · {quantity.format(line.quantity)} {line.unit}
         </li>)}
       </ul>
     </div> : <p>{t.noApplied}</p>)}
@@ -112,7 +112,7 @@ function Action({ shipment, receipt, currency, lang, ledger, onSaved }) {
       {ledger && <FamilyDestination shipment={shipment} kind="document" lang={lang}
         value={document} onChange={setDocument} disabled={busy} />}
       {payableLines.map((line) => <label key={line.line_id} className="grid min-w-0 gap-1">
-        <span>{t.paid}, {line.title || line.line_id} ({currency})</span>
+        <span>{t.paid} · {line.title || line.line_id} ({currency})</span>
         <input type="number" step={1 / scale} min="0" value={payments[line.line_id] ?? ""}
           onChange={(event) => setPayments({ ...payments, [line.line_id]: event.target.value })} />
       </label>)}

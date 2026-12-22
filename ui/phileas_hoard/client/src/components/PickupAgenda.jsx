@@ -80,10 +80,10 @@ export default function PickupAgenda({ shipment, lang }) {
         {agenda.result ? t.update : t.add}
       </Busy>
     </form>}
-    {agenda?.result && <p className="help">{t.linked}{", "}
+    {agenda?.result && <p className="help">{t.linked}{" · "}
       <FamilyLinks className="break-all" lang={lang}>{agenda.result.uri}</FamilyLinks>
     </p>}
-    {agenda?.change && <p className="help">{t.changed}{", "}{t[agenda.change.state]}</p>}
+    {agenda?.change && <p className="help">{t.changed}{" · "}{t[agenda.change.state]}</p>}
     {message && <p className="help" role={message === "pending" ? "status" : "alert"}>{t[message]}</p>}
   </div>;
 }

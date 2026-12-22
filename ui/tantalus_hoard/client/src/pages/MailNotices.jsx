@@ -89,13 +89,13 @@ function Rules({ rules, shops }) {
                 <Chip className={KIND_CLS[kind]}>{t(`ntc_kind_${kind}`)}</Chip>
                 <span className="help">{(rules.alert_for[kind] || []).length ? t("ntc_alert_as", { types: rules.alert_for[kind].map((x) => t(`ev_${x}`)).join(" / ") }) : t("ntc_ends_alerts")}</span>
               </div>
-              <div className="help">{phrases.map((p) => `«${p}»`).join(", ")}</div>
+              <div className="help">{phrases.map((p) => `«${p}»`).join(" · ")}</div>
             </div>
           ))}
         </div>
         <div>
           <span className="label">{t("ntc_personal")}</span>
-          <div className="help">{rules.personal.map((p) => `«${p}»`).join(", ")}</div>
+          <div className="help">{rules.personal.map((p) => `«${p}»`).join(" · ")}</div>
         </div>
         <div>
           <span className="label">{t("ntc_shops")}</span>
@@ -185,7 +185,7 @@ export default function MailNotices() {
                   <td style={{ minWidth: 240, maxWidth: 440 }}>
                     <div className="font-semibold clamp2" title={n.subject}>{n.subject}</div>
                     {n.title && n.title !== n.subject && <div className="help clamp2">{n.title}</div>}
-                    <div className="help">«{n.phrase}»{n.personal ? `, ${t("ntc_personal_mail")}` : ""}</div>
+                    <div className="help">«{n.phrase}»{n.personal ? ` · ${t("ntc_personal_mail")}` : ""}</div>
                   </td>
                   <td><Chip className={KIND_CLS[n.kind]}>{t(`ntc_kind_${n.kind}`)}</Chip></td>
                   <td className="r"><Price value={n.price} currency={n.currency || "EUR"} old={n.old_price} /></td>
@@ -193,7 +193,7 @@ export default function MailNotices() {
                     {n.target_id ? (
                       <div className="space-y-0.5">
                         <a href={`#/target/${encodeURIComponent(n.target_id)}`} className="font-semibold">{n.target_label || n.title}</a>
-                        <div className="help">{t(`ntc_how_${n.match_how}`)}{n.match_score ? `, ${n.match_score}` : ""}</div>
+                        <div className="help">{t(`ntc_how_${n.match_how}`)}{n.match_score ? ` · ${n.match_score}` : ""}</div>
                         {n.url && <ExtLink href={n.url}>{t("open")}</ExtLink>}
                       </div>
                     ) : n.status === "ignored" ? <span className="help">—</span> : <AssignBox notice={n} targets={targets.data?.targets || []} onDone={reload} />}

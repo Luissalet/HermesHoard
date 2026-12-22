@@ -3,18 +3,18 @@ export const STATUSES = ["ordered", "label_created", "not_found", "in_transit", 
 
 // colour + chip class + 24x24 stroke icon path per status
 export const STATUS_META = {
-  ordered: { color: "var(--hoard-tinta-2)", cls: "", icon: "M6 3h12l2 4v14H4V7zM4 7h16M9 11h6" },
-  label_created: { color: "var(--hoard-tinta-2)", cls: "", icon: "M4 6h16v12H4zM8 10h8M8 14h5" },
-  not_found: { color: "var(--hoard-tinta-2)", cls: "", icon: "M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5" },
-  in_transit: { color: "var(--hoard-tinta-2)", cls: "chip-info", icon: "M2 7h11v9H2zM13 10h5l3 3v3h-8zM6 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" },
-  customs: { color: "var(--hoard-tinta-2)", cls: "chip-amber", icon: "M4 21V4M4 4h13l-2 4 2 4H4" },
-  out_for_delivery: { color: "var(--hoard-tinta-2)", cls: "chip-accent", icon: "M3 11l9-7 9 7v9H3zM9 20v-6h6v6" },
-  available_for_pickup: { color: "var(--hoard-acento-tinta)", cls: "chip-amber", icon: "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10" },
-  failed_attempt: { color: "var(--hoard-peligro-tinta)", cls: "chip-danger", icon: "M12 3l10 18H2zM12 10v5M12 18h.01" },
-  exception: { color: "var(--hoard-peligro-tinta)", cls: "chip-danger", icon: "M12 3l10 18H2zM12 10v5M12 18h.01" },
-  delivered: { color: "var(--hoard-tinta-2)", cls: "chip-ok", icon: "M5 12l5 5 9-10" },
-  returned: { color: "var(--hoard-peligro-tinta)", cls: "chip-danger", icon: "M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3" },
-  unknown: { color: "var(--hoard-tinta-2)", cls: "", icon: "M12 12h.01M12 8a2 2 0 011 3.7" },
+  ordered: { color: "#9aa9a5", cls: "", icon: "M6 3h12l2 4v14H4V7zM4 7h16M9 11h6" },
+  label_created: { color: "#9aa9a5", cls: "", icon: "M4 6h16v12H4zM8 10h8M8 14h5" },
+  not_found: { color: "#9aa9a5", cls: "", icon: "M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5" },
+  in_transit: { color: "#5fa8d3", cls: "chip-info", icon: "M2 7h11v9H2zM13 10h5l3 3v3h-8zM6 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" },
+  customs: { color: "#d4a843", cls: "chip-amber", icon: "M4 21V4M4 4h13l-2 4 2 4H4" },
+  out_for_delivery: { color: "#3fb8a8", cls: "chip-accent", icon: "M3 11l9-7 9 7v9H3zM9 20v-6h6v6" },
+  available_for_pickup: { color: "#e0a43a", cls: "chip-amber", icon: "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10" },
+  failed_attempt: { color: "#e5604b", cls: "chip-danger", icon: "M12 3l10 18H2zM12 10v5M12 18h.01" },
+  exception: { color: "#e5604b", cls: "chip-danger", icon: "M12 3l10 18H2zM12 10v5M12 18h.01" },
+  delivered: { color: "#4a9e6d", cls: "chip-ok", icon: "M5 12l5 5 9-10" },
+  returned: { color: "#b56a5c", cls: "chip-danger", icon: "M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3" },
+  unknown: { color: "#9aa9a5", cls: "", icon: "M12 12h.01M12 8a2 2 0 011 3.7" },
 };
 
 export const FINAL = new Set(["delivered", "returned"]);

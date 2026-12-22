@@ -72,9 +72,9 @@ export default function PurchasePackagePlans({ shipment, order, lang, reload }) 
     {plans.length > 0 && <ul className="m-0 list-none space-y-2 p-0">
       {plans.map((plan) => <li key={plan.package.shipment}>
         <a className="btn-link break-words" href={plan.package.url}>{plan.package.title || t.package}</a>
-        <p className="help">{plan.lines.map((line) => line.title + ", " + quantity.format(line.quantity) + " " + line.unit).join(", ")}</p>
+        <p className="help">{plan.lines.map((line) => line.title + " · " + quantity.format(line.quantity) + " " + line.unit).join(", ")}</p>
         <button type="button" className="btn btn-sm min-h-11" disabled={busy} onClick={() => selectPackage(plan.package)}
-          aria-label={t.edit + ", " + (plan.package.title || t.package)}>{t.edit}</button>
+          aria-label={t.edit + " · " + (plan.package.title || t.package)}>{t.edit}</button>
       </li>)}
     </ul>}
     <details ref={editor}>
@@ -85,7 +85,7 @@ export default function PurchasePackagePlans({ shipment, order, lang, reload }) 
         {canFill && <button className="btn btn-sm min-h-11" type="button" disabled={busy}
           onClick={() => setDraft((values) => fillMissingQuantities(toFill, values))}>{t.fill}</button>}
         {order.lines.map((line) => <label key={line.line_id} className="flex flex-wrap items-center gap-2">
-          <span>{t.quantity}, {line.title || line.line_id} ({line.unit})</span>
+          <span>{t.quantity} · {line.title || line.line_id} ({line.unit})</span>
           <input type="number" step="any" min="0" value={draft[line.line_id] ?? ""} disabled={busy}
             onChange={(event) => setDraft({ ...draft, [line.line_id]: event.target.value })} />
         </label>)}

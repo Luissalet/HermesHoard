@@ -142,7 +142,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
           data-hoard-arrived={line.line_id === lineId && !receiptFound ? "" : undefined}>
           <strong className="break-words">{line.title || line.line_id}</strong>{" "}
           <CopyButton text={familyRefAddress(line.reference)} label={t.lineLink} />
-          {line.item.uri !== line.reference.uri && <p className="help">{t.source}, <FamilyLinks className="break-all" lang={lang}>
+          {line.item.uri !== line.reference.uri && <p className="help">{t.source} · <FamilyLinks className="break-all" lang={lang}>
             {familyRefAddress(line.item)}
           </FamilyLinks></p>}
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
@@ -151,7 +151,7 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
             {line.extra_received > 0 && <div><dt className="help">{t.surplus}</dt><dd className="m-0">{number.format(line.extra_received)} {line.unit}</dd></div>}
           </dl>
           {line.pending > 0 && <label className="flex flex-wrap items-center gap-2">
-            <span>{t.quantity}, {line.title || line.line_id}</span>
+            <span>{t.quantity} · {line.title || line.line_id}</span>
             <input type="number" step="any" min="0" form={draftForm} value={values[line.line_id] ?? ""} disabled={busy}
               onChange={(event) => setValues({ ...values, [line.line_id]: event.target.value })} />
           </label>}
@@ -182,8 +182,8 @@ export default function PurchaseLines({ shipment, lang, focus, receiptId, lineId
             <a className="btn-link" href={receipt.url + (pendingPage ? "&pending_page=" + encodeURIComponent(pendingPage) : "") + (lineId ? "&line=" + encodeURIComponent(lineId) : "") + historySuffix}>
               <time dateTime={receipt.received_at}>{clock(Date.parse(receipt.received_at) / 1000, lang)}</time>
             </a>{" "}
-            <CopyButton text={new URL(receipt.url, window.location.origin).href} label={t.link} />{", "}
-            {receipt.lines.map((line) => (line.title || line.line_id) + ", " + number.format(line.quantity) + " " + line.unit).join(", ")}
+            <CopyButton text={new URL(receipt.url, window.location.origin).href} label={t.link} />{" · "}
+            {receipt.lines.map((line) => (line.title || line.line_id) + " · " + number.format(line.quantity) + " " + line.unit).join(", ")}
             <ReceiptPackage shipment={shipment} receipt={receipt} lang={lang} reload={reload} />
             <ReceiptHandoff shipment={shipment} receipt={receipt} currency={order.currency} lang={lang}
               onSaved={reload} />

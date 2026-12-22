@@ -78,14 +78,14 @@ export function WebTable({t,rules={}}){
     </form>
     <ErrorBox error={error}/>
     {report&&<section aria-live="polite" className="min-w-0 space-y-2">
-      {report.document_format==="json"&&<p className="break-all">JSON, {report.json_pointer||t("raíz","root")}</p>}
-      <strong>{report.matched} {t("coincidencias","matches")}, {report.count} {t("filas en el archivo","file rows")}, {report.columns} {t("columnas","columns")}</strong>
-      <p><ExtLink href={report.url}>{t("Fuente","Source")} ↗</ExtLink> <small>SHA-256, {report.file_sha256}</small></p>
+      {report.document_format==="json"&&<p className="break-all">JSON · {report.json_pointer||t("raíz","root")}</p>}
+      <strong>{report.matched} {t("coincidencias","matches")} · {report.count} {t("filas en el archivo","file rows")} · {report.columns} {t("columnas","columns")}</strong>
+      <p><ExtLink href={report.url}>{t("Fuente","Source")} ↗</ExtLink> <small>SHA-256 · {report.file_sha256}</small></p>
       {stat&&<div className="space-y-2">
-        <p>{t("Suma","Sum")} {stat.sum}, {t("Media","Mean")} {stat.mean}</p>
+        <p>{t("Suma","Sum")} {stat.sum} · {t("Media","Mean")} {stat.mean}</p>
         <div className="ss-actions">{["minimum","maximum"].map(key=>
           <button disabled={busy} key={key} className="btn" onClick={()=>load({...report.request,offset:stat[key].offset,column:stat.column})}>
-            {key==="minimum"?t("Mínimo","Minimum"):t("Máximo","Maximum")} {stat[key].value}, {t("fila","row")} {stat[key].number}
+            {key==="minimum"?t("Mínimo","Minimum"):t("Máximo","Maximum")} {stat[key].value} · {t("fila","row")} {stat[key].number}
           </button>)}</div>
       </div>}
       <div style={{overflow:"auto",maxHeight:"54vh"}}>
@@ -105,7 +105,7 @@ export function WebTable({t,rules={}}){
         {report.next_offset!=null&&<button disabled={busy} className="btn" onClick={()=>load({...report.request,offset:report.next_offset})}>{t("Más filas","More rows")}</button>}
         {report.next_column!=null&&<button disabled={busy} className="btn" onClick={()=>load({...report.request,column:report.next_column})}>{t("Más columnas","More columns")}</button>}
       </div>
-      {detail?.verified&&<div><strong>{t("Registro cotejado","Record checked")}, [{detail.start}, {detail.end})</strong><blockquote>{detail.text}</blockquote></div>}
+      {detail?.verified&&<div><strong>{t("Registro cotejado","Record checked")} · [{detail.start}, {detail.end})</strong><blockquote>{detail.text}</blockquote></div>}
     </section>}
   </details>;
 }

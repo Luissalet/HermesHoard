@@ -15,7 +15,7 @@ function BarRows({ rows, max }) {
             <span className="bar-range" style={{ left: `${(r.min / max) * 100}%`, width: `${Math.max(((r.max - r.min) / max) * 100, 1.5)}%` }} />
             <span className="bar-median" style={{ left: `calc(${(r.median / max) * 100}% - 1px)` }} />
           </div>
-          <span className="help num whitespace-nowrap">{r.min}–{r.max} {t("d")}, {t("median")} {num(r.median, 0, lang)}, n={r.n}</span>
+          <span className="help num whitespace-nowrap">{r.min}–{r.max} {t("d")} · {t("median")} {num(r.median, 0, lang)} · n={r.n}</span>
         </div>
       ))}
     </div>
@@ -68,17 +68,16 @@ function Stats() {
   );
 }
 
-export default function Historial({ query }) {
-  const { t, lang, refreshDash } = useApp();
-  const filters = ["delivered", "closed", "all", "archived", "history"];
-  const [filter, setFilter] = useState(filters.includes(query?.get("ver")) ? query.get("ver") : "delivered");
+export default function Historial() {
+  const { t, lang } = useApp();
+  const [filter, setFilter] = useState("delivered");
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => { const id = setTimeout(() => setQ(text.trim()), 300); return () => clearTimeout(id); }, [text]);
-  const { data, error, loading, reload } = useLoad(() => api.call("shipments_list", { filter, text: q || undefined, limit: 200 }), [filter, q]);
+  const { data, error, loading } = useLoad(() => api.call("shipments_list", { filter, text: q || undefined, limit: 200 }), [filter, q]);
   const rows = data?.shipments || [];
   const open = (id) => { window.location.hash = `#/envio/${encodeURIComponent(id)}`; };
-  const expect = async (id) => { await api.call("shipment_update", { shipment: id, archived: false }); await reload(); refreshDash(); };
+  const filters = ["delivered", "all", "archived", "history"];
   return (
     <div className="space-y-6">
       <header>
@@ -109,7 +108,7 @@ export default function Historial({ query }) {
                   const d = s.delivered_ts ? dayLabel(new Date(s.delivered_ts * 1000), lang, { year: true }) : s.eta_from ? `${t("eta_short")} ${dayLabel(s.eta_from, lang)}` : "—";
                   return (
                     <tr key={s.id} className="row-link" tabIndex={0} onClick={() => open(s.id)} onKeyDown={(e) => { if (e.key === "Enter") open(s.id); }}>
-                      <td style={{ minWidth: 180 }}><a href={`#/envio/${encodeURIComponent(s.id)}`} onClick={(e) => e.stopPropagation()} style={{ color: "var(--ink)" }}>{s.label || s.item || s.tracking_number}</a>{s.tracking_number ? <div className="help mono">{s.tracking_number}</div> : null}{filter === "closed" && <div className="pt-1"><button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); void expect(s.id); }}>{t("still_expect")}</button></div>}</td>
+                      <td style={{ minWidth: 180 }}><a href={`#/envio/${encodeURIComponent(s.id)}`} onClick={(e) => e.stopPropagation()} style={{ color: "var(--ink)" }}>{s.label || s.item || s.tracking_number}</a>{s.tracking_number ? <div className="help mono">{s.tracking_number}</div> : null}</td>
                       <td>{s.merchant || "—"}</td>
                       <td>{s.carrier_name || s.carrier || "—"}</td>
                       <td><StatusPill status={s.status} label={s.status_label} /></td>

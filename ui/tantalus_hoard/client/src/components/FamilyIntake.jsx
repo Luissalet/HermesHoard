@@ -2,12 +2,12 @@ import React, { useState } from "react";
 import FamilyLinks from "./FamilyLinks.jsx";
 
 const labels = {
-  es: { title: "Vigilar algo que ya tienes guardado", query: "Buscar en la memoria", search: "Buscar", loading: "Buscando…",
-    empty: "No hay fichas que coincidan.", error: "La memoria no contesta: necesita el Hub encendido.",
+  es: { title: "Desde la familia", query: "Buscar en la memoria central", search: "Buscar", loading: "Buscando…",
+    empty: "No hay fichas que coincidan.", error: "La memoria central no ha podido contestar.",
     watch: "Vigilar", creating: "Creando vigilante…", failed: "No se ha podido abrir el vigilante. Vuelve a intentarlo.",
     cached: "Resultados de la última consulta guardada" },
-  en: { title: "Watch something you already have", query: "Search the memory", search: "Search", loading: "Searching…",
-    empty: "No matching records.", error: "The memory does not answer: it needs the Hub on.",
+  en: { title: "From the family", query: "Search central memory", search: "Search", loading: "Searching…",
+    empty: "No matching records.", error: "Central memory could not answer.",
     watch: "Watch", creating: "Creating watcher…", failed: "The watcher could not be opened. Try again.",
     cached: "Results from the last saved lookup" },
 };
@@ -55,9 +55,9 @@ export default function FamilyIntake({ lang, onCreated }) {
     }
   }
 
-  return <details>
-    <summary className="cursor-pointer font-semibold" style={{ lineHeight: "40px" }}>{copy.title}</summary>
-    <form className="flex flex-wrap items-end gap-2 pb-3" onSubmit={search}>
+  return <details className="panel space-y-3">
+    <summary className="cursor-pointer font-semibold">{copy.title}</summary>
+    <form className="flex flex-wrap items-end gap-2" onSubmit={search}>
       <label className="grid min-w-0 flex-1 basis-52 gap-1">
         {copy.query}
         <input className="field" name="query" type="search" required />

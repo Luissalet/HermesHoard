@@ -12,7 +12,7 @@ function TripFacts({ item, label, t }) {
     <dd className="help m-0 break-all">{item.id}</dd>
     <dd className="help m-0 break-words">{item.destination_label || item.destination || "—"}</dd>
     <dd className="help m-0">{item.start_date || "—"} – {item.end_date || "—"}</dd>
-    <dd className="help m-0">{item.segments == null ? "—" : segCount(t, item.segments)}, {item.expenses == null ? "—" : t(item.expenses === 1 ? "trip_merge_expense_1" : "trip_merge_expense_n", { n: item.expenses })}, {item.currency || "—"}</dd>
+    <dd className="help m-0">{item.segments == null ? "—" : segCount(t, item.segments)} · {item.expenses == null ? "—" : t(item.expenses === 1 ? "trip_merge_expense_1" : "trip_merge_expense_n", { n: item.expenses })} · {item.currency || "—"}</dd>
   </div>;
 }
 
@@ -64,7 +64,7 @@ export default function TripMerge({ trip, others, onClose, onSaved }) {
     </div> : <form className="space-y-3" onSubmit={submit}>
       <Field label={t("trip_merge_pick")}>
         <select className="field" value={other} disabled={busy} onChange={(event) => setOther(event.target.value)}>
-          {others.map((item) => <option key={item.id} value={item.id}>{item.title}, {item.start_date || "—"} – {item.end_date || "—"}, {item.id}</option>)}
+          {others.map((item) => <option key={item.id} value={item.id}>{item.title} · {item.start_date || "—"} – {item.end_date || "—"} · {item.id}</option>)}
         </select>
       </Field>
       <dl className="m-0 grid gap-4 md:grid-cols-2">

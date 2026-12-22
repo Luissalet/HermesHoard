@@ -32,7 +32,7 @@ function JobRow({ job, onChanged }) {
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="font-semibold" style={{ overflowWrap: "anywhere" }}>{job.name}</div>
-          <div className="help">{job.shop_name}{job.price != null && <>, <Price value={job.price} currency="EUR" /></>}</div>
+          <div className="help">{job.shop_name}{job.price != null && <> · <Price value={job.price} currency="EUR" /></>}</div>
         </div>
         <Switch checked={job.enabled} disabled={busy.enabled} label={t("cart_enabled")} onChange={(on) => update("enabled", { enabled: on })} />
       </div>
@@ -47,7 +47,7 @@ function JobRow({ job, onChanged }) {
         <span className="help">{t("cart_last", { when: age(job.beat_age_s, t), n: job.checks || 0 })}</span>
       </div>
       {job.kind === "list" && (
-        <div className="help">{t("cart_takes")}: {(job.match || []).join(", ")}{job.max_total != null && <>, {t("cart_up_to")} <Price value={job.max_total} currency="EUR" /></>}</div>
+        <div className="help">{t("cart_takes")}: {(job.match || []).join(" · ")}{job.max_total != null && <> · {t("cart_up_to")} <Price value={job.max_total} currency="EUR" /></>}</div>
       )}
       {job.stage && job.detail && <div className="help">{job.detail}</div>}
       <div className="flex flex-wrap items-center gap-2">
