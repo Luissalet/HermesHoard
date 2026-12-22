@@ -50,133 +50,15 @@ Los mapas se dibujan aquí, con datos de [Natural Earth](https://www.naturaleart
 
 ## Qué hace
 
-Las opciones de investigación web, comparación de precios y tiendas están en [Investigación, comparación y tiendas](docs/GUIDE.es.md).
+- **Hoy en Hermes** reúne los envíos que esperan algo de ti, los viajes cercanos y los avisos vigentes de productos. **Buscar** encuentra envíos, viajes, vigilantes y productos desde cualquier página (Ctrl+K).
+- **Productos.** Vigila tiendas en busca de reposiciones, bajadas de precio, reservas y lanzamientos. Compara precios con envío a España, busca en otras tiendas y en anuncios de segunda mano, lee el correo de las tiendas y las cuentas de X que elijas, y avisa cuando una oferta se acaba. Cada aviso dice cuánto se fía de la lectura.
+- **Cesta.** Una extensión del navegador añade una unidad cuando se activa el botón de compra y llega hasta el botón de pagar, donde se detiene. Hermes nunca paga.
+- **Envíos.** Crea los paquetes a partir del correo o de un número, estima la entrega, pone delante los que te esperan (aduanas, dirección, recogida) y cierra solos aquellos de los que ya nadie escribe.
+- **Pedidos.** Lo pedido, lo recibido y lo pendiente línea por línea, con entregas parciales que van al inventario o a la despensa y se concilian con el pago en las cuentas.
+- **Viajes.** Reservas leídas del correo o añadidas a mano, tarjetas de embarque, preparativos con fecha, recordatorios de facturación y salida, presupuesto y gastos compartidos.
+- **Avisos** por Windows, ntfy, Telegram, correo o el servicio de avisos del Hub.
 
-**Hoy en Hermes** reúne envíos con acciones pendientes o entrega prevista hoy, viajes próximos y avisos vigentes de productos. Cada bloque lleva a la ficha correspondiente.
-
-Un envío que se retrasa se avisa una vez. Los envíos leídos del correo de los que nadie vuelve a escribir se cierran solos y pasan al historial: a los 4 días de estar en reparto, a los 5 de acabar el plazo de recogida, o tras 30 días sin noticias (60 si vienen de fuera de Europa o están en aduanas) cuando la fecha prevista pasó hace dos semanas. Un correo nuevo lo devuelve.
-
-**Buscar en Hermes** encuentra envíos, viajes, tramos, vigilantes y productos por texto, referencias o número de seguimiento. Puedes filtrar por tipo y ver datos como la tienda, la fecha o el precio en la fila. Al volver de una ficha se recuperan la consulta y el filtro.
-Puedes guardar una búsqueda con su filtro de tipo y volver a ejecutarla desde la portada.
-Usa **Ctrl+K** desde cualquiera de los módulos para ir a Buscar. Las flechas recorren los resultados e Intro abre la ficha. También puedes buscar por la dirección exacta de Hermes.
-
-**Fichas recientes** conserva las seis últimas fichas que has abierto desde Buscar en ese navegador. Puedes abrirlas otra vez o borrar la lista desde ahí.
-
-Cuando llega un pedido de la familia, **Líneas del pedido** muestra la cantidad pedida, recibida y pendiente. Registra cada entrega en la misma ficha de envío. Usa **Vincular paquete** para asociar una recepción parcial con su ficha de transportista. El paquete muestra las recepciones que trajo. Usa **Planificar un paquete** para repartir las cantidades previstas entre varias fichas de transporte antes de recibirlas. El pedido muestra lo que sigue sin repartir y permite rellenarlo en el siguiente paquete. Si un pedido de la familia trae el reparto y sus números de seguimiento, Hermes incorpora las fichas y sus cantidades al recibirlo. Usa **Registrar lo previsto** para anotar el resto, o **Registrar otras cantidades** si el paquete trae una cantidad distinta. La recepción queda enlazada al paquete y a las líneas originales del pedido.
-
-Desde una entrega registrada puedes enviar las cantidades a la despensa o al inventario y conciliar lo pagado con un movimiento del libro de cuentas. La recepción conserva el enlace que devuelve el destino. Usa **Enviar recepciones a inventario** para enviar varias entregas parciales del pedido a la misma ubicación con una sola acción. Desde la ficha del paquete, solo se envían sus recepciones y se muestran sus enlaces confirmados. Cada recepción del paquete también permite conciliar lo pagado y abrir el movimiento confirmado.
-
-Desde el panel de recogida puedes añadir la fecha a Agenda. Los cambios que devuelve Agenda actualizan la fecha y el estado del hito en el envío original.
-
-Si una transferencia sigue en curso o se pierde su respuesta, abre el envío y pulsa **Reanudar** en **Envíos a la familia**. Hermes conserva la petición original y permite abrir el destino cuando se confirma.
-
-En los formularios del envío puedes buscar por nombre una ubicación, un movimiento o un proyecto de Atlas, o pegar su dirección de familia.
-
-Abre **Recorrido de la línea** bajo un artículo del pedido para ver las cantidades previstas por paquete y todas sus entregas registradas. Puedes abrir el paquete o su recepción desde el recorrido. **Copiar enlace de la línea** copia una dirección de familia que abre ese recorrido. El artículo de origen conserva el localizador enviado por su aplicación. En la ficha del paquete, cada artículo previsto o recibido abre el recorrido de su línea. Usa **Cambiar cantidad pedida** en el recorrido para ajustar el pedido, incluso a cero. Las entregas registradas y las previsiones de los paquetes se conservan, y el cambio figura en el recorrido. Cuando otra aplicación de la familia envía un pedido revisado, el cambio de cantidad se guarda con un enlace al pedido de origen.
-
-**Hoy** abre directamente las líneas pendientes de recibir y las que han recibido más de lo pedido. Cada línea muestra su cantidad de más. El aviso se mantiene mientras queden cantidades por registrar, aunque el transportista ya haya marcado el paquete como entregado. Si el paquete tiene cantidades previstas por registrar, Hoy abre directamente esa sección y muestra el resto del pedido por separado.
-
-Usa **Añadir línea** desde un envío para anotar los artículos que has pedido. Asocia su proyecto de Atlas para enviar las recepciones a otras aplicaciones de la familia.
-
-Al conciliar una recepción, puedes buscar o pegar la referencia de un justificante. La ficha enlaza el documento enviado a Ledger y el movimiento que este confirma.
-
-Copia el enlace de una recepción para abrir esa entrega concreta dentro del envío.
-
-Abre **Ver todas las recepciones pendientes** desde Hoy para consultar las líneas y cantidades que aún faltan, incluidas las de pedidos que quedan fuera del resumen. **Historial de recepciones** permite buscar por envío, pedido, artículo o número de seguimiento y abrir cada entrega parcial, incluidas las de pedidos completados. Filtra las recepciones con envíos por resolver o con alguna confirmación. Desde el historial puedes abrir el paquete vinculado, el pedido de origen en su app y las fichas confirmadas de inventario o conciliación. **Ver historial del paquete** abre sus recepciones y conserva el filtro al volver de una de ellas. También puedes volver a consultar un envío pendiente. **Volver al historial de recepciones** recupera la búsqueda, el filtro y la recepción cuando vuelves desde el envío.
-
-Los envíos confirmados muestran las cantidades que ha aplicado el inventario y los importes conciliado y pendiente que devuelve Ledger, cuando el destino facilita esos datos.
-
-Usa **Rellenar cantidades pendientes** para preparar una entrega. Lo que ya has escrito se conserva y puedes ajustar el borrador antes de registrarlo.
-
-Usa **Corregir cantidades** en una entrega registrada para volver a calcular lo pendiente. La recepción mantiene su enlace y muestra las cantidades anteriores junto con los envíos a la familia ya confirmados.
-
-Usa **Vincular artículo** en una línea de pedido para elegir su ficha en el inventario o la despensa. Las nuevas transferencias de esa línea usan la referencia del artículo vinculado.
-
-Al abrir un envío desde **Recepciones pendientes**, puedes volver a su posición en la lista con **Volver a recepciones pendientes**. Si pulsas en un artículo, se enfoca el campo de cantidad de esa línea y puedes volver a ella mientras siga pendiente.
-
-Usa **Copiar de otro viaje** en Preparativos para reutilizar una lista. Las tareas copiadas quedan abiertas y, si ambos viajes tienen fecha de inicio, conservan la distancia de cada vencimiento al inicio.
-
-Usa **Añadir a Agenda** en un preparativo fechado para enlazar su recordatorio. Los cambios de fecha y estado que devuelve Agenda se aplican al preparativo en Hermes.
-
-Abre **Aviso de salida** en un tramo y elige cuándo quieres ponerte en marcha. La hora se muestra en la zona horaria de tu dispositivo. Puedes completar o cancelar el aviso desde el mismo panel. Usa **Añadir aviso a Agenda** para publicarlo. El panel enlaza al hito confirmado y recoge los cambios de hora y estado que devuelve Agenda.
-
-Desde **Hoy** puedes abrir directamente el aviso de salida dentro de su tramo. Aparecen los avisos pendientes que vencen en las próximas 24 horas o llevan hasta 24 horas vencidos.
-
-Los avisos fechados de **Hoy** muestran y abren el preparativo pendiente que vence primero en cada viaje.
-
-Abre **Ver todos los preparativos** desde Hoy para filtrar los pendientes de tus viajes. Puedes abrir una tarea en su ficha o completarla desde la lista. **Volver a preparativos** recupera el filtro y vuelve a la tarea si sigue pendiente.
-
-Usa **Enviar pendientes con fecha a Agenda** para publicarlos juntos desde el viaje. El panel indica cuántos están confirmados, en curso o con error.
-
-**Productos: vigilancia de tiendas**
-
-En **Mis búsquedas** (`/products/#/spaces`), crea una tarjeta por tema. Cada una tiene sus propios resultados, favoritos, novedades y descartes. Las tarjetas de catálogo usan precios en euros y el índice de Hermes. Con el planificador activo se revisan cada 15 minutos. La primera lectura es silenciosa y el buzón registra nuevas coincidencias y mínimos personales. Las tarjetas web permiten guardar enlaces, anotar procedencia, fijar un presupuesto y limitar el tiempo de ida. Revisa las pistas antes de marcarlas como comprobadas. Un importe o trayecto desconocido queda pendiente si hay un límite. Los trayectos se anotan manualmente y el enlace de ruta abre un mapa externo.
-
-**Buscar en la web** envía las palabras obligatorias y los términos públicos a los buscadores. En **Ajustes → Motores de búsqueda** puedes guardar la URL de SearXNG con salida JSON o una clave de Brave. Hermes consulta primero los proveedores configurados. Si faltan o no ofrecen resultados utilizables, prueba DuckDuckGo y Bing. La consulta diaria es opcional. **Archivar** pausa una tarjeta sin perder sus resultados. El catálogo y el buzón generales de Explorar conservan sus propios seguimientos.
-
-En **Explorar → Pedidos** (`/products/#/explore?section=orders`) filtra por envíos en curso, previstos para hoy, pendientes de revisión o históricos. Busca por tienda, artículo, referencia, número de seguimiento, transportista o ubicación. Selecciona un paquete para consultar su previsión, la última ubicación conocida, las recogidas pendientes y hasta ocho movimientos recientes. **Abrir seguimiento** lleva al detalle completo de Envíos. Las ubicaciones corresponden a eventos registrados. Las fechas previstas pueden cambiar.
-
-**Seguir explorando** propone artículos disponibles a partir de favoritos y búsquedas guardadas. Si todavía no hay preferencias, muestra ofertas del catálogo. La ficha de cada producto incluye sugerencias en su mismo idioma por colección o formato. Estas sugerencias tienen su propio precio y su propia comparación entre tiendas.
-
-En **Productos → Explorar** (`/products/#/explore`), busca por producto, colección o formato y filtra por tienda, idioma, moneda y presupuesto. **Tiendas** cuenta productos disponibles y mínimos compartidos entre tiendas con ofertas comparables. **Esta semana** muestra primeras observaciones de los últimos siete días. **Ofertas** distingue una bajada del mínimo en 48 horas, un precio inferior al PVP y la diferencia frente a otra tienda. Los precios excluyen portes. Abre un producto para ver hasta seis tiendas, comparar el resto o vigilar una ficha. **Ya lo compré** registra un envío de una compra externa. **Pedidos** abre los seguimientos de Envíos. Hermes no tramita compras ni pagos.
-
-El corazón guarda un favorito en silencio. Con **Avisarme** o **Seguir búsqueda** elige límite, buzón o también los canales configurados. **Para ti** aplica las búsquedas guardadas. Con el planificador activo, Hermes revisa el catálogo cada 15 minutos. La primera lectura establece la referencia. Solo una nueva coincidencia dentro del límite o un mínimo personal inferior genera un aviso. Las coincidencias de la misma ronda se agrupan. **Buzón** reúne los cambios y permite modificar o retirar seguimientos. La exploración web opcional envía las palabras de la búsqueda a fuentes externas como máximo una vez al día por búsqueda, una búsqueda pendiente por ronda. Las sugerencias requieren comprobación antes de considerarse ofertas.
-
-En **Productos → Fichas** (`/products/#/pages`) pega una URL de producto, incluso antes de la publicación, o pulsa **Vigilar ficha** junto a una oferta en Comparar. Se reutiliza el objetivo existente sin reactivar vigilantes en pausa. Un enlace nuevo crea un vigilante de precio y stock cada 30 minutos con primera lectura silenciosa. Los avisos de ficha se configuran aparte. Elige solo historial, publicación y regreso, o también retiradas. Las fichas existentes empiezan en solo historial. Si coincide con una alerta de compra confirmada o pendiente, se anota el cambio de ficha sin duplicar el aviso.
-
-La retirada exige dos respuestas independientes de ausencia separadas por al menos un minuto y como máximo un día. Un bloqueo, un error de red o una redirección a la portada dejan la ficha sin confirmar. Una página de producto completa con HTTP 410 y stock agotado sigue publicada. **Solo con cambios** filtra los objetivos con transiciones. Pulsa el nombre para ver los últimos 30 registros de estado y el intervalo de precios con stock de los últimos 30 días para esa URL y moneda. Al actualizar, las fichas reconocidas pueden recuperar hasta 500 lecturas recientes del último mes sin enviar avisos antiguos.
-
-En **Productos → Comparar** (`/products/#/compare`) busca por palabras, tienda o idioma y agrupa por producto, tienda, precio, desviación del PVP, stock o perfil de la web. Pulsa un producto para acotar la edición y guardar su PVP por moneda. «Lo he visto a» calcula la diferencia con el mínimo en stock para un único producto. Los límites de importe y porcentaje se aplican juntos. Un cero admite el PVP y precios inferiores. Sin referencia, la oferta queda fuera de esos límites. Los importes del catálogo excluyen portes.
-
-En **Comparar con envío a España** introduce el código postal y la provincia. Puedes incluir alias entre paréntesis, idiomas del producto y enlaces concretos. **Investigar precios con envío** combina el catálogo y las búsquedas web, sigue ofertas de comparadores y envía el destino a tiendas compatibles para consultar una unidad en cestas temporales. No realiza pedidos. El menor total comprobado incluye portes y cargos. Se muestran aparte las ofertas pendientes, por ejemplo si falta el idioma, y los descartes. Usa un solo enlace para elegir por ID una variante Shopify.
-
-Activa **Incluir reventa** para buscar anuncios públicos. En Vinted se contrastan el precio, la protección y el envío mínimo anunciado. Si el anuncio solo dice «desde», la cifra queda pendiente y fuera de la clasificación de entregas confirmadas. La descripción puede aportar avisos sobre el precinto. La antigüedad y las valoraciones son indicios, sin garantía sobre el vendedor. Añade códigos EAN o UPC completos para ampliar la búsqueda por identificador.
-
-El perfil de la página procede del catálogo de tiendas y las lecturas indican éxitos y fallos técnicos. Comprueba el vendedor antes de comprar. Tras 24 horas sin confirmación se indica stock desconocido. La última disponibilidad histórica del radar puede incluir reservas. El radar reconoce los enlaces de categoría equivalentes de Hipercor y El Corte Inglés. Una interrupción de las lecturas o la desaparición de una búsqueda rotativa de Amazon no vuelve a activar el aviso.
-
-**Buscar en otras tiendas** propone páginas nuevas y permite comprobar cada una. Si faltan resultados, consulta las propuestas guardadas y hasta dos fichas coincidentes de StockTCG. **Vigilar búsqueda a diario** crea o abre un vigilante por nombre. Revisa las páginas propuestas en Vigilantes antes de incorporarlas.
-- Vigilantes sobre páginas de producto y búsquedas de tiendas para reposición, cambios y umbrales de precio, reservas y lanzamientos, y productos nuevos; una puntuación de confianza, la revalidación y una política antirrevendedores deciden qué merece un aviso.
-- Una escalera de formas de leer una página: petición simple, datos estructurados (JSON-LD), navegador sin ventana y **Mi ventana abierta** (Brave, Chrome o Edge en este ordenador, leído con Windows UI Automation sin traerlo al frente). Cada fila de producto de una lista se sigue por separado, y una página que exige comprobación humana genera un aviso de alta prioridad en lugar de responder a la comprobación. Una ficha agotada que su tienda sirve como retirada se sigue leyendo como agotada, y su vuelta cuenta como reposición. Un producto de la página de categoría de una tienda cuenta como aquello de lo que va la página (y como el único juego que vende una tienda de un solo juego) aunque su título no lo diga. Una tienda que publica su catálogo como feed se lee de ahí: una sola petición sigue todos los productos de una colección, agotados o no, y cada uno que vuelve es su propio aviso. Una tienda cuyas páginas de categoría ponen el stock de cada producto en su tarjeta se sigue igual desde la propia página, también una categoría que aún está vacía: el primer producto que la tienda cuelga ahí es un aviso. La marca que la tienda pone en el producto cuenta para casar con el vigilante cuando el título no nombra el juego. Dos vigilantes sobre la misma colección comparten una lectura, y un «demasiadas peticiones» pasajero de una tienda se reintenta al acabar su espera, no horas después.
-- El modelo configurado puede contrastar las lecturas de ventanas abiertas. Cuando la pestaña está abierta y responde la extensión de navegador de Faustus, Hermes le pide que observe sin comprar. Faustus puede recargar la pestaña, desplazarse por el listado y abrir fichas de producto en segundo plano para revisarlas. Se le pide cuando Hermes lee algo distinto, cuando una fila necesita una segunda mirada y, si no, una vez por hora. Mientras la extensión no esté conectada, las miradas esperan cada vez más y la página dice desde cuándo Faustus no ve el navegador.
-- Un radar de agregadores para stock de cartas y comercio por cadena, leído cada pocos minutos, con calendarios de lanzamientos y stock de tiendas por cadena. Un vigilante puede cubrir todos los productos de un juego en las cadenas: la cadena avisa entonces solo cerca del precio de tienda (un vendedor externo dentro de su web a precio de reventa solo se registra), las ofertas por debajo de un precio mínimo solo se registran y una oferta que ven dos vigilantes avisa una vez.
-- **Los listados propios de las cadenas, leídos directamente** (fuente `direct` del radar). Los listados por defecto son la página de marca de El Corte Inglés (productos que se pueden añadir a la cesta, cada 3 minutos) y una búsqueda de Amazon limitada a productos que vende la propia Amazon (cada 10 minutos). Un producto que cumpla los filtros puede avisar antes de que lo recoja un agregador. Si desaparece de un listado completo, se da por agotado y su vuelta cuenta como reposición. Una venta por invitación de Amazon se trata como reserva. Configura los listados por vigilante (`radar.direct_pages`). Para Carrefour, usa los agregadores, Mi ventana abierta o los chivatazos de X.
-- Avisos de stock leídos del correo de las tiendas en el buzón conectado (solo lectura) y asociados a tus productos vigilados.
-- El aviso de una oferta termina con la oferta: cuando una tienda vuelve a agotar, el aviso sale de Novedades, el Historial lo conserva como agotado y se envía como mucho un breve seguimiento de «agotado».
-- **Cesta**: una extensión del navegador (`browser/cart-runner`) mantiene abierta una página de producto, añade una unidad cuando el botón de compra se activa y recorre el pago hasta el botón de pagar, donde se detiene; nunca paga. Tiendas admitidas: El Corte Inglés (páginas de producto) y Carrefour (tus listas).
-- **Avisos de compra para otra persona**: reposiciones, reservas, ventas abiertas y pasos de la cesta pueden llegar también a otras direcciones (Ajustes → correo → «Avisar también de las compras a», `notify.email.buy_also`), desde la misma cuenta y en un correo propio; el resto de avisos siguen siendo solo del dueño.
-- Búsqueda de segunda mano (Wallapop, Facebook Marketplace y otros) con puntuación de anuncios, estados de guardado y desaparecido, y un radar de libros gratuitos.
-- Centinela de información: diferencias de página, vigilancia de canales y búsquedas web que encuentran direcciones nuevas.
-- **Chivatazos de stock en X**: un vigilante de noticias puede listar cuentas de X (`@cuenta`) y listas. Hermes las lee cada dos minutos por defecto (Ajustes → X, `x.interval_s`) con su propio navegador y la sesión de X que inicias una vez («Conectar X»; en una Spark la ventana sale en su escritorio remoto de Prometheus). Con «cuentas de chivatazos» activado, una publicación con enlace a tienda más palabras de stock, un precio o el nombre de una tienda (citas incluidas) avisa al momento con el enlace, el precio y la publicación; la charla solo se registra. La primera lectura de una cuenta es silenciosa y las publicaciones de hace más de dos horas no avisan. Herramientas: `x_status`, `x_login`, `x_read`.
-- Ofertas del correo: coincidencia con tu lista de deseos, ofertas de tiendas de juegos y de libros, e informe de ruido del buzón.
-- Vigilantes de ideas de regalo pedidos por la app de personas, cotejo de compras y presupuesto mostrado en los avisos.
-- Marcar un vigilante como comprado (con una referencia local opcional) para dejar de comprobarlo.
-- **Memoria central** consulta o guarda la ficha de un vigilante o producto con su título, estado y dirección de la familia.
-- **Desde la familia** busca fichas en la memoria central. Puedes abrir el resultado en su aplicación, o crear un vigilante que conserva un enlace a la ficha de origen.
-- Los vigilantes con varios productos muestran el menor precio disponible registrado en cada moneda, con acceso a la ficha y hora de lectura.
-
-**Envíos**
-- Desde un vigilante o un producto vigilado, **Seguir envío** rellena el artículo y la tienda y abre el envío guardado. Puedes añadir el número de seguimiento más tarde. El envío conserva un enlace a su origen. La operación también está disponible como `shipment_from_purchase` por MCP.
-- **Gasto de la compra** registra el importe en el libro de cuentas y enlaza al movimiento desde el envío.
-- **Enviar plazo a Papeleo** guarda la fecha límite de recogida del envío y enlaza al plazo. Si cambia la fecha, se puede actualizar el mismo registro desde el envío.
-- Paquetes a partir del correo de envío, de números de seguimiento detectados en el texto o añadidos a mano; entre los transportistas están UPS, Correos, DHL y pedidos de Amazon, con 17track como fuente.
-- **Consultar un número** hace una consulta puntual al transportista sin guardar un envío.
-- **Acción requerida** lista, por encima de todo, los paquetes que no avanzarán hasta que actúes: aduanas por pagar, documentos de aduanas, una dirección por corregir, una entrega fallida y paquetes esperando en un punto de recogida. No se paga ni se responde nada por ti.
-- Estimaciones de entrega que tienen en cuenta la aduana, explicación de cada estimación, historial y estadísticas de entregas, e incidencias.
-- Vista previa del calendario de entregas y descarga ICS de las fechas estimadas y de los plazos de recogida (una instantánea, no una suscripción en vivo).
-- Marca un paquete como recibido para dejar de seguirlo y conservarlo en el Historial. Usa **Volver a seguir** para deshacer la recepción manual. Puedes unir registros duplicados desde el detalle del envío. Las compras entregadas pueden crear plazos de garantía en la app de papeleo. Consulta [Envíos y viajes](provenance/phileas_hoard/README.es.md) para ver los ajustes, herramientas y rutas del módulo.
-
-**Viajes**
-- La lista de viajes muestra cuántos preparativos quedan pendientes. En cada viaje, **Preparativos** permite añadir, fechar, editar y completar tareas propias. Hoy muestra el próximo vencimiento y abre el panel del viaje. Los preparativos se conservan al fusionar viajes.
-- **Archivar itinerario en Documentos** guarda el calendario de tramos actual y enlaza al documento desde el viaje.
-- En **Gastos** puedes fijar un presupuesto de grupo y ver cuánto queda o cuánto se ha superado.
-- En **Referencias de la familia** puedes buscar en la memoria o pegar una dirección y dejarla adjunta al plan del viaje.
-- **Copiar dirección** está disponible en las fichas de viaje y en sus tramos, además de en envíos, vigilantes y productos. Al abrir una dirección desde la familia, Hermes enfoca el elemento. La dirección de un tramo lleva al tramo exacto.
-- Viajes con tramos (vuelos, trenes, hoteles, transporte) importados del correo de reservas o añadidos a mano, con notas de puerta, vagón, asiento y clase.
-- Recordatorios de facturación y salida, comprobación de caducidad de documentos, exportación al calendario y presupuesto con ayudas de moneda.
-- Gastos con personas, pagadores y repartos, renombrar a una persona, fusionar dos viajes o separar reservas seleccionadas en un viaje nuevo. Los gastos pueden pasarse al libro de cuentas.
-
-**Avisos**
-- Avisos de Windows, ntfy, Telegram y correo, o el servicio de avisos del Hub de la familia. Los avisos de Hermes por correo llevan el prefijo `[Hermes]` en el asunto y las cabeceras `X-Hermes` y `X-Hermes-Kind`. El ayudante de correo de Faustus también intenta etiquetar la copia enviada como **Hermes** en Gmail (búsqueda `label:hermes`).
+Cada función, con sus límites y sus ajustes, está en [docs/FEATURES.es.md](docs/FEATURES.es.md). La investigación web, la comparación de precios y las tiendas tienen su propia [guía](docs/GUIDE.es.md).
 
 ## Cómo se ejecuta
 
