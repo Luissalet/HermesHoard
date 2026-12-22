@@ -19,7 +19,7 @@ Cada cosa se escribe en el almacenamiento del teléfono antes de decir que está
 - Una foto grande manda primero una copia ligera, suficiente para la página del día, y luego el original.
 - Una grabación se guarda segundo a segundo. Si la app se cierra a mitad, al volver a abrirla está lo grabado. Una frase a medio escribir también.
 - Con la app cerrada, un navegador que lo permita manda lo pendiente al volver la red.
-- El teléfono conserva los originales ya subidos cuatro días, hasta 1,5 GB, y pregunta al servidor si los tiene. Si falta alguno, lo vuelve a mandar. Si el teléfono se llena, son los primeros en irse.
+- El teléfono conserva los originales ya subidos tres días, hasta 1 GB, y pregunta al servidor si los tiene. Si falta alguno, lo vuelve a mandar. Si el teléfono se llena, son los primeros en irse, y hay una reserva de 32 MB para unas fotos más.
 
 ## La hora y el lugar
 

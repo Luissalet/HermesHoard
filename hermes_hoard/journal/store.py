@@ -341,9 +341,9 @@ class Store:
             for copy in self.cache.glob(sha + "-*"):
                 copy.unlink(missing_ok=True)
 
-    def add_file(self, source, **body):
+    def add_file(self, path, /, **body):
         """A file that is already on this computer (an agent, another app)."""
-        source = Path(source).expanduser()
+        source = Path(path).expanduser()
         if not source.is_file():
             fail(404, "file_not_found")
         data = source.read_bytes()

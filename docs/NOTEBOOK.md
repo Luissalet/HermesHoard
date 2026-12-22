@@ -19,7 +19,7 @@ Each thing is written to the phone's storage before it is said to be saved. The 
 - A large photo sends a light copy first, enough for the page of the day, and then the original.
 - A recording is kept second by second. If the app closes halfway, what was recorded is there when it opens again. So is a half-written sentence.
 - With the app closed, a browser that allows it sends what is waiting when the network returns.
-- The phone keeps the originals it already sent for four days, up to 1.5 GB, and asks the server whether it has them. Whatever is missing is sent again. If the phone fills up, they are the first to go.
+- The phone keeps the originals it already sent for three days, up to 1 GB, and asks the server whether it has them. Whatever is missing is sent again. If the phone fills up, they are the first to go, and a reserve of 32 MB leaves room for some more photos.
 
 ## Time and place
 

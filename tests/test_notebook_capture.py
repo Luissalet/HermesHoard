@@ -180,6 +180,17 @@ def test_what_a_disk_put_back_from_an_old_copy_lost_is_asked_for_again(make, tmp
     assert held() == ["photo_0009"] and path.read_bytes() == data
 
 
+def test_an_agent_leaves_a_photo_by_its_path_and_a_sentence(make, tmp_path):
+    from hermes_hoard.journal import tools
+    own, _ = make()
+    (tmp_path / "torre.jpg").write_bytes(jpeg())
+    photo = tools.call(own, "notebook_add", {"path": str(tmp_path / "torre.jpg"), "text": "La torre"})["entry"]
+    assert (photo["kind"], photo["local"], photo["name"], photo["text"]) == ("photo", "2026-12-23T11:05:12", "torre.jpg", "La torre") and "lat" in photo
+    note = tools.call(own, "notebook_add", {"text": "Mañana, pan.", "when": "2026-12-23T21:15", "place": "Cáceres"})["entry"]
+    assert (note["local"], note["place"]) == ("2026-12-23T21:15:00", "Cáceres")
+    assert [e["id"] for e in tools.call(own, "notebook_day", {"day": "2026-12-23"})["entries"]] == [photo["id"], note["id"]]
+
+
 def test_sharing_works_before_the_phone_has_the_worker(make):
     own, client = make()
     answer = client.post("/cuaderno/compartir", files=[("files", ("a.jpg", jpeg(), "image/jpeg")), ("files", ("b.bin", b"?", "application/x-thing"))], data={"title": "Álbum"}, follow_redirects=False)

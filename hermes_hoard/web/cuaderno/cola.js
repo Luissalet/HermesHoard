@@ -5,7 +5,8 @@
   const DB = "hermes-cuaderno", API = "/api/journal/", MB = 1024 * 1024;
   const FIRST_PIECE = 384 * 1024, SMALLEST = 64 * 1024, LARGEST = 4 * MB;
   const SEND_FIRST = 2200, THUMB = 480;                     // longest side of the copy that goes ahead of a heavy photo, and of the one shown here
-  const KEEP_FOR = 4 * 864e5, KEEP_UP_TO = 1500 * MB, REVIEW = 3600000;      // what was sent stays here this long, or up to this much
+  const KEEP_FOR = 3 * 864e5, KEEP_UP_TO = 1000 * MB, REVIEW = 3600000;      // what was sent stays here this long, or up to this much
+  const RESERVE = 32 * MB;                                  // room put by for the day the phone is full: some photos more
   const channel = "BroadcastChannel" in self ? new BroadcastChannel("hermes-cuaderno") : null;
   const tell = (what) => { channel?.postMessage(what); self.dispatchEvent?.(new CustomEvent("cuaderno", { detail: what })); };
 
@@ -39,8 +40,8 @@
       try { return await once(stores, mode, run); } catch (error) {
         if (error?.name !== "QuotaExceededError" || !full && !await makeRoom().catch(() => 0)) throw error;
         full = error;
-        tell({ what: "room" });
-        await new Promise((r) => setTimeout(r, 2500));              // the browser takes a few seconds to give back what was let go
+        if (i) tell({ what: "room" });
+        await new Promise((r) => setTimeout(r, i ? 2500 : 700));     // the browser takes a moment to give back what was let go
       }
     }
     throw full;
@@ -349,8 +350,9 @@
     await done(items.put(item));
     return item.size || 1;
   });
+  // The browser gives back at once the room of what was never read, and of the rest only when the page opens again: hence the reserve.
   async function makeRoom() {
-    let freed = 0;
+    let freed = await once(["blobs"], "readwrite", async (blobs) => { const there = await done(blobs.getKey("reserve")); blobs.delete("reserve"); return there ? RESERVE : 0; });
     for (const item of await once(["items"], "readonly", (s) => done(s.getAll()))) if (item.state === "sent" && item.kept) freed += await release(item.id);
     return freed;
   }
@@ -399,6 +401,7 @@
     } catch { /* not in this browser: it goes out when the app is open */ }
   }
   async function tidy() {                                          // what was sent long ago needs no copy here
+    await once(["blobs"], "readwrite", async (blobs) => { if (!await done(blobs.getKey("reserve"))) blobs.put({ key: "reserve", blob: new Blob([new Uint8Array(RESERVE)]) }); }).catch(() => {});
     const old = (await all()).filter((i) => i.state === "sent" && Date.now() - (i.sent || 0) > 40 * 864e5);
     for (const item of old) await remove(item.id);
   }
