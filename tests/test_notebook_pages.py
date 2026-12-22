@@ -181,3 +181,24 @@ def test_the_notebook_goes_out_whole(make, tmp_path):  # noqa: F811
     if importlib.util.find_spec("typst"):
         out = client.post(f"/api/journal/books/{book['id']}/export", json={"format": "pdf"}).json()
         assert out["name"] == "caceres.pdf" and client.get(out["url"]).content.startswith(b"%PDF")
+
+
+def test_a_trip_makes_its_book_with_every_day_of_it(make):  # noqa: F811
+    from hermes_hoard.journal import tools
+
+    own, client = make(trips=[TRIP], segments=[TRAIN])
+    bare = own.books.of_trip(TRIP["id"])                                           # nobody has written anything: its bookings are the book
+    assert [p["day"] for p in bare["pages"]] == [DAY] and "Tren Renfe 17902" in own.books.markdown(bare) and not own.store.books()
+    say(client, "text_00001", "Migas en un bar sin nombre.", lat=39.4745, lon=-6.3706)
+    say(client, "text_00002", "Subimos a la torre.", local="2026-12-24T10:00:00")
+    client.post(f"/api/journal/days/{DAY}/page", json={"do": "make"})
+    client.post(f"/api/journal/days/{DAY}/page", json={"do": "keep"})
+    whole = own.books.of_trip(TRIP["id"])
+    assert [p["day"] for p in whole["pages"]] == [DAY, "2026-12-24"] and len(own.store.pages()) == 1            # the other day is composed, not stored
+    out = tools.call(own, "notebook_export", {"trip": TRIP["id"], "format": "markdown"})
+    text = open(out["path"], encoding="utf-8").read()
+    assert out["days"] == 2 and out["title"] == whole["title"] and "Subimos a la torre." in text and "Migas en un bar sin nombre." in text
+    if importlib.util.find_spec("typst"):
+        assert tools.call(own, "notebook_export", {"trip": TRIP["id"], "format": "pdf"})["pages"] >= 3
+    with pytest.raises(Exception, match="no_trip"):
+        own.books.of_trip("t_none")

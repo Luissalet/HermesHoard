@@ -42,7 +42,7 @@ Lo que dejas se guarda primero en el teléfono y sube solo cuando hay red. No se
 - **Fotos.** Llevan la hora y el lugar del archivo, o el lugar del teléfono si lo permites. La misma foto no entra dos veces.
 - **Voz.** Se guarda segundo a segundo. Boltagon la pasa a texto cuando está en marcha, y puedes corregirla a mano. La grabación se queda.
 - **La página del día.** Por la noche, o cuando la pides, Hermes elige las fotos nítidas y distintas entre sí, las ordena con tus frases y tus reservas y dibuja el mapa del día. El texto son tus palabras. El modelo de la familia puede ordenarlas, y lo que añada se rechaza. La conservas, la corriges tocándola o la descartas, también sin red.
-- **El libro.** Las páginas una tras otra, para leer en el navegador, en PDF, en PDF para imprenta con su cubierta o como copia web con las fotos y las grabaciones.
+- **El libro.** Las páginas una tras otra, para leer en el navegador, en PDF, en PDF para imprenta con su cubierta o como copia web con las fotos y las grabaciones. Desde el Hub, un viaje también saca su libro, con todos sus días, aunque nadie llevara cuaderno: entonces el libro son sus reservas y sus mapas.
 
 Todo queda en el ordenador donde corre Hermes, en `data/journal/`. Cómo ponerlo en el móvil y cómo funciona cada parte, en [Cuaderno de viaje](docs/NOTEBOOK.es.md).
 

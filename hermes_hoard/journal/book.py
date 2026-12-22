@@ -16,6 +16,7 @@ from . import media, sketch, web_page
 from . import page as pg
 from .places import km
 from .store import MONTHS, fail
+from .trips import days_of
 
 log = logging.getLogger("hermes.journal")
 WEB = Path(__file__).resolve().parent.parent / "web" / "cuaderno"
@@ -48,8 +49,28 @@ class Books:
         path.mkdir(parents=True, exist_ok=True)
         return path
 
+    def of_trip(self, trip_id):
+        """The notebook of a trip, with a page for every day of it: the ones it has, and for the rest what was left that day and its
+        bookings. A trip nobody kept a notebook of makes a book too, and nothing is stored."""
+        trip = next((t for t in self.j.trips.all() if t["id"] == trip_id), None)
+        book = next((b for b in self.j.store.books() if trip_id and b["trip_id"] == trip_id), None)
+        if trip is None and book is None:
+            fail(404, "no_trip")
+        book = dict(book) if book else {"id": "viaje-" + re.sub(r"[^A-Za-z0-9_-]", "", trip_id)[:60], "title": trip.get("title") or trip.get("name") or "", "subtitle": "", "cover": "", "trip_id": trip_id}
+        have = {p["day"]: p for p in self.j.store.pages(book["id"]) if p["doc"]}
+        out = [p for p in have.values() if p["state"] != "discarded"]
+        for day in days_of(trip or {}):
+            if day in have:
+                continue
+            entries, bookings, lang = self.j.pages.material(book, day)
+            if bookings or any(e for e in entries if not e["aside"]):
+                out.append({"day": day, "state": "kept", "doc": pg.compose(entries, bookings, self.j.pages.places, day, lang=lang)})
+        return {**book, "pages": sorted(out, key=lambda p: p["day"])} if out else fail(409, "no_pages")
+
     def days(self, book):
         """The kept pages; while none has been kept, the ones that wait."""
+        if "pages" in book:
+            return book["pages"]
         pages = [p for p in self.j.store.pages(book["id"]) if p["doc"] and p["state"] != "discarded"]
         return [p for p in pages if p["state"] == "kept"] or pages
 

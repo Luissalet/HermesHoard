@@ -42,7 +42,7 @@ What you leave is kept on the phone first and goes up by itself when there is a 
 - **Photos.** They carry the time and place in the file, or the phone's place if you allow it. The same photo goes in only once.
 - **Voice.** It is kept second by second. Boltagon turns it into text when it is running, and you can correct it by hand. The recording stays.
 - **The page of the day.** At night, or when you ask, Hermes picks photos that are sharp and unlike each other, puts them in order with your sentences and your bookings and draws the map of the day. The text is your own words. The family's model can put them in order, and anything it adds is refused. You keep it, correct it by touching it or discard it, also without a network.
-- **The book.** The pages one after another, to read in the browser, as a PDF, as a PDF for a printer with its cover, or as a web copy with the photos and the recordings.
+- **The book.** The pages one after another, to read in the browser, as a PDF, as a PDF for a printer with its cover, or as a web copy with the photos and the recordings. From the Hub a trip makes its book too, every day of it, even if nobody kept a notebook: then its bookings and maps are the book.
 
 Everything stays on the computer where Hermes runs, in `data/journal/`. How to put it on a phone and how each part works: [Travel notebook](docs/NOTEBOOK.md).
 

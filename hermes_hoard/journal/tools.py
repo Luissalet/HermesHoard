@@ -37,9 +37,9 @@ TOOLS = [
           "Corrige una página: su título, un párrafo (block y text; sin texto se quita) o una foto (caption, hero, add, remove). Para proponer en vez de cambiar, proposal_open sobre su uri.",
           {"day": DATE, "title": {"type": "string"}, "block": {"type": "string"}, "text": {"type": "string"}, "photo": {"type": "string"}, "caption": {"type": "string"},
            "hero": {"type": "boolean"}, "add": {"type": "boolean"}, "remove": {"type": "boolean"}, "notebook": BOOK}, ["day"]),
-    _tool("notebook_export", "The notebook as a book: pdf to read, print for a printer (with its cover), web (a folder that opens in any browser, with the recordings) or markdown. With day, only that page.",
-          "El cuaderno como libro: pdf para leer, print para imprenta (con su cubierta), web (una carpeta que se abre en cualquier navegador, con las grabaciones) o markdown. Con day, solo esa página.",
-          {"format": {"type": "string", "enum": ["pdf", "print", "web", "markdown"]}, "day": {"type": "string"}, "notebook": BOOK}, ["format"]),
+    _tool("notebook_export", "The notebook as a book: pdf to read, print for a printer (with its cover), web (a folder that opens in any browser, with the recordings) or markdown. With day, only that page. With trip, the book of that trip, every day of it, though nobody kept a notebook.",
+          "El cuaderno como libro: pdf para leer, print para imprenta (con su cubierta), web (una carpeta que se abre en cualquier navegador, con las grabaciones) o markdown. Con day, solo esa página. Con trip, el libro de ese viaje, con todos sus días, aunque nadie llevara cuaderno.",
+          {"format": {"type": "string", "enum": ["pdf", "print", "web", "markdown"]}, "day": {"type": "string"}, "trip": {"type": "string", "description": "Id of a trip (trips_list)."}, "notebook": BOOK}, ["format"]),
 ]
 NAMES = {t["name"] for t in TOOLS}
 
@@ -73,6 +73,9 @@ def call(journal, name, args):
         state = journal.state(hint)
         return {"ok": True, "notebook": state["book"], "notebooks": [{k: b[k] for k in ("id", "uri", "title", "start", "end")} for b in state["books"]], "days": state["days"], "today": state["today"]}
     if name == "notebook_export":
+        if args.get("trip"):
+            book = journal.books.of_trip(str(args["trip"]))
+            return {**journal.books.export(book, str(args.get("format") or "pdf"), day or None), "title": book["title"], "days": len(book["pages"])}
         books = [journal.book_view(b) for b in store.books()]
         found = store.book(hint) if hint else journal.book_of_day(day) if day else journal.current(books)
         if not found:

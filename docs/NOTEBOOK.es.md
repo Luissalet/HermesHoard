@@ -45,6 +45,8 @@ El texto son tus frases, sin muletillas ni repeticiones. **Pasar el texto a limp
 
 En los tres puntos, **Libro** reúne las páginas. **Leer** lo abre entero en el navegador. Los archivos son un PDF para leer, un PDF para imprenta con sangre y cubierta, y una copia web: una carpeta con la página, las fotos y las grabaciones que se abre en cualquier navegador sin Hermes.
 
+`notebook_export` con `trip` hace el libro de un viaje: las páginas que tenga y, en los demás días, lo que se dejó y las reservas, compuestas al vuelo y sin guardarlas.
+
 ## Los datos
 
 Están en `data/journal/`: `journal.db` con las notas y las páginas, y `media/` con los originales tal como llegaron. Para tener una copia, para Hermes y copia esa carpeta. `cache/` e `incoming/` se rehacen solas.

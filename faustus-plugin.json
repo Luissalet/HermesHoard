@@ -202,7 +202,9 @@
         {"id": "notebook_text", "type": ["quote", "text/plain"], "tool": "notebook_add", "args": {"text": "$text"}, "gives": {"kind": "note", "id": "entry.id"}, "does": {"es": "Lo apunta en el cuaderno de viaje", "en": "Writes it down in the travel notebook"}, "time": "seconds"},
         {"type": "link/url", "into": "watcher", "tool": "target_add", "args": {"watcher_id": "$into", "url": "$url", "label": "$title?"}, "does": {"es": "Añade la página al vigilante", "en": "Adds the page to the watcher"}, "time": "seconds", "needs": ["internet"]}
       ],
-      "delivers": []
+      "delivers": [
+        {"kind": "trip", "tool": "notebook_export", "args": {"trip": "$id", "format": "pdf"}, "gives": {"type": "document/pdf", "path": "path", "title": "title"}, "does": {"es": "Hace el libro del viaje, con sus páginas, sus fotos, sus mapas y sus reservas", "en": "Makes the book of the trip, with its pages, its photos, its maps and its bookings"}, "time": "minutes", "quality": "good"}
+      ]
     },
     "isolated_instance": {
       "data_env": "HERMES_DATA_DIR",

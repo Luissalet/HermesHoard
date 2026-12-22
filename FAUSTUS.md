@@ -202,7 +202,7 @@ Los avisos fechados de viaje en `hermes_today` incluyen el título y el enlace d
 
 `notebook_page` prepara la página de un día o decide sobre ella con `keep`, `discard` y `undo`. `another` cambia la composición, `add` mete lo que llegó después y `tidy` ordena las frases con el modelo de la familia: si aparece una palabra que no es de la persona, se queda el texto de antes. `notebook_page_set` corrige el título, un párrafo o una foto. Para proponer en vez de cambiar, abre `proposal_open` sobre la `uri` de la página. Sus sitios son `title`, `blocks/<id>/text`, `photos/<id>/caption` y `kept`.
 
-`notebook_export` saca el libro en `pdf`, `print`, `web` o `markdown`, entero o de un solo día.
+`notebook_export` saca el libro en `pdf`, `print`, `web` o `markdown`, entero o de un solo día. Con `trip`, el libro de ese viaje con todos sus días: las páginas que tenga y, en los demás, lo que se dejó y las reservas. Sale aunque nadie llevara cuaderno, y no guarda nada.
 
 Por la noche Hermes prepara las páginas que faltan y abre una propuesta por cada una. La persona la conserva desde el cuaderno o desde la lista de propuestas. No escribas en una página lo que la persona no ha dicho.
 

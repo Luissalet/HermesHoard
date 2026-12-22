@@ -45,6 +45,8 @@ The text is your sentences without fillers or repetitions. **Tidy up the text** 
 
 Under the three dots, **Book** gathers the pages. **Read** opens it whole in the browser. The files are a PDF to read, a PDF for a printer with bleed and a cover, and a web copy: a folder with the page, the photos and the recordings that opens in any browser without Hermes.
 
+`notebook_export` with `trip` makes the book of a trip: the pages it has and, for the other days, what was left and the bookings, composed on the way and not stored.
+
 ## The data
 
 It is in `data/journal/`: `journal.db` with the notes and the pages, and `media/` with the originals as they arrived. For a copy, stop Hermes and copy that folder. `cache/` and `incoming/` are made again by themselves.
