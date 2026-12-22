@@ -31,6 +31,7 @@ MAX_FEED_FINDINGS = watch.MAX_FEED_FINDINGS
 MAX_FIRST_SEARCH_FINDINGS = 10
 MIDDLE_BAND = (30.0, 60.0)     # rule scores that may be refined by the model
 LLM_BUDGET = 6
+ELSEWHERE = "search+:"         # the last look came from the search of the app, not from the engines of the watcher
 
 
 # ----------------------------------------------------------------------------- text helpers
@@ -391,7 +392,14 @@ class InfoSentry:
         except (TypeError, ValueError):
             days = 30
         engines = info.get("engines") or ["gnews", "bingnews", "bing"]
-        hits, errors = self.search.search(str(row.get("value", "")), 20, freshness_days=days, engines=list(engines))
+        query = str(row.get("value", ""))
+        hits, errors = self.search.search(query, 20, freshness_days=days, engines=list(engines))
+        # A news engine that closes its door (robots, a bot check) would leave the watcher blind without a word: then the search
+        # of the app answers, the person's own engine first. One that just has nothing new is not a reason to look elsewhere.
+        elsewhere = not hits and any(why != "no results" for why in errors.values())
+        if elsewhere:
+            hits, more = self.search.search(query, 20, freshness_days=days)
+            errors = {**more, **errors}
         if not hits:
             update["last_error"] = "; ".join(f"{k}: {v}" for k, v in errors.items())[:300] or "no results"
             return []
@@ -399,8 +407,11 @@ class InfoSentry:
         seen_set = set(seen)
         keys = [url_key(h.url) for h in hits]
         merged = (keys + [k for k in seen if k not in set(keys)])[:MAX_SEEN]
-        update.update(last_text="\n".join(merged), last_hash="search:" + _sha("\n".join(sorted(keys)))[:16])
-        first = not row.get("last_hash")
+        before = str(row.get("last_hash") or "")
+        update.update(last_text="\n".join(merged), last_hash=(ELSEWHERE if elsewhere else "search:") + _sha("\n".join(sorted(keys)))[:16])
+        first = not before or (before.startswith(ELSEWHERE) and not elsewhere)      # back at the news: a few, not weeks of them
+        if elsewhere and before and not before.startswith(ELSEWHERE):
+            return []                                   # other pages than those of the news: what is there today is the starting point
         out = []
         for hit, key in zip(hits, keys):
             if key in seen_set:
