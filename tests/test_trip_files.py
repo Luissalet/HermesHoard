@@ -44,6 +44,31 @@ def test_a_boarding_pass_added_from_the_phone_opens_and_follows_its_flight(clien
     assert call(client, "trip_files", trip=first)["files"] == []
 
 
+def test_a_boarding_pass_outlives_the_trip_its_flight_left(client, tmp_path):
+    source = tmp_path / "embarque.pdf"
+    source.write_bytes(PDF)
+    first, flight = trip(client)
+    second, _ = trip(client, "Lisboa")
+    kept = call(client, "trip_file_add", path=str(source), segment=flight)["file"]
+    call(client, "trip_update", trip=first, move_segment=flight, to_trip=second)
+    gone = call(client, "trip_update", trip=first, delete=True, confirm=True)
+    assert gone.get("deleted") == first, gone
+    assert [f["id"] for f in call(client, "trip_files", trip=second)["files"]] == [kept["id"]]
+    kept_too = call(client, "trip_update", trip=second, delete=True, keep_segments=True, confirm=True)
+    assert kept_too.get("segments_kept") == 2, kept_too
+    assert client.get(kept["url"]).status_code == 200, "the flight stays, and so does what it carries"
+
+
+def test_a_trip_left_without_bookings_stays_while_it_keeps_a_file(client, tmp_path):
+    source = tmp_path / "codigo.txt"
+    source.write_text("Portal 4821", encoding="utf-8")
+    flight = call(client, "segment_add", kind="flight", number="VY8468", from_code="VLC", to_code="OPO", dep_local="2026-12-22T13:25")["segment"]
+    ident = flight["trip_id"]
+    kept = call(client, "trip_file_add", path=str(source), trip=ident)["file"]
+    call(client, "segment_delete", segment=flight["id"], confirm=True)
+    assert [f["id"] for f in call(client, "trip_files", trip=ident)["files"]] == [kept["id"]]
+
+
 def test_the_same_file_is_kept_once_and_merging_trips_keeps_it(client, tmp_path):
     first, _ = trip(client)
     second, _ = trip(client, "Lisboa")

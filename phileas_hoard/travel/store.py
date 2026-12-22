@@ -94,9 +94,20 @@ class TravelStore:
         sql = "SELECT * FROM trips" + ("" if include_history else " WHERE history_only = 0") + " ORDER BY start_date, created_ts"
         return [_load(r, TRIP_JSON, TRIP_BOOLS) for r in self.db.query(sql)]  # type: ignore[misc]
 
+    def _keeps_files(self) -> bool:
+        return self.db.one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'trip_files'") is not None
+
+    def has_files(self, tid: str) -> bool:
+        """Whether something is kept with the trip itself (what belongs to a booking goes where the booking goes)."""
+        return self._keeps_files() and self.db.one("SELECT 1 FROM trip_files f LEFT JOIN segments s ON s.id = f.segment_id "
+                                                   "WHERE f.trip_id = ? AND s.id IS NULL", (tid,)) is not None
+
     def delete_trip(self, tid: str) -> None:
         self.trip(tid)
         self.db.execute("UPDATE segments SET trip_id = NULL WHERE trip_id = ?", (tid,))
+        if self._keeps_files():                # the boarding pass of a flight that stays, here or in another trip, stays with it
+            self.db.execute("UPDATE trip_files SET trip_id = (SELECT trip_id FROM segments WHERE id = segment_id) WHERE trip_id = ? "
+                            "AND segment_id IN (SELECT id FROM segments)", (tid,))
         self.db.execute("UPDATE notifications SET trip_id = NULL WHERE trip_id = ?", (tid,))
         self.db.execute("DELETE FROM trips WHERE id = ?", (tid,))
 

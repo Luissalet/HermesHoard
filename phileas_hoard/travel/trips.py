@@ -374,7 +374,8 @@ def regroup(store: TravelStore, *, home: Home, gap_days: int = 2, lang: str = "e
     for tid, t in trips.items():
         if tid in keep:
             continue
-        has_stuff = store.people(tid) or store.expenses(tid) or t.get("pinned") or t.get("notes")
+        has_stuff = (store.people(tid) or store.expenses(tid) or t.get("pinned") or t.get("notes") or (t.get("extra") or {}).get("preparations")
+                     or store.has_files(tid))
         if not store.segments(trip_id=tid) and not has_stuff:
             store.delete_trip(tid)
             result.removed.append(tid)
