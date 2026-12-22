@@ -134,7 +134,7 @@ class Travel(Ops):
         cfg = self.cfg()
         if not cfg.enabled:
             return None
-        facts = analyze_travel(message, default_tz=cfg.home.tz)
+        facts = analyze_travel(message, default_tz=cfg.home.tz, given=force_travel)
         claim = facts.candidate or force_travel or (force and bool(facts.drafts))
         if parcel_shipping and not force_travel and not (facts.sender or facts.source == "schema"):
             claim = False                                       # the parcel rules read it as shipping and nothing says travel company

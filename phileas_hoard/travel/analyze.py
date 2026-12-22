@@ -79,7 +79,8 @@ def _ref_date(message: dict[str, Any]) -> date:
         return date.today()
 
 
-def analyze_travel(message: dict[str, Any], *, default_tz: str = "Europe/Madrid", ref: Optional[date] = None) -> TravelFacts:
+def analyze_travel(message: dict[str, Any], *, default_tz: str = "Europe/Madrid", ref: Optional[date] = None, given: bool = False) -> TravelFacts:
+    """``given``: the person handed it over as a booking, so what the rules read counts without a reference or a known sender."""
     subject = str(message.get("subject") or "")
     text = str(message.get("text") or "")
     html = str(message.get("html") or "")
@@ -146,7 +147,7 @@ def analyze_travel(message: dict[str, Any], *, default_tz: str = "Europe/Madrid"
                 d.status = CANCELLED
             d.change = "cancel" if d.status == CANCELLED else r.change
         facts.drafts, facts.source = schema, "schema"
-    elif r.drafts and facts.candidate:
+    elif r.drafts and (facts.candidate or given):
         facts.drafts, facts.source = r.drafts, "rules"
     if facts.drafts:
         facts.kinds = sorted({d.kind for d in facts.drafts})

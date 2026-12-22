@@ -27,6 +27,8 @@ RE_TIME = re.compile(r"(?<![\d:.])([01]?\d|2[0-3])\s*[:h]\s*([0-5]\d)(?::[0-5]\d
 RE_PAREN_AIR = re.compile(r"\(([A-Z]{3})\)")
 RE_ROUTE = re.compile(r"(?<![A-Za-z])([A-Z]{3})\s*(?:→|->|—>|–>|-->|➔|➝|✈|>|—|–|-|\bto\b|\ba\b)\s*([A-Z]{3})(?![A-Za-z])")
 RE_ROUTE_WS = re.compile(r"(?<![A-Za-z])([A-Z]{3})\s+([A-Z]{3})(?![A-Za-z])")
+RE_AIR_TIME = re.compile(r"(?<![A-Za-z])([A-Z]{3})\s+(?=(?:[01]?\d|2[0-3])[:h][0-5]\d)")
+RE_STOP_TIME = re.compile(r"^(\D{3,60}?)\s+(?:[01]?\d|2[0-3])[:h][0-5]\d\s*h?$")
 RE_FLIGHT = re.compile(r"(?<![A-Za-z0-9])([A-Z][A-Z0-9]|[0-9][A-Z])\s?-?(\d{2,4})(?![0-9A-Za-z])")
 RE_FLIGHT_LABEL = re.compile(r"(?:vuelo|flight|flug|volo|vol)\s*(?:n[º°]|n\.|nro\.?|number|no\.|#)?\s*:?\s*([A-Z][A-Z0-9]|[0-9][A-Z])\s?-?(\d{2,4})(?![0-9A-Za-z])", re.I)
 RE_TERMINAL = re.compile(r"terminal\s*:?\s*((?-i:[A-Z]?\d[A-Z]?|[A-Z]))(?![A-Za-z0-9])", re.I)
@@ -164,7 +166,7 @@ def place_tokens(line: str, ref: date) -> list[tuple[int, dict[str, Any]]]:
             continue
         end = marks[i + 1].start() if i + 1 < len(marks) else len(line)
         value = _strip_when(line[m.end():end], ref)
-        if len(re.findall(r"[A-Za-zÀ-ÿ]", value)) >= 3 and not re.fullmatch(r"[A-Z]{3}", value) and len(value) <= 70:
+        if len(re.findall(r"[A-Za-zÀ-ÿ]", value)) >= 3 and not re.fullmatch(r"[A-Z]{3}|(?i:las|los|the)", value) and len(value) <= 70:
             out.append((m.start(), {"t": "place", "role": role, "text": value}))
     if not out:
         parts = RE_ARROW.split(line)
@@ -178,9 +180,17 @@ def place_tokens(line: str, ref: date) -> list[tuple[int, dict[str, Any]]]:
 def tokenize(lines: list[str], ref: date, *, ignore_times: bool = True, places: bool = False) -> list[dict[str, Any]]:
     """Reading-order tokens. Label tokens (dep, arr, in, out, pick, drop) set the context the next date/time tokens carry."""
     tokens: list[dict[str, Any]] = []
+    stops = [(n, m.group(1).strip(" ·|-")) for n, m in ((n, RE_STOP_TIME.match(line)) for n, line in enumerate(lines)) if m and airports.city_of(m.group(1))[0]] if places else []
+    pair = {n: (role, name) for (n, name), role in zip(stops, ("from", "to"))} if len(stops) == 2 and stops[1][0] - stops[0][0] <= 2 else {}
     for n, line in enumerate(lines):
         f = fold(line)
         events: list[tuple[int, dict[str, Any]]] = []
+        if n in pair:                                             # a ticket with its two stops, one under the other: "Madrid-Atocha 07:30"
+            role, name = pair[n]
+            events += [(-3, {"t": "label", "name": "dep" if role == "from" else "arr"}), (-2, {"t": "place", "role": role, "text": name}),
+                       *((a, {"t": "time", "time": hhmm}) for a, _b, hhmm in find_times(line))]
+            tokens += [{**ev, "line": n, "pos": pos} for pos, ev in events] + [{"t": "nl", "line": n, "pos": 10_000}]
+            continue
         if LEG_HEADER.match(line):
             events.append((-1, {"t": "leg"}))
         for name, rx in LABELS:
@@ -204,6 +214,10 @@ def tokenize(lines: list[str], ref: date, *, ignore_times: bool = True, places: 
             if airports.known(a) and airports.known(b) and a != b and a not in STOP_AIR and b not in STOP_AIR and a not in routed:
                 events.append((m.start(), {"t": "route", "from": a, "to": b}))
                 routed.update((a, b))
+        timed = [m for m in RE_AIR_TIME.finditer(line) if airports.known(m.group(1)) and m.group(1) not in STOP_AIR]
+        for m in timed if len({m.group(1) for m in timed}) == 2 else ():             # a boarding pass: "SCQ 09:15  BLQ 12:50"
+            if m.group(1) not in routed:
+                events.append((m.start(), {"t": "air", "code": m.group(1)}))
         for m in RE_PAREN_AIR.finditer(line):
             if m.group(1) not in routed and airports.known(m.group(1)):
                 events.append((m.start(), {"t": "air", "code": m.group(1)}))

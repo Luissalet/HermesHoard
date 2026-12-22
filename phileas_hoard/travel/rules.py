@@ -92,7 +92,7 @@ def change_of(subject: str, text: str) -> str:
 REF_LABEL = (r"(?i:localizador(?: de (?:la )?reserva)?|c[oó]digo de reserva|referencia(?: de (?:la )?reserva)?|n[uú]mero de reserva|n[ºo°] de reserva|"
              r"n[uú]mero de confirmaci[oó]n|c[oó]digo de confirmaci[oó]n|booking (?:reference|ref\.?|code|number|no\.?|id)|reservation (?:code|number|no\.?|id)|"
              r"confirmation (?:code|number|no\.?)|record locator|\bPNR\b|c[oó]digo del billete|reserva(?: n[ºo°.]+)?|booking)")
-RE_REF = re.compile(REF_LABEL + r"\s*(?:[:#\-]|es\b|is\b)?\s*\n?\s*([A-Z0-9]{5,12})(?![A-Za-z0-9])")
+RE_REF = re.compile(REF_LABEL + r"(?:\s+confirmad[ao])?\s*(?:[:#\-]|es\b|is\b)?\s*\n?\s*([A-Z]{1,4}-\d{3,10}|[A-Z0-9]{5,12})(?![A-Za-z0-9])")
 REF_STOP = {"RESERVA", "BILLETE", "CODIGO", "CLIENT", "NUMERO", "ONLINE", "BOOKING", "VUELOS", "TICKET", "CHECKIN", "FLIGHT", "TRENES", "HOTELS"}
 
 
@@ -275,7 +275,9 @@ def _walk_legs(tokens: list[dict[str, Any]], *, ground: bool) -> list[Leg]:
             if not leg.extra.get(key):
                 leg.extra[key] = tk["value"]
         elif t == "date":
-            if label == "arr" and (leg.dep_date or leg.dep_time):
+            if label == "arr" and not leg.dep_date and leg.dep_time and leg.arr_time:         # "Origen … 08:35  Destino … 12:41", and the day under them
+                leg.dep_date = tk["date"]
+            elif label == "arr" and (leg.dep_date or leg.dep_time):
                 if leg.arr_date and leg.arr_date != tk["date"]:
                     flush()
                     leg.dep_date = tk["date"]
@@ -410,10 +412,13 @@ def parse_stay(lines: list[str], ref: date, subject: str, provider_default: str)
             name = m.group(1).strip()
             break
     if not name:
-        for rx in NAME_SUBJECT:
-            m = rx.search(subject or "")
-            if m and not re.fullmatch(r"(?:tu|su|your)? ?(?:reserva|booking|viaje|estancia)", m.group(1).strip(), re.I):
-                name = m.group(1).strip()
+        for said in (subject or "", *lines[:12]):
+            for rx in NAME_SUBJECT:
+                m = rx.search(said)
+                if m and not re.fullmatch(r"(?:tu|su|your)? ?(?:reserva|booking|viaje|estancia)", m.group(1).strip(), re.I) and (said == subject or NAME_WORDS.search(m.group(1))):
+                    name = re.sub(r"\s+(?:est[aá]|queda|ha sido|is|has been)\s.*$", "", m.group(1), flags=re.I).strip()
+                    break
+            if name:
                 break
     if not name:
         name = next((ln for ln in lines[:40] if NAME_WORDS.search(ln) and 4 <= len(ln) <= 70 and not re.search(r"[:@]|http", ln)), "")

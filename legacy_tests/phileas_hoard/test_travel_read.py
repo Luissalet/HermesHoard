@@ -200,3 +200,30 @@ def test_segment_draft_round_trip_and_first_names():
     d = SegmentDraft(kind="flight", from_code="MAD", to_code="LIS", dep_local="2026-11-12T09:05", passengers=["Pérez/Ana Ms", "JOSE LUIS RUIZ"]).enrich()
     assert d.passengers == ["Ana", "Jose"] and d.dep_tz == "Europe/Madrid" and d.arr_tz == "Europe/Lisbon"
     assert SegmentDraft.from_dict(d.to_dict()) == d
+
+
+# What a person hands over by hand: the words of a boarding pass, a ticket or a stay, with no sender and no markup.
+HANDED = {
+    "boarding pass": ("Tarjeta de embarque\nVuelo AZ 1287 Asiento 14F\nSCQ 09:15 BLQ 12:50\n9 abr 2027 Embarque 08:35\nLocalizador K9PWQ3",
+                      ("flight", "AZ1287", "SCQ", "BLQ", "2027-04-09T09:15", "2027-04-09T12:50", "14F", "K9PWQ3")),
+    "day under the route": ("Billete de tren\nOrigen: A Coruña 08:35  Destino: Madrid 12:41\nFecha 02/01/2027  Coche 4  Asiento 11C\nLocalizador X7PLQ2",
+                            ("train", "", "A Coruña", "Madrid", "2027-01-02T08:35", "2027-01-02T12:41", "11C", "X7PLQ2")),
+    "two stops, one under the other": ("RENFE\nAVE 03142\nMadrid-Puerta de Atocha 07:30\nBarcelona-Sants 10:00\n15/03/2027\nCoche 6 Plaza 9B\nLocalizador HJ8KLM",
+                                       ("train", "AVE03142", "Madrid-Puerta de Atocha", "Barcelona-Sants", "2027-03-15T07:30", "2027-03-15T10:00", "9B", "HJ8KLM")),
+    "a house in a sentence": ("Hola Tomás, tu reserva en Casa Rural O Muíño está confirmada.\nEntrada: viernes 8 de enero de 2027 a partir de las 16:00\n"
+                              "Salida: domingo 10 de enero\n2 noches. Total 156 €. Código de reserva RR-7781",
+                              ("lodging", "", "Casa Rural O Muíño", "Casa Rural O Muíño", "2027-01-08T16:00", "2027-01-10", "", "RR-7781")),
+    "a hotel by the harbour": ("Hotel Mirador del Puerto\nReserva confirmada 55812090\nCheck-in: 20 feb 2027 desde las 15:00\nCheck-out: 22 feb 2027 hasta las 11:00",
+                               ("lodging", "", "Hotel Mirador del Puerto", "Hotel Mirador del Puerto", "2027-02-20T15:00", "2027-02-22T11:00", "", "55812090")),
+}
+
+
+@pytest.mark.parametrize("name", HANDED)
+def test_a_booking_handed_over_is_read_without_a_model(name):
+    text, want = HANDED[name]
+    drafts = analyze_travel({"text": text, "subject": ""}, ref=REF, given=True).drafts
+    assert [(d.kind, d.number, d.from_code or d.from_name, d.to_code or d.to_name, d.dep_local, d.arr_local, d.seat, d.booking_ref) for d in drafts] == [want]
+
+
+def test_words_that_are_not_a_booking_stay_unread():
+    assert analyze_travel({"text": "Quedamos en el Hotel Mirador el 20 de febrero", "subject": ""}, ref=REF).drafts == []
