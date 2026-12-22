@@ -36,6 +36,7 @@ window.hoardGestures = Object.assign(window.hoardGestures || {}, {
       run: async () => { await tool("shipments", "mail_scan", {}); changed(); toast(said("Correo leído", "Mail read")); } },
     { id: "new-watcher", title: said("Vigilar un producto", "Watch a product"), icon: "plus", keywords: "reposición precio restock", when: none, run: go("/products/#/watchers/new") },
     { id: "compare", title: said("Comparar ofertas", "Compare offers"), icon: "search", keywords: "precio entrega", when: none, run: go("/products/#/compare") },
+    { id: "notebook", title: said("Escribir en el cuaderno", "Write in the notebook"), icon: "note", keywords: "viaje diario nota foto voz trip diary", when: none, run: go("/cuaderno/?do=escribir") },
   ],
 });
 

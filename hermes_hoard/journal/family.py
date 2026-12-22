@@ -37,8 +37,10 @@ class Family:
         book, _, day = ident.partition("~")
         return self.j.store.book(book), day
 
-    def there(self):
-        return self.j._store is not None or (self.j.folder / "journal.db").exists()
+    def named(self, title, day):
+        """A page by its title and its day, or only by the day when the title says no more than that."""
+        long = web_page.long_day(day, self.j.trips.lang())
+        return f"{title}, {long}" if title and not long.lower().startswith(title.lower()) else long[:1].upper() + long[1:]
 
     # ------------------------------------------------------------------ proposals
     def load(self, _svc, ident):
@@ -91,7 +93,7 @@ class Family:
     def title(self, _svc, ident):
         book, day = self.split(ident)
         page = self.j.store.page(book["id"], day)
-        return f"{(page or {'doc': {}})['doc'].get('title') or book['title']}, {web_page.long_day(day, self.j.trips.lang())}"
+        return self.named((page or {"doc": {}})["doc"].get("title") or book["title"], day)
 
     def propose(self, proposals):
         """Take part in the app's store of proposals, and tell it when a page is ready or decided."""
@@ -114,7 +116,7 @@ class Family:
 
     # ------------------------------------------------------------------ things, what they look like and what they give
     def things(self, q):
-        if not self.there():
+        if not self.j.there():
             return []
         out, say, lang = [], self.say, self.j.trips.lang()
         spans, books = self.j.store.spans(), {b["id"]: b for b in self.j.store.books()}
@@ -132,7 +134,7 @@ class Family:
                 ident = f"{p['book_id']}~{p['day']}"
                 if p["state"] == "discarded" or not p["doc"] or q.id and q.id != ident:
                     continue
-                out.append(fm.thing("page", ident, f"{p['doc'].get('title') or ''}, {web_page.long_day(p['day'], lang)}", updated=p["updated_ts"], created=p["created_ts"],
+                out.append(fm.thing("page", ident, self.named(p["doc"].get("title") or "", p["day"]), updated=p["updated_ts"], created=p["created_ts"],
                                     summary=next((b["text"] for b in p["doc"].get("blocks") or [] if b["t"] == "p"), count(len(pg.photos_in(p["doc"])), say["photos"]))[:150], revision=f"r-{p['revision']}", project=mine(books[p["book_id"]])))
         if q.wants("note"):
             if q.id:

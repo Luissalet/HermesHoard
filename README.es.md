@@ -33,6 +33,21 @@ Funciona sin red. La página se abre con los últimos datos guardados en el móv
 
 **Archivos del viaje.** Añade una tarjeta de embarque, un billete o una foto a una reserva o al viaje entero desde los archivos o la cámara del móvil, o envíalos desde otra app de la familia. Las páginas de un PDF se abren dentro de la propia página, con la pantalla encendida.
 
+## Cuaderno de viaje
+
+`/cuaderno/` es una página aparte, hecha para el móvil e instalable, con cuatro botones: Foto, Voz, Escribir y Galería. También recibe lo que compartes desde la galería o desde otra app.
+
+Lo que dejas se guarda primero en el teléfono y sube solo cuando hay red. No se pierde aunque la app se cierre a mitad, la conexión se corte o el servidor pase días apagado. Las fotos suben por trozos y siguen donde se quedaron: delante va una copia ligera y detrás el original, que puede esperar al wifi. El teléfono conserva unos días lo que ya subió y lo repone si un día falta en el servidor.
+
+- **Fotos.** Llevan la hora y el lugar del archivo, o el lugar del teléfono si lo permites. La misma foto no entra dos veces.
+- **Voz.** Se guarda segundo a segundo. Boltagon la pasa a texto cuando está en marcha, y puedes corregirla a mano. La grabación se queda.
+- **La página del día.** Por la noche, o cuando la pides, Hermes elige las fotos nítidas y distintas entre sí, las ordena con tus frases y tus reservas y dibuja el mapa del día. El texto son tus palabras. El modelo de la familia puede ordenarlas, y lo que añada se rechaza. La conservas, la corriges tocándola o la descartas, también sin red.
+- **El libro.** Las páginas una tras otra, para leer en el navegador, en PDF, en PDF para imprenta con su cubierta o como copia web con las fotos y las grabaciones.
+
+Todo queda en el ordenador donde corre Hermes, en `data/journal/`. Cómo ponerlo en el móvil y cómo funciona cada parte, en [Cuaderno de viaje](docs/NOTEBOOK.es.md).
+
+Los mapas se dibujan aquí, con datos de [Natural Earth](https://www.naturalearthdata.com/) (dominio público) y nombres de lugar de [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+
 ## Qué hace
 
 Las opciones de investigación web, comparación de precios y tiendas están en [Investigación, comparación y tiendas](docs/GUIDE.es.md).

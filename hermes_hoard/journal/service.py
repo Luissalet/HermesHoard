@@ -178,11 +178,17 @@ class Journal:
         live = [b for b in books if b["start"] and b["start"] <= today <= (b["end"] or b["start"])]
         return max(live or books, key=lambda b: (b["end"] or "", b["start"] or ""))
 
+    def there(self):
+        """Whether anybody has used it: looking at the home page does not open a notebook."""
+        return self._store is not None or (self.folder / "journal.db").exists()
+
     def state(self, book_id=""):
+        today = day_of(time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(self.clock())))
+        if not self.there():
+            return {"ok": True, "now": self.clock(), "today": today, "lang": self.trips.lang(), "book": None, "books": [], "days": [], "places": True, "listening": False}
         spans = self.store.spans()
         books = [self.book_view(b, spans) for b in self.store.books()]
         book = next((b for b in books if b["id"] == book_id), None) or self.current(books)
-        today = day_of(time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(self.clock())))
         days = {}
         if book:
             for r in self.store.db.query("SELECT day, sum(kind = 'photo') AS photos, sum(kind = 'voice') AS voices, sum(kind = 'text') AS texts, max(updated_ts) AS updated FROM entries "

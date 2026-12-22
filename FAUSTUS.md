@@ -196,6 +196,18 @@ Los avisos fechados de viaje en `hermes_today` incluyen el título y el enlace d
 
 `trip_family_search` busca elementos en la memoria de la familia. `trip_family_source_set` adjunta o quita una dirección del plan y `trip_get` devuelve las referencias guardadas.
 
+## Cuaderno de viaje
+
+`notebook_days` y `notebook_day` dan los días de un cuaderno y lo que se dejó en cada uno, con su hora, su lugar, sus reservas y el texto de su página. `notebook_add` deja una frase, o una foto o una grabación por su ruta: solo lo que la persona pide guardar y con sus palabras. `notebook_set` corrige una nota, la deja fuera de la página o la elimina.
+
+`notebook_page` prepara la página de un día o decide sobre ella con `keep`, `discard` y `undo`. `another` cambia la composición, `add` mete lo que llegó después y `tidy` ordena las frases con el modelo de la familia: si aparece una palabra que no es de la persona, se queda el texto de antes. `notebook_page_set` corrige el título, un párrafo o una foto. Para proponer en vez de cambiar, abre `proposal_open` sobre la `uri` de la página. Sus sitios son `title`, `blocks/<id>/text`, `photos/<id>/caption` y `kept`.
+
+`notebook_export` saca el libro en `pdf`, `print`, `web` o `markdown`, entero o de un solo día.
+
+Por la noche Hermes prepara las páginas que faltan y abre una propuesta por cada una. La persona la conserva desde el cuaderno o desde la lista de propuestas. No escribas en una página lo que la persona no ha dicho.
+
+Las direcciones son `hoard://hermes/notebook/<id>`, `hoard://hermes/page/<cuaderno>~<AAAA-MM-DD>` y `hoard://hermes/note/<id>`. Un cuaderno y una página se convierten en PDF, en una copia web o en Markdown. Una foto, una grabación o un texto de otra app entran con `accepts`.
+
 ## Direcciones y memoria central
 
 `segment_get` devuelve el tramo, su viaje si lo tiene y su dirección estable. Las fichas de envíos, viajes, vigilantes y productos consultan **Relacionado en la familia**. Las cinco clases de elemento se pueden abrir desde su dirección o copiarla desde su ficha.

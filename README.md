@@ -33,6 +33,21 @@ It works without a network. The page opens with the last data kept on the phone 
 
 **Trip files.** Add a boarding pass, a ticket or a photo to a booking or to the whole trip from the phone's files or camera, or send it from another family app. PDF pages open inside the page, with the screen kept on.
 
+## Travel notebook
+
+`/cuaderno/` is a page of its own, made for a phone and installable, with four buttons: Photo, Voice, Write and Gallery. It also takes what you share from the gallery or from another app.
+
+What you leave is kept on the phone first and goes up by itself when there is a network. It is not lost if the app closes halfway, the connection drops or the server spends days switched off. Photos go up in pieces and carry on where they stopped: a light copy goes ahead and the original follows, and it can wait for wifi. The phone keeps what it already sent for a few days and puts it back if the server ever lacks it.
+
+- **Photos.** They carry the time and place in the file, or the phone's place if you allow it. The same photo goes in only once.
+- **Voice.** It is kept second by second. Boltagon turns it into text when it is running, and you can correct it by hand. The recording stays.
+- **The page of the day.** At night, or when you ask, Hermes picks photos that are sharp and unlike each other, puts them in order with your sentences and your bookings and draws the map of the day. The text is your own words. The family's model can put them in order, and anything it adds is refused. You keep it, correct it by touching it or discard it, also without a network.
+- **The book.** The pages one after another, to read in the browser, as a PDF, as a PDF for a printer with its cover, or as a web copy with the photos and the recordings.
+
+Everything stays on the computer where Hermes runs, in `data/journal/`. How to put it on a phone and how each part works: [Travel notebook](docs/NOTEBOOK.md).
+
+The maps are drawn here with data from [Natural Earth](https://www.naturalearthdata.com/) (public domain) and place names from [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+
 ## What it does
 
 The options for web research, price comparison and shops are in [Research, comparison and shop tools](docs/GUIDE.md).

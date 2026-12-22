@@ -152,6 +152,18 @@ function parcel(r) {
     actions: r.reason === "arrival" ? [button(T.received, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.received, () => tool("shipments", "shipment_reopen", { shipment: r.id })))] : [] });
 }
 const block = (title, rows, more) => rows.length ? h("section", { class: "hy-bloque" }, h("h2", null, title, more), h("ul", null, ...rows)) : null;
+// the pages of the travel notebook that wait to be kept or discarded
+let pages = [];
+async function notebook() {
+  try {
+    const response = await fetch("/api/journal/state");
+    if (!response.ok) return;
+    const { book, days } = await response.json();
+    pages = days.filter((d) => d.page?.state === "proposed").slice(-3).map((d) => ({ uri: `hoard://hermes/page/${book.id}~${d.day}`, title: d.page.title, day: d.day }));
+    paint();
+  } catch { /* the ones known */ }
+}
+const waiting = (p) => { const url = "/cuaderno/#/pagina/" + p.day; return row({ uri: p.uri, icon: "trip", title: p.title || day(p.day, { bare: true }), url, lines: [en ? "The page of the day is ready" : "La página del día está lista"], side: day(p.day, { bare: true }), actions: [h("a", { class: "h-btn", href: url }, en ? "See it" : "Ver")] }); };
 
 // ---- the trip in hand
 let chosen = "";
@@ -190,7 +202,7 @@ function hand(trip) {
   const input = h("input", { class: "h-campo", placeholder: T.newprep, "aria-label": T.newprep, maxLength: 160 });
   const dates = [day(trip.start_date, { bare: true }), day(trip.end_date, { bare: true })].filter(Boolean).join(` ${T.to} `);
   return h("aside", { class: "hy-viaje" },
-    h("header", null, h("a", { href: trip.url }, h("b", null, trip.title)), h("span", null, dates)),
+    h("header", null, h("a", { href: trip.url }, h("b", null, trip.title)), h("span", null, dates), h("a", { class: "h-btn hy-cuaderno", href: "/cuaderno/" }, en ? "Notebook" : "Cuaderno")),
     shown && ticket(shown, trip),
     trip.segments.length > 1 && h("ul", { class: "hy-tramos" }, ...trip.segments.map((s) => h("li", null, h("button", { type: "button", class: "h-fila", "data-hoard-thing": `hoard://hermes/segment/${s.id}`, "aria-pressed": String(s === shown), "data-past": ends(s) <= now || null, onclick: () => { chosen = s.id; paint(); } },
       svg(s.kind, 16), h("span", { class: "h-crece" }, s.label), h("small", null, [day(s.dep_local || s.start_date), hour(s.dep_local)].filter(Boolean).join(" ")))))),
@@ -220,7 +232,7 @@ function paint() {
   }
   const urgent = prod.offers.filter((o) => o.reason !== "PRICE_DROP"), drops = prod.offers.filter((o) => o.reason === "PRICE_DROP");
   const mail = (n, url) => n ? row({ icon: "mail", title: T.review(n), url, lines: [], actions: [h("a", { class: "h-btn", href: url }, T.look)] }) : null;
-  const needs = [...urgent.map(offer), ...ship.needs.map(need), mail(ship.review.parcels, "/shipments/#/correo"), mail(ship.review.trips, "/shipments/#/correo?tab=viajes")].filter(Boolean);
+  const needs = [...urgent.map(offer), ...ship.needs.map(need), ...pages.map(waiting), mail(ship.review.parcels, "/shipments/#/correo"), mail(ship.review.trips, "/shipments/#/correo?tab=viajes")].filter(Boolean);
   const list = h("div", { class: "hy-lista" }, ...notes,
     needs.length ? block(T.needs, needs) : h("p", { class: "hy-nada" }, ship.state === "off" && prod.state === "off" ? T.first : T.none),
     block(T.coming, ship.coming.map(parcel).filter(Boolean)), block(T.offers, drops.map(offer).filter(Boolean)),
@@ -240,6 +252,7 @@ function prime(trip) {                                      // keep what the tri
 }
 let primed = "";
 async function load() {
+  void notebook();
   try {
     state = await board();
     if (!state.kept) gone.clear();

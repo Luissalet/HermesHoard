@@ -71,7 +71,7 @@ EARLY = ("<script>try{var d=document.documentElement,t=localStorage.getItem('hoa
 MANIFEST = {"name": "Hermes's Hoard", "short_name": "Hermes", "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "lang": "es",
             "background_color": "#212120", "theme_color": "#2a2a29",
             "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}],
-            "shortcuts": [{"name": "Envíos", "url": "/shipments/"}, {"name": "Viajes", "url": "/shipments/#/viajes"}, {"name": "Productos", "url": "/products/"}]}
+            "shortcuts": [{"name": "Envíos", "url": "/shipments/"}, {"name": "Viajes", "url": "/shipments/#/viajes"}, {"name": "Cuaderno", "url": "/cuaderno/"}, {"name": "Productos", "url": "/products/"}]}
 
 
 def _built(html, mark):
