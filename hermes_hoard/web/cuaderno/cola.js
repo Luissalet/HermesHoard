@@ -229,7 +229,7 @@
     const waiting = items.filter((i) => i.state !== "sent"), later = waiting.filter((i) => i.reducedSent && !i.problem);
     return { items: waiting.length - later.length, later: later.length, bytes: waiting.reduce((n, i) => n + (i.size || 0) - (i.done || 0), 0), problems: waiting.filter((i) => i.problem).length };
   }
-  const edit = (id, fields) => change(id, (item) => { Object.assign(item.meta, fields); item.dirty = true; if (item.state === "sent") item.state = "waiting"; }).then((item) => { tell({ what: "changed", id }); return item; });
+  const edit = (id, fields) => change(id, (item) => { Object.assign(item.meta, fields); item.dirty = true; item.edits = (item.edits || 0) + 1; if (item.state === "sent") item.state = "waiting"; }).then((item) => { tell({ what: "changed", id }); return item; });
   const remove = (id) => tx(["items", "blobs"], "readwrite", async (items, blobs) => {
     for (const part of ["original", "reduced", "thumb"]) blobs.delete(id + "/" + part);
     await done(items.delete(id));
@@ -294,7 +294,7 @@
     const small = item.reduced && !item.reducedSent;
     if (item.reducedSent && !heavy && !item.dirty) return false;
     const answer = await call("PUT", "entries/" + id, JSON.stringify(item.meta), "application/json", 30000);
-    if (item.dirty) await change(id, (i) => { i.dirty = false; });
+    if (item.dirty) await change(id, (i) => { i.dirty = i.edits !== item.edits; });        // corrected again while this went out: that goes next
     if (answer.gone && !item.restore) { await finish(id, true); return true; }
     if (item.meta.kind !== "text" && answer.media !== "ready") {
       if (small && answer.media !== "reduced") {
