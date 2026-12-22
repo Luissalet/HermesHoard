@@ -2,7 +2,8 @@
 
 Real dated things only:
 
-* **delivery** — the expected arrival day (``eta_likely``) of every parcel on its way; a parcel out for delivery is today;
+* **delivery** — the expected arrival day (``eta_likely``) of every parcel on its way, or the last day of its window when it
+  could still take days (a parcel due «by 13 Jan» is not something of today); a parcel out for delivery is today;
 * **deadline** — the last day to pick up a parcel that is waiting at a point (``pickup_deadline``);
 * **trip** — the whole days of a trip, with the clock of the place where most of it happens;
 * **travel** — its flights, trains, buses and ferries, from the hour and zone they leave to the hour and zone they arrive;
@@ -22,11 +23,13 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from . import numbers
+from .eta import _h, _span
 from .model import ACTIVE, AVAILABLE_FOR_PICKUP, OUT_FOR_DELIVERY, label as status_label
 from .travel import trips as tripslib
 from .travel.model import CANCELLED, CAR, EVENT, FLIGHT, LODGING, PAST, TRANSPORT, kind_label
 
 MAX_ITEMS = 300
+OPEN_WINDOW_DAYS = 2            # from this many days between the likely day and the last one, the parcel goes on the last one
 DATES_AT_THE_END = re.compile(r" · \d[\w\s–-]*\d{4}$")          # «Tokio · 23 dic – 3 ene 2027»: a calendar already says the days
 BY_CARRIER = {"es": "La fecha la dice el transportista", "en": "The carrier says the date"}
 BY_AIRLINE = {"es": "La hora la pone la aerolínea", "en": "The airline sets the time"}
@@ -59,23 +62,27 @@ def _parcel_items(svc: Any, date_from: date, date_to: date, today: date, base: s
         if status == AVAILABLE_FOR_PICKUP:
             deadline = _day(s.get("pickup_deadline"))
             if _inside(deadline, date_from, date_to):
-                where = " · ".join(x for x in (s.get("pickup_place"), f"code {s['pickup_code']}" if s.get("pickup_code") else "") if x)
+                where = " · ".join(x for x in (s.get("pickup_place"), f"{'código' if lang == 'es' else 'code'} {s['pickup_code']}" if s.get("pickup_code") else "") if x)
                 items.append({"id": f"phileas:deadline:{s['id']}", "title": ("Recoger: " if lang == "es" else "Pick up: ") + name, "start": deadline,
                               "all_day": True, "kind": "deadline", "priority": "high", "url": url, "detail": (where or carrier)[:240],
                               "uri": f"hoard://hermes/shipment/{s['id']}", "place": s.get("pickup_place") or "",
                               "fixed": {"es": "Después lo devuelven", "en": "After that it goes back"}})
             continue
+        bits = [carrier, status_label(status, lang)]
         if status == OUT_FOR_DELIVERY:
             day, priority = today.isoformat(), "high"
         else:
             day, priority = _day(s.get("eta_likely")), "normal"
+            first, last = _day(s.get("eta_from")), _day(s.get("eta_to"))
+            if day and last and (date.fromisoformat(last) - date.fromisoformat(day)).days >= OPEN_WINDOW_DAYS:
+                day = last
             if day and date.fromisoformat(day) < today:
                 priority = "high"                                   # late: the hub lists it as overdue
+            if first and last and first != last:
+                a, b, es = date.fromisoformat(first), date.fromisoformat(last), lang == "es"
+                bits.append((f"antes del {_h(b)}" if es else f"by {_h(b, False)}") if day == last and a <= today else _span(a, b, es))
         if not _inside(day, date_from, date_to):
             continue
-        bits = [carrier, status_label(status, lang)]
-        if s.get("eta_from") and s.get("eta_to") and s["eta_from"] != s["eta_to"]:
-            bits.append(f"{s['eta_from']} → {s['eta_to']}")
         items.append({"id": f"phileas:delivery:{s['id']}", "title": name, "start": day, "all_day": True, "kind": "delivery",
                       "priority": priority, "url": url, "detail": " · ".join(b for b in bits if b)[:240],
                       "uri": f"hoard://hermes/shipment/{s['id']}", "fixed": BY_CARRIER})

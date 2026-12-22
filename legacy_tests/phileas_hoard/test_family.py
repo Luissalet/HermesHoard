@@ -450,6 +450,14 @@ def test_a_late_parcel_stays_on_its_expected_day_as_high_priority(svc):
     assert item["id"] == f"phileas:delivery:{sid}" and item["start"] == (today - timedelta(days=2)).isoformat() and item["priority"] == "high"
 
 
+def test_a_parcel_with_weeks_ahead_goes_on_the_last_day_it_may_come(svc):
+    today = datetime.fromtimestamp(M.T0).date()
+    last = today + timedelta(days=20)
+    svc.store.create_shipment(label="Slow", status="in_transit", tracking_number="1ZSLOW", eta_likely=today.isoformat(), eta_from=today.isoformat(), eta_to=last.isoformat())
+    (item,) = agenda(svc)
+    assert item["start"] == last.isoformat() and item["priority"] == "normal" and f"antes del {last.day} " in item["detail"] and "→" not in item["detail"]
+
+
 def test_the_window_is_respected(svc):
     today = datetime.fromtimestamp(M.T0).date()
     svc.store.create_shipment(label="Far", status="in_transit", tracking_number="1ZFAR", eta_likely=(today + timedelta(days=30)).isoformat())
