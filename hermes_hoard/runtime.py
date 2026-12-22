@@ -267,7 +267,6 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     notebook = journal.install(app, modules, data_dir, proposals)
     family_materials.install(app, modules, notebook.family)
     fam_gestures.install_fastapi(app, app_id=product, name=name, root=root)
-    proposal_kit.install(app, proposals)
 
     @app.middleware("http")
     async def local_request_guard(request, call_next):
@@ -297,6 +296,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
         auth = request.headers.get("authorization", "")
         if not secrets.compare_digest(auth, "Bearer " + token):
             raise HTTPException(401, "Invalid token")
+
+    proposal_kit.install(app, proposals, authorize)
 
     def module_for(key):
         if key not in modules:

@@ -63,6 +63,54 @@ def test_a_module_that_is_off_has_nothing_to_show(client, trip):
     assert {t["kind"] for t in client.get("/api/family/things").json()["things"]} <= {"target", "watcher"}
 
 
+FLIGHT = ("Confirmación de reserva\nLocalizador: ABC123\nVuelo IB3254 Madrid (MAD) - Bolonia (BLQ)\nSalida: 09/05/2027 10:00\nLlegada: 09/05/2027 12:20\n"
+          "Pasajero: Marina Soler")
+PARCEL = ("Tu pedido de Bazar Oriente ha salido.\nTransportista: Correos Express\nNúmero de seguimiento: 3231234567890123456789A\n"
+          "Entrega prevista: 24/12/2026")
+
+
+def undo(c, *ids, op):
+    select = {"ids": list(ids)}
+    plan = c.post("/api/agent/changes/plan", json={"select": select}).json()
+    return c.post("/api/agent/changes/apply", json={"op": op, "select": select, "digest": plan["digest"]}).json()
+
+
+def steps(line):
+    return [(s["uri"].split("/")[3], s["op"], s["path"].split("/")[0]) for s in line["steps"]]
+
+
+def changes(c):
+    return c.get("/api/agent/changes").json()["changes"]
+
+
+def test_what_was_pasted_goes_away_whole_and_can_be_pasted_again(client):
+    who = {"agent": "hub", "session": "m1", "reason": "Guardar lo que llega"}
+    for n, (tool, text, kind) in enumerate((("trip_paste", FLIGHT, "trip"), ("mail_paste", PARCEL, "shipment"))):
+        got = call(client, tool, text=text, subject="Correo", extra=who)
+        line = changes(client)[0]
+        assert (line["tool"], steps(line)) == (tool, [(kind, "insert", "")]), got
+        uri = line["steps"][0]["uri"]
+        there = lambda: client.get("/api/family/things", params={"uri": uri}).json().get("things")  # noqa: E731, B023
+        assert there()
+        done = undo(client, line["id"], op=f"a{n}")
+        assert (len(done["undone"]), done["left"], done["failed"]) == (1, [], []) and not there(), done
+        undo(client, changes(client)[0]["id"], op=f"b{n}")                          # the undo is undone: it is back under its own address
+        assert there()
+        undo(client, changes(client)[0]["id"], op=f"c{n}")
+        call(client, tool, text=text, subject="Correo", extra=who)
+        assert steps(changes(client)[0]) == [(kind, "insert", "")]
+
+
+def test_a_booking_that_falls_into_a_trip_leaves_the_rest_of_it(client, trip):
+    ident, seg = trip
+    call(client, "trip_paste", text=FLIGHT.replace("09/05/2027 10:00", "24/12/2026 10:00").replace("09/05/2027 12:20", "24/12/2026 12:20").replace("BLQ", "OPO").replace("Bolonia", "Oporto"),
+         subject="Correo", trip=ident, extra={"agent": "hub", "session": "m2", "reason": "Guardar la reserva"})
+    line = changes(client)[0]
+    assert ("trip", "insert", "segments") in steps(line) and all(s["uri"].endswith(ident) for s in line["steps"]), line
+    done = undo(client, line["id"], op="x")
+    assert done["left"] == [] and [s["id"] for s in call(client, "trip_get", trip=ident)["segments"]] == [seg]
+
+
 def test_changes_wait_until_kept_and_can_be_undone(client, trip):
     ident, seg = trip
     uri = f"hoard://hermes/trip/{ident}"

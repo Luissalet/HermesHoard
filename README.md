@@ -253,3 +253,5 @@ The read-only `hermes_link_health` tool takes no arguments. Its authenticated HT
 ## In the family
 
 Hermes declares what it holds and accepts (`x-family.materials`): shipments, trips, bookings, watched products and watchers can be previewed and exported from any other app, and a mail, a booking, a link, a product, a task or a file can be sent to it. An agent's changes to a trip or a shipment can wait apart as a proposal: they show in place and you keep or discard them one by one.
+
+What an agent wrote in trips and shipments can be taken back from **Changes** in the Hub: a parcel or a trip that came from a pasted mail goes away whole, a booking that fell into a trip leaves the rest of it as it was, and the same mail can be pasted again.

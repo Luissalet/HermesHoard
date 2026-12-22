@@ -63,8 +63,53 @@ def write_preparations(svc: Any, ident: str, tasks: list[dict[str, Any]]) -> Non
                           (json.dumps(tasks, ensure_ascii=False), svc.clock(), ident))
 
 
+#: what an undo took away in this run, row by row: a thing that is put back gets also what its document does not say
+_AWAY: dict[str, dict[str, Any]] = {}
+
+
+def _pasted(svc: Any, table: str, field: str, ident: str) -> list[str]:
+    """The mails pasted by hand that this thing came from."""
+    rows = svc.tstore.db.query(f"SELECT DISTINCT message_id FROM {table} WHERE {field} = ? AND message_id LIKE '<pasted-%'", (ident,))
+    return [r["message_id"] for r in rows]
+
+
+def _unread(svc: Any, mails: list[str], rows: list[dict[str, Any]] = ()) -> None:
+    """Forget pasted mails that nothing came out of any more, so that they can be pasted again. ``rows``: the bookings they brought."""
+    for row in rows if mails else ():
+        svc.tstore.unforget(row)
+    for mail in mails:
+        svc.tstore.db.execute("DELETE FROM mails WHERE message_id = ? AND NOT EXISTS (SELECT 1 FROM segment_mails s WHERE s.message_id = mails.message_id)", (mail,))
+
+
+def _whole_trip(svc: Any, ident: str, value: Any) -> None:
+    db = svc.tstore.db
+    if value is MISSING:
+        segments = svc.tstore.segments(trip_id=ident, include_cancelled=True)
+        mails = [m for s in segments for m in _pasted(svc, "segment_mails", "segment_id", s["id"])]
+        _AWAY[ident] = {"trip": svc.tstore.trip(ident), "segments": segments}
+        svc.travel.delete_trip(ident)
+        _unread(svc, mails, segments)
+        return
+    kept = _AWAY.pop(ident, {"trip": {}, "segments": []})
+    row = {"pinned": True, "extra": {"manual": True, "title_manual": True}, **kept["trip"], **{k: value.get(k) for k in TRIP_FIELDS if value.get(k) is not None}}
+    svc.tstore.create_trip(**{**row, "id": ident})
+    rows = {s["id"]: s for s in kept["segments"]}
+    for seg in value.get("segments") or []:
+        if seg["id"] in rows:
+            svc.tstore.create_segment(**{**rows[seg["id"]], "trip_id": ident})
+            svc.tstore.unforget(rows[seg["id"]])
+        else:
+            made = svc.travel.add_segment(trip=ident, **{k: v for k, v in seg.items() if k in SEGMENT_INPUT and v not in (None, "", [])})["segment"]["id"]
+            db.execute("UPDATE segments SET id = ? WHERE id = ?", (seg["id"], made))
+    if value.get("preparations"):
+        write_preparations(svc, ident, [{k: v for k, v in t.items() if k != "due" or v} for t in value["preparations"]])
+    svc.travel.regroup(quiet=True)
+
+
 def apply_trip(svc: Any, ref: fam_proposals.Ref, value: Any) -> Any:
     parts = ref.parts
+    if not parts:
+        return _whole_trip(svc, ref.id, value)
     if len(parts) == 1:
         svc.travel.update_trip(ref.id, **{parts[0]: value})
         return None
@@ -91,7 +136,9 @@ def apply_trip(svc: Any, ref: fam_proposals.Ref, value: Any) -> Any:
         return None
     if place == "segments":
         if len(parts) == 2 and value is MISSING:
+            row, mails = svc.tstore.segment(ident), _pasted(svc, "segment_mails", "segment_id", ident)
             svc.travel.delete_segment(ident)
+            _unread(svc, mails, [row])
             return None
         if len(parts) == 2:
             fields = {k: v for k, v in value.items() if k in SEGMENT_INPUT and v not in (None, "", [])}
@@ -113,7 +160,34 @@ def load_shipment(svc: Any, ident: str) -> Any:
 
 
 def apply_shipment(svc: Any, ref: fam_proposals.Ref, value: Any) -> None:
-    svc.edit(ref.id, {ref.parts[0]: value})
+    if ref.parts:
+        svc.edit(ref.id, {ref.parts[0]: value})
+    elif value is MISSING:
+        mails = [*_pasted(svc, "shipment_mails", "shipment_id", ref.id), *_pasted(svc, "mails", "shipment_id", ref.id)]
+        _AWAY[ref.id] = svc.store.shipment(ref.id)
+        svc.store.delete_shipment(ref.id)
+        _unread(svc, mails)
+    else:
+        svc.store.create_shipment(**{**_AWAY.pop(ref.id, {}), **{k: v for k, v in value.items() if v is not None}, "id": ref.id})
+
+
+def _made(read: Callable[[Any, str], dict[str, Any]]) -> Callable[[Any, str], Any]:
+    def when(svc: Any, ident: str) -> Any:
+        try:
+            return read(svc, ident)["created_ts"]
+        except PhileasError:
+            return None
+    return when
+
+
+def _answered(name: str, result: Any) -> tuple[list[Any], list[Any]]:
+    """The trips and the shipments in the answer of a tool that may have made them."""
+    one = lambda key: (result.get(key) or {}).get("id") if isinstance(result.get(key), dict) else None  # noqa: E731
+    if not isinstance(result, dict):
+        return [], []
+    if name in ("trip_paste", "mail_paste"):
+        return list(result.get("trips") or []), [s.get("id") for s in result.get("shipments") or [] if isinstance(s, dict)]
+    return [one("trip")] if name in ("trip_create", "segment_add") else [], [one("shipment")] if name == "shipment_add" else []
 
 
 def _lang(svc: Any) -> str:
@@ -173,13 +247,21 @@ def build(data_dir: Any, ctx: Callable[[], Any], *, call: Callable[[Any, str, di
                 found.append(f"hoard://{app}/shipment/" + svc.store.find_shipment(str(args["shipment"]))["id"])
         except PhileasError:
             pass
-        return found
+        trips, shipments = _answered(name, result)
+        return list(dict.fromkeys([*found, *(f"hoard://{app}/trip/{i}" for i in trips if i), *(f"hoard://{app}/shipment/{i}" for i in shipments if i)]))
+
+    def near(name: str, args: dict[str, Any]) -> list[str]:
+        """What a pasted mail, or a booking without a trip, may fall into."""
+        svc = ctx()
+        trips = [t["id"] for t in svc.tstore.trips(include_history=False)][-8:] if name in ("trip_paste", "mail_paste") or name == "segment_add" and not args.get("trip") else []
+        shipments = [s["id"] for s in svc.store.shipments(active=True, limit=4 if trips else 10)] if name == "mail_paste" else []
+        return [*(f"hoard://{app}/trip/{i}" for i in trips), *(f"hoard://{app}/shipment/{i}" for i in shipments)]
 
     proposals = fam_proposals.Proposals(data_dir, app=app, ctx=ctx, sandbox=lambda svc: svc.db.tx(), **options)
-    proposals.kind("trip", load=load_trip, apply=apply_trip, label=label("trip"), title=lambda svc, i: svc.tstore.trip(i).get("title") or i,
+    proposals.kind("trip", load=load_trip, apply=apply_trip, whole=True, made=_made(lambda svc, i: svc.tstore.trip(i)), label=label("trip"), title=lambda svc, i: svc.tstore.trip(i).get("title") or i,
                    url=lambda i, path: f"/shipments/#/viaje/{i}?from=family")
-    proposals.kind("shipment", load=load_shipment, apply=apply_shipment, label=label("shipment"),
+    proposals.kind("shipment", load=load_shipment, apply=apply_shipment, whole=True, made=_made(lambda svc, i: svc.store.shipment(i)), label=label("shipment"),
                    title=lambda svc, i: (lambda s: s.get("label") or s.get("item") or s.get("tracking_number") or i)(svc.store.shipment(i)),
                    url=lambda i, path: f"/shipments/#/envio/{i}?from=family")
-    proposals.tools(tools, call=call, rehearse=REHEARSE, covers=COVERS, things=things, propose=_translate)
+    proposals.tools(tools, call=call, rehearse=REHEARSE, covers=COVERS, things=things, near=near, propose=_translate)
     return proposals
