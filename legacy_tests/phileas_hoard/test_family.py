@@ -468,12 +468,27 @@ def test_trips_and_their_departures_are_listed(tsvc):
     tsvc.engine.ingest([tm.IBERIA])
     items = agenda(tsvc, days=90)
     (trip,) = [i for i in items if i["id"].startswith("phileas:trip:")]
-    assert trip["start"] == "2026-11-12" and trip["end"] == "2026-11-15" and trip["all_day"] and trip["kind"] == "other"
+    assert trip["start"] == "2026-11-12" and trip["end"] == "2026-11-15" and trip["all_day"] and trip["kind"] == "trip"
     assert "/#/viaje/" in trip["url"]
     flights = [i for i in items if i["id"].startswith("phileas:segment:")]
     assert len(flights) == 2 and not flights[0]["all_day"]
     assert flights[0]["start"].startswith("2026-11-12T09:05:00") and "IB3166" in flights[0]["title"] and "MAD" in flights[0]["title"]
     assert [i["start"] for i in items] == sorted(i["start"] for i in items)
+
+
+def test_a_trip_tells_the_clock_of_each_place(tsvc, clock):
+    add = tsvc.travel.add_segment
+    add(kind="flight", number="IB3166", from_code="MAD", to_code="LHR", dep_local="2026-12-23T11:05", arr_local="2026-12-23T12:35")
+    add(kind="flight", number="JL44", from_code="LHR", to_code="HND", dep_local="2026-12-23T19:00", arr_local="2026-12-24T17:55", seat="41K")
+    add(kind="lodging", from_name="Hotel Sakura", from_city="Tokyo", dep_local="2026-12-24T15:00", arr_local="2027-01-02", address="Ueno 3-14")
+    add(kind="flight", number="JL41", from_code="HND", to_code="LHR", dep_local="2027-01-02T09:40", arr_local="2027-01-02T14:10")
+    items = {i["title"].split(" ")[1] if i["kind"] == "travel" else i["kind"]: i for i in agenda(tsvc, days=120)}
+    assert not items["trip"]["title"].endswith("2027") and (items["JL44"]["start"], items["JL44"]["end"]) == ("2026-12-23T19:00:00+00:00", "2026-12-24T17:55:00+09:00")
+    assert (items["JL44"]["tz"], items["JL44"]["end_tz"], items["trip"]["tz"]) == ("Europe/London", "Asia/Tokyo", "Asia/Tokyo")
+    assert items["JL44"]["fixed"]["es"] and "41K" in items["JL44"]["detail"] and items["JL44"]["uri"].startswith("hoard://hermes/segment/")
+    assert (items["stay"]["start"], items["stay"]["end"], items["stay"]["title"]) == ("2026-12-24", "2027-01-02", "Hotel Sakura") and "15:00" in items["stay"]["detail"]
+    clock.advance(datetime(2026, 12, 27, 12).timestamp() - tsvc.clock())           # in the middle of the trip its first legs still say where the person is
+    assert {"IB3166", "JL44", "JL41", "trip", "stay"} <= {i["title"].split(" ")[1] if i["kind"] == "travel" else i["kind"] for i in agenda(tsvc)}
 
 
 def test_a_cancelled_or_finished_trip_is_not_listed(tsvc, clock):
