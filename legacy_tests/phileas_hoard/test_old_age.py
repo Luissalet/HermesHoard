@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 import mails as M
-from conftest import tool
+from .conftest import tool
 from phileas_hoard import eta as eta_mod
 
 T0, D = M.T0, M.D
