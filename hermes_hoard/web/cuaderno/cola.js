@@ -221,6 +221,21 @@
     await done(items.delete(id));
   }).then(() => tell({ what: "removed", id }));
 
+  // ---- decisions and corrections: now if there is a network, in their order when it comes back if there is not
+  async function act(path, method, body) {
+    const waiting = await get("kv", "acts") || [];
+    if (!waiting.length) try { return await call(method, path, JSON.stringify(body), "application/json", 90000); } catch (error) { if (error.status !== 0) throw error; }
+    await tx(["kv"], "readwrite", async (kv) => { const list = await done(kv.get("acts")) || []; list.push({ path, method, body, at: Date.now() }); await done(kv.put(list, "acts")); });
+    void wake();
+    return { queued: true };
+  }
+  async function acts() {
+    for (let list = await get("kv", "acts") || []; list.length; list = await get("kv", "acts") || []) {
+      try { await call(list[0].method, list[0].path, JSON.stringify(list[0].body), "application/json", 90000); } catch (error) { if (error.status === 0 || error.status >= 500) throw error; }
+      await tx(["kv"], "readwrite", async (kv) => { const left = await done(kv.get("acts")) || []; left.shift(); await done(kv.put(left, "acts")); });
+    }
+  }
+
   // ---- sending
   async function call(method, path, body, type, ms) {
     const stop = new AbortController(), clock = setTimeout(() => stop.abort(), ms);
@@ -312,6 +327,7 @@
         tell({ what: "problem", id: item.id });
       }
     }
+    try { await acts(); } catch { return { sent, away: true }; }
     return { sent, away: false };
   }
   async function send() {
@@ -341,5 +357,5 @@
     for (const item of old) await remove(item.id);
   }
 
-  self.Cola = { addFile, addText, recordings, all, get: (id) => get("items", id), blob, pending, edit, remove, send, wake, tidy, setting, moment, dayOf, exif, typeOf, kindOf, wall, channel };
+  self.Cola = { act, addFile, addText, recordings, all, get: (id) => get("items", id), blob, pending, edit, remove, send, wake, tidy, setting, moment, dayOf, exif, typeOf, kindOf, wall, channel };
 })(self);

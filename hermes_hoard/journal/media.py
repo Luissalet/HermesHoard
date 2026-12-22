@@ -92,8 +92,9 @@ def look(path):
         im = ImageOps.exif_transpose(im).convert("RGB")
         im.thumbnail((720, 720), Image.Resampling.BILINEAR)
     grey = im.convert("L")
-    edges = grey.filter(LAPLACE)
     w, h = grey.size
+    edges = grey.filter(LAPLACE).crop((2, 2, w - 2, h - 2))              # the filter leaves the rim as it was
+    w, h = edges.size
     tiles = []
     for row in range(5):
         for col in range(5):
@@ -103,7 +104,7 @@ def look(path):
     sharp = sum(v for v, _, _ in best[:5]) / 5
     weight = sum(v for v, _, _ in best[:7]) or 1.0
     focus = [round(sum(v * (c + .5) / 5 for v, c, _ in best[:7]) / weight, 3), round(sum(v * (r + .5) / 5 for v, _, r in best[:7]) / weight, 3)]
-    histogram, total = grey.histogram(), w * h
+    histogram, total = grey.histogram(), grey.width * grey.height
     stat = ImageStat.Stat(grey)
     small = grey.resize((9, 8), Image.Resampling.BILINEAR).tobytes()
     shape = 0
@@ -111,8 +112,10 @@ def look(path):
         for col in range(8):
             shape = shape << 1 | (small[row * 9 + col] > small[row * 9 + col + 1])
     colours = im.resize((4, 4), Image.Resampling.BOX).convert("YCbCr").tobytes()
+    tones = ImageStat.Stat(im.resize((48, 48), Image.Resampling.BOX).convert("YCbCr"))
+    colour = tones.stddev[1] + tones.stddev[2] + .4 * (abs(tones.mean[1] - 128) + abs(tones.mean[2] - 128))
     return {"sharp": round(sharp, 1), "light": round(stat.mean[0], 1), "contrast": round(stat.stddev[0], 1), "dark": round(sum(histogram[:12]) / total, 3),
-            "burnt": round(sum(histogram[250:]) / total, 3), "shape": f"{shape:016x}", "colours": colours.hex(), "focus": focus}
+            "burnt": round(sum(histogram[250:]) / total, 3), "colour": round(colour, 1), "shape": f"{shape:016x}", "colours": colours.hex(), "focus": focus}
 
 
 def distance(a, b):
@@ -129,7 +132,8 @@ def quality(mark):
     """0 to 1. A blurred, black or burnt photo falls; a normal one stays near the top so that variety decides."""
     if not mark:
         return .4
-    sharp = min(1.0, math.log10(1 + mark.get("sharp", 0)) / 2.6)
-    contrast = min(1.0, mark.get("contrast", 0) / 45)
-    lost = max(0.0, mark.get("dark", 0) - .35) + max(0.0, mark.get("burnt", 0) - .2)
-    return max(0.0, min(1.0, .65 * sharp + .35 * contrast - .8 * lost))
+    sharp = max(0.0, min(.9, (math.log10(1 + mark.get("sharp", 0)) - 1.2) / 2)) / .9
+    contrast, colour = min(1.0, mark.get("contrast", 0) / 50), min(1.0, mark.get("colour", 12) / 24)
+    # leaves and gravel are all edges: past a point more of them is not more focus
+    lost = max(0.0, mark.get("dark", 0) - .3) + 1.4 * max(0.0, mark.get("burnt", 0) - .06) + min(.2, max(0.0, mark.get("sharp", 0) - 2600) / 14000)
+    return max(0.0, min(1.0, .55 * sharp + .2 * contrast + .25 * colour - lost))

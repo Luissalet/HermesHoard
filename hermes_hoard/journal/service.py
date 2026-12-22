@@ -11,6 +11,8 @@ import time
 from pathlib import Path
 
 from . import media, voice
+from .book import Books
+from .pages import Pages
 from .store import Store, day_of, fail
 from .trips import Trips, days_of
 
@@ -25,7 +27,10 @@ class Journal:
         self._store, self._opening = None, threading.Lock()
         self._wake, self._stop, self._thread = threading.Event(), threading.Event(), None
         self.silent_until = 0.0                         # the speech service was not there: ask again then
-        self.chores = []                                # what else the thread looks after (the night's pages)
+        self.on_page = []                               # who wants to know that a page is ready or decided
+        self.pages = Pages(self)
+        self.books = Books(self)
+        self.chores = [self.pages.nightly]              # what else the thread looks after
 
     @property
     def store(self):
@@ -52,6 +57,7 @@ class Journal:
         self._wake.set()
         if self._thread is not None:
             self._thread.join(5)
+        self.pages.places.close()
         if self._store is not None:
             self._store.close()
             self._store = None
@@ -211,13 +217,16 @@ class Journal:
                 "bookings": self.trips.bookings(book["trip_id"], day, self.trips.lang()), "page": self.page_view(book, day)}
 
     def page_view(self, book, day):
-        page = self.store.page(book["id"], day)
-        return None if page is None else {k: page[k] for k in ("day", "state", "doc", "edited", "revision", "updated_ts")}
+        return self.pages.view(book, day)
 
 
-def install(app, modules, data_dir):
+def install(app, modules, data_dir, proposals=None):
     from . import api, web
+    from .family import Family
     journal = Journal(data_dir, modules)
+    journal.family = Family(journal)
+    if proposals is not None:
+        journal.family.propose(proposals)
     app.state.journal = journal
     api.install(app, journal)
     web.install(app, journal)

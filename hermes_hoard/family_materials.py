@@ -257,7 +257,14 @@ class Reader:
         return fm.data([dict(zip(table["columns"], r)) for r in table["rows"]])
 
 
-def install(app, modules):
+def install(app, modules, notebook=None):
+    """``notebook``: the travel notebook, whose things are its own (it works with every module off)."""
+    from .journal.family import KINDS
     reader = Reader(modules)
-    fm.install_fastapi(app, "hermes", things=reader.things, preview=reader.preview, material=reader.material)
+    if notebook is None:
+        fm.install_fastapi(app, "hermes", things=reader.things, preview=reader.preview, material=reader.material)
+        return reader
+    fm.install_fastapi(app, "hermes", things=lambda q: reader.things(q) + notebook.things(q),
+                       preview=lambda ref: (notebook if ref.kind in KINDS else reader).preview(ref),
+                       material=lambda ref, type_: (notebook if ref.kind in KINDS else reader).material(ref, type_))
     return reader

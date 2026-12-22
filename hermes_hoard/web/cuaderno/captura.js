@@ -13,13 +13,13 @@ const T = en ? {
   saving: (a, b) => `Saving ${a} of ${b}`, keep: "Save", drop: "Discard", dropped: "Discarded", undo: "Undo", rescued: "The recording that was cut short is saved", mic: "The browser has no permission to use the microphone",
   nomic: "There is no microphone here", write: "What happened", note: "Note", full: "The phone has no room left. Free some space and try again", placeAsk: "Keep the place of each thing?", yes: "Yes", nope: "No",
   noplace: "The phone gave no permission for the place. Photos that carry it will still have it", up: (n) => n === 1 ? "1 to send" : `${n} to send`, off: (n) => n === 1 ? "No network, 1 kept" : `No network, ${n} kept`,
-  sending: (n) => n === 1 ? "Sending 1" : `Sending ${n}`, all: "All sent", later: (n) => n === 1 ? "1 original waits for wifi" : `${n} originals wait for wifi`, open: "Take a photo", recording: "Recording", shared: (n) => n === 1 ? "1 saved" : `${n} saved`,
+  offlineReady: "It works without a network now", sending: (n) => n === 1 ? "Sending 1" : `Sending ${n}`, all: "All sent", later: (n) => n === 1 ? "1 original waits for wifi" : `${n} originals wait for wifi`, open: "Take a photo", recording: "Recording", shared: (n) => n === 1 ? "1 saved" : `${n} saved`,
 } : {
   saved: "Guardado", photos: (n) => n === 1 ? "1 foto guardada" : `${n} fotos guardadas`, again: (n) => n === 1 ? "1 ya estaba" : `${n} ya estaban`, no: (n) => n === 1 ? "1 archivo no se ha podido leer" : `${n} archivos no se han podido leer`,
   saving: (a, b) => `Guardando ${a} de ${b}`, keep: "Guardar", drop: "Descartar", dropped: "Descartado", undo: "Deshacer", rescued: "Guardada la grabación que se quedó a medias", mic: "El navegador no tiene permiso para usar el micrófono",
   nomic: "Aquí no hay micrófono", write: "Qué ha pasado", note: "Nota", full: "El teléfono no tiene sitio. Libera espacio y vuelve a probar", placeAsk: "¿Guardar el lugar de cada cosa?", yes: "Sí", nope: "No",
   noplace: "El teléfono no ha dado permiso para el lugar. Las fotos que lo lleven dentro sí lo tendrán", up: (n) => n === 1 ? "1 por subir" : `${n} por subir`, off: (n) => n === 1 ? "Sin red, 1 guardado" : `Sin red, ${n} guardados`,
-  sending: (n) => n === 1 ? "Subiendo 1" : `Subiendo ${n}`, all: "Todo subido", later: (n) => n === 1 ? "1 original espera al wifi" : `${n} originales esperan al wifi`, open: "Hacer una foto", recording: "Grabando", shared: (n) => n === 1 ? "1 guardado" : `${n} guardados`,
+  offlineReady: "Ya funciona sin red", sending: (n) => n === 1 ? "Subiendo 1" : `Subiendo ${n}`, all: "Todo subido", later: (n) => n === 1 ? "1 original espera al wifi" : `${n} originales esperan al wifi`, open: "Hacer una foto", recording: "Grabando", shared: (n) => n === 1 ? "1 guardado" : `${n} guardados`,
 };
 const $ = (id) => document.getElementById(id);
 export function h(tag, props, ...kids) {
@@ -262,7 +262,12 @@ export { kept, photos, undo, record, write, clock };
 const asked = new URLSearchParams(location.search);
 if (location.search) history.replaceState(null, "", location.pathname + location.hash);
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/cuaderno/sw.js", { scope: "/cuaderno/" }).then((r) => { r.update?.().catch(() => {}); }).catch(() => {});
+  const first = !navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("/cuaderno/sw.js", { scope: "/cuaderno/" }).then(async (r) => {
+    r.update?.().catch(() => {});
+    await navigator.serviceWorker.ready;
+    if (first && await caches.match("/cuaderno/")) toast(T.offlineReady);      // from here on it opens and keeps things with no network
+  }).catch(() => {});
 }
 navigator.storage?.persist?.().catch(() => {});                      // so that the phone does not clear it when it runs short of room
 try {

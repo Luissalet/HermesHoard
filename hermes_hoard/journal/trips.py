@@ -6,6 +6,8 @@ from datetime import date, datetime
 from phileas_hoard.travel import airports
 from phileas_hoard.travel.model import CANCELLED
 
+from .words import plain
+
 NAMES = {"es": {"flight": "Vuelo", "train": "Tren", "bus": "Autobús", "ferry": "Barco", "car": "Coche", "lodging": "Alojamiento", "event": "Reserva"},
          "en": {"flight": "Flight", "train": "Train", "bus": "Bus", "ferry": "Ferry", "car": "Car", "lodging": "Stay", "event": "Booking"}}
 WORDS = {"es": {"in": "entrada", "out": "salida", "to": "a", "night": "noche"}, "en": {"in": "check-in", "out": "check-out", "to": "to", "night": "night"}}
@@ -51,8 +53,10 @@ class Trips:
 
     @staticmethod
     def place(segment, side, lang):
-        city = segment.get(side + "_city") or ""
-        return (airports.city_name(city, lang) if city else "") or segment.get(side + "_name") or segment.get(side + "_code") or ""
+        city, name = segment.get(side + "_city") or "", segment.get(side + "_name") or ""
+        if city and plain(name) == plain(city):
+            return name                                             # the same town, with the accents the table leaves out
+        return (airports.city_name(city, lang) if city else "") or name or segment.get(side + "_code") or ""
 
     def bookings(self, trip_id, day, lang="es"):
         """The bookings that touch a day, in order, as short facts: nothing here is guessed."""
@@ -88,7 +92,9 @@ class Trips:
         city = segment.get(side + "_city") or ""
         if not city and not segment.get(side + "_name"):
             return None
-        return {"city": city, "name": segment.get(side + "_name") or "", "country": segment.get(side + "_country") or "", "code": segment.get(side + "_code") or ""}
+        # the country is only sure when an airport code gave it: for a train it is the guess of an airport with the same name
+        code = segment.get(side + "_code") or ""
+        return {"city": city, "name": segment.get(side + "_name") or "", "country": segment.get(side + "_country") or "" if code else "", "code": code}
 
 
 def days_of(trip):

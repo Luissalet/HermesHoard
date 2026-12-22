@@ -1,8 +1,11 @@
 """The notebook's routes. A phone uses the first three; everything it sends can be sent again without doing harm."""
 from __future__ import annotations
 
+from html import escape
+from pathlib import Path
+
 from fastapi import Body, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
@@ -72,6 +75,51 @@ def install(app, journal):
         return FileResponse(path, media_type=entry["mime"] or "application/octet-stream", filename=entry["name"] or (entry["local"].replace(":", "-") + entry["suffix"]),
                             content_disposition_type="attachment" if download else "inline", headers=KEEP)
 
+    def of_day(day, book):
+        if not DAY.match(day):
+            fail(422, "invalid_day")
+        return journal.book_of_day(day, book) or fail(404, "no_notebook")
+
+    @app.post(base + "/days/{day}/page")
+    def page(day: str, body: dict = Body(default={}), book: str = ""):
+        """``do``: make, keep, discard, undo, another, add (what arrived later), tidy (with the model), said or model (which text)."""
+        own = of_day(day, book)
+        act(journal, own, day, str(body.get("do") or "make"))
+        return {"ok": True, "page": journal.pages.view(own, day)}
+
+    @app.patch(base + "/days/{day}/page")
+    def correct(day: str, body: dict = Body(...), book: str = ""):
+        own = of_day(day, book)
+        journal.pages.correct(own, day, body)
+        return {"ok": True, "page": journal.pages.view(own, day)}
+
+    @app.get(base + "/days/{day}/page.html")
+    def shown(day: str, book: str = ""):
+        """The page alone, to look at from anywhere (the Hub's preview, a printer)."""
+        own = of_day(day, book)
+        css = (Path(__file__).resolve().parent.parent / "web" / "cuaderno" / "pagina.css").read_text(encoding="utf-8")
+        return HTMLResponse(f'<!doctype html><html lang="{journal.trips.lang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(day)}</title>'
+                            f'<link rel="stylesheet" href="/static/hoard-theme.css"><style>body{{margin:0;background:var(--hoard-papel-2)}}{css}</style></head><body>{journal.pages.html(own, day)}</body></html>')
+
+    @app.get(base + "/books/{ident}/read")
+    def read(ident: str):
+        """The whole notebook, to read in the browser."""
+        html = journal.books.html(journal.store.book(ident), source=lambda e, w: f"/api/journal/entries/{e['id']}/image?v={e['sha256'][:10]}&w={w}",
+                                  voice=lambda e: f"/api/journal/entries/{e['id']}/file?v={e['sha256'][:10]}", fonts=lambda name: "/api/family/fonts/" + name)
+        return HTMLResponse(html)
+
+    @app.post(base + "/books/{ident}/export")
+    def export(ident: str, body: dict = Body(default={})):
+        """``format``: pdf, print, web or markdown; ``day`` for one page only."""
+        return journal.books.export(journal.store.book(ident), str(body.get("format") or "pdf"), str(body.get("day") or "") or None)
+
+    @app.get(base + "/exports/{name}/file")
+    def exported(name: str):
+        path = journal.books.folder / Path(name).name
+        if not path.is_file():
+            fail(404, "no_file")
+        return FileResponse(path, filename=path.name)
+
     @app.patch(base + "/books/{ident}")
     def book(ident: str, body: dict = Body(...)):
         fields = {k: str(body[k]).strip()[:200] for k in ("title", "subtitle", "cover", "trip_id") if isinstance(body.get(k), str)}
@@ -95,6 +143,24 @@ def install(app, journal):
         if isinstance(body.get("names"), list):
             journal.store.set_setting("names", [str(n).strip()[:80] for n in body["names"] if str(n).strip()][:200])
         return {"ok": True, "places": journal.keeps_places(), "names": journal.store.setting("names", [])}
+
+
+def act(journal, book, day, do):
+    pages = journal.pages
+    if do == "make":
+        pages.make(book, day)
+    elif do in ("keep", "discard", "undo"):
+        pages.decide(book, day, do)
+    elif do == "another":
+        pages.another(book, day)
+    elif do == "add":
+        pages.add_fresh(book, day)
+    elif do == "tidy":
+        pages.tidy(book, day, asked=True)
+    elif do in ("said", "model"):
+        pages.text_as(book, day, do)
+    else:
+        fail(422, "invalid_action")
 
 
 def change(journal, ident, body):

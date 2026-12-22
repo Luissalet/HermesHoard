@@ -262,6 +262,13 @@ async function route(fetching = true) {
   back.hidden = !name;
   document.body.classList.toggle("cu-leyendo", Boolean(name));
   if (name && views[name]) { await views[name](main, title, ...rest); return; }
+  if (name === "nota" && rest[0]) {                                // something of a day, opened from another app
+    const found = await api("entries/" + rest[0]).then((r) => r.entry, () => null);
+    history.replaceState(null, "", "#/");
+    back.hidden = true;
+    document.body.classList.remove("cu-leyendo");
+    if (found) { await go(found.day); await detail({ ...found, when: found.local }); return; }
+  }
   if (name === "dia" && /^\d{4}-\d\d-\d\d$/.test(rest[0] || "")) { day = rest[0]; history.replaceState(null, "", "#/"); back.hidden = true; document.body.classList.remove("cu-leyendo"); }
   await drawDay();
   if (fetching) { await Promise.all([load(), loadDay()]); await drawDay(); }

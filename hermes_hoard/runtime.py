@@ -264,8 +264,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     trip_sources.install(app, modules)
     saved_search_path = data_dir / "saved-searches.json"
     saved_searches.install(app, saved_search_path)
-    notebook = journal.install(app, modules, data_dir)
-    family_materials.install(app, modules)
+    notebook = journal.install(app, modules, data_dir, proposals)
+    family_materials.install(app, modules, notebook.family)
     fam_gestures.install_fastapi(app, app_id=product, name=name, root=root)
     proposal_kit.install(app, proposals)
 
@@ -363,7 +363,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
                    segment_departure.EDIT_TOOL, segment_departure_agenda.TOOL]
                 + preparations.TOOLS + product_memory.TOOLS + family_intake.TOOLS + saved_searches.TOOLS + trip_sources.TOOLS
                 + purchase_lines.TOOLS + purchase_handoffs.TOOLS + pickup_agenda.TOOLS + shipment_transfers.TOOLS
-                + [destination_search.TOOL, today.PENDING_TOOL, receipt_history.TOOL] + proposals.catalog()
+                + [destination_search.TOOL, today.PENDING_TOOL, receipt_history.TOOL] + journal.TOOLS + proposals.catalog()
                 + [{k: v for k, v in t.items() if k not in ("module", "native_name")} for t in catalog])
 
     host_writes = None
@@ -408,6 +408,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
             return {"ok": True, "app": product, "status": "ready"}
         if tool == product + "_modules":
             return await module_list()
+        if tool in journal.NAMES:
+            return await asyncio.to_thread(journal.call, notebook, tool, args)
         if tool == product + "_set_module":
             return await toggle_module(args.get("module"), Toggle(enabled=args.get("enabled")))
         if tool == today.TOOL["name"]:
