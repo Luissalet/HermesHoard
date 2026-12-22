@@ -37,6 +37,15 @@ def trip(client):
     return ident, seg
 
 
+def test_the_calendar_of_the_family_is_answered_with_the_one_key(client, trip):
+    days = {"from": "2026-12-20", "to": "2026-12-30"}
+    for module in ("shipments", "products"):
+        answer = client.get(f"/{module}/api/family/agenda", params=days)
+        assert answer.status_code == 200 and answer.json()["ok"], (module, answer.text)
+        if module == "shipments":
+            assert "VY8468" in answer.text
+
+
 def test_things_previews_and_materials_of_each_kind(client, trip):
     ident, seg = trip
     ship = call(client, "shipment_add", tracking_number="1Z999AA10123456784", label="Lámpara", check_now=False)["shipment"]["id"]

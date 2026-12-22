@@ -44,7 +44,8 @@ def create_app(config: Config | None = None, services: Services | None = None) -
 
     install_guard(app, port_getter=lambda: config.port, allowed_hosts=config.allowed_hosts, allowed_env="TANTALUS_ALLOWED_HOSTS")
     # the family agenda (release days): the hub asks with this app's bearer token
-    fam_agenda.install_fastapi(app, make_provider(lambda: getattr(app.state, "services", None), lambda: f"http://127.0.0.1:{config.port or 5197}"))
+    fam_agenda.install_fastapi(app, make_provider(lambda: getattr(app.state, "services", None), lambda: f"http://127.0.0.1:{config.port or 5197}"),
+                               token_file=str(config.token_path))       # Hermes hands on what it is asked with the module's own key
 
     # what other apps know about a record, and family links: asked from the stored record, personal sphere only
     family_related.install(app)
