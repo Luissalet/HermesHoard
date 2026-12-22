@@ -3,7 +3,6 @@ and the recordings, that opens without this app and without a network."""
 from __future__ import annotations
 
 import logging
-import os
 import re
 import shutil
 import threading
@@ -210,7 +209,6 @@ class Books:
             data = self.source(book, assets, only)
             if not data["colophon"]:
                 del data["colophon"]
-            os.environ.setdefault("PYTHONSAFEPATH", "1")            # the engine runs as a script beside a types.py that is not Python's
             name = file_name(f"{book['title']} {only or ''}{' imprenta' if kind == 'print' else ''}", ".pdf")
             made = fam_book.render(data, str(self.folder / name), assets=str(assets), **({"kind": "print"} if kind == "print" else {}))
             extra = []
