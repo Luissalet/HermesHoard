@@ -32,7 +32,8 @@ def main():
         print(f"Hermes is running on {where.get('node') or 'a Spark'}; bring it back from the Hoard Hub (Run on: PC) first.",
               file=sys.stderr)
         raise SystemExit(3)
-    uvicorn.run(create_app(port=args.port), host="127.0.0.1", port=args.port, access_log=False)
+    # An agent's connection stays open for hours: without a limit, stopping waited for it until the system killed the app.
+    uvicorn.run(create_app(port=args.port), host="127.0.0.1", port=args.port, access_log=False, timeout_graceful_shutdown=5)
 
 
 if __name__ == "__main__":
