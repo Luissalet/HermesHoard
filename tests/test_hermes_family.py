@@ -1,6 +1,7 @@
 """Hermes in the family: what it holds and hands over, and an agent's changes waiting apart until they are kept."""
 import json
 import threading
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -37,8 +38,11 @@ def trip(client):
     return ident, seg
 
 
-def test_the_calendar_of_the_family_is_answered_with_the_one_key(client, trip):
-    days = {"from": "2026-12-20", "to": "2026-12-30"}
+def test_the_calendar_of_the_family_is_answered_with_the_one_key(client):
+    today = date.today()
+    ident = call(client, "trip_create", title="Oporto", start_date=today.isoformat())["trip"]["id"]
+    call(client, "segment_add", trip=ident, kind="flight", number="VY8468", from_code="VLC", to_code="OPO", dep_local=f"{today}T13:25")
+    days = {"from": str(today - timedelta(days=2)), "to": str(today + timedelta(days=8))}
     for module in ("shipments", "products"):
         answer = client.get(f"/{module}/api/family/agenda", params=days)
         assert answer.status_code == 200 and answer.json()["ok"], (module, answer.text)

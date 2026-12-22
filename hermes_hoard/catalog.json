@@ -7323,7 +7323,7 @@
         },
         "start_date": {
           "default": "",
-          "description": "YYYY-MM-DD; filled from the segments once there are some.",
+          "description": "YYYY-MM-DD; the bookings settle them once they cover the whole trip, way back included.",
           "maxLength": 10,
           "title": "Start Date",
           "type": "string"

@@ -190,8 +190,10 @@ class Ops:
         title = title.strip()
         if not title:
             raise PhileasError("invalid", "A trip needs a title.")
-        trip = self.t.create_trip(title=title[:120], start_date=start_date[:10], end_date=(end_date or start_date)[:10], currency=currency.upper()[:3] or "EUR",
-                                  notes=notes[:4000], pinned=True, extra={"manual": True, "title_manual": True})
+        start, end = start_date[:10], (end_date or start_date)[:10]
+        given = {"dates": [start, end]} if tripslib._d(start) and tripslib._d(end) else {}
+        trip = self.t.create_trip(title=title[:120], start_date=start, end_date=end, currency=currency.upper()[:3] or "EUR",
+                                  notes=notes[:4000], pinned=True, extra={"manual": True, "title_manual": True, **given})
         return self.trip_detail(trip["id"])
 
     def update_trip(self, key: str, **f: Any) -> dict[str, Any]:

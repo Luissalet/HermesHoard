@@ -71,7 +71,7 @@ class TripsListArgs(BaseModel):
 
 class TripCreateArgs(BaseModel):
     title: str = Field(..., min_length=1, max_length=120)
-    start_date: str = Field("", max_length=10, description="YYYY-MM-DD; filled from the segments once there are some.")
+    start_date: str = Field("", max_length=10, description="YYYY-MM-DD; the bookings settle them once they cover the whole trip, way back included.")
     end_date: str = Field("", max_length=10)
     currency: str = Field("EUR", min_length=3, max_length=3, description="Base currency of the trip's shared expenses.")
     notes: str = Field("", max_length=4000)

@@ -115,6 +115,21 @@ def span(segs: Iterable[dict[str, Any]]) -> tuple[str, str]:
     return (min(starts) if starts else "", max(ends) if ends else "")
 
 
+def trip_span(trip: dict[str, Any], segs: list[dict[str, Any]], home: Home) -> tuple[str, str]:
+    """The days of a trip: those of its bookings, and also the ones the person gave it while the bookings do not tell the whole trip.
+
+    With only the way out on file the bookings end that same day, and the trip would be over the day after leaving. Once there is a
+    way back to where it started, or when the bookings are for other days altogether, they alone decide."""
+    start, end = span(segs)
+    given = (trip.get("extra") or {}).get("dates") or []
+    if len(given) != 2 or not start or not end or given[1] < start or given[0] > end:
+        return start, end
+    legs = sorted((s for s in segs if s.get("kind") in TRANSPORT and s.get("status") != CANCELLED), key=lambda s: s.get("dep_ts") or 0)
+    if len(legs) > 1 and _keys(legs[0], "from", home) & _keys(legs[-1], "to", home):
+        return start, end
+    return min(start, given[0]), max(end, given[1])
+
+
 def trip_status(trip: dict[str, Any], segs: list[dict[str, Any]], today: date) -> str:
     if trip.get("cancelled") or (segs and all(s.get("status") == CANCELLED for s in segs)):
         return CANCELLED
@@ -337,7 +352,7 @@ def regroup(store: TravelStore, *, home: Home, gap_days: int = 2, lang: str = "e
         plan.append((tid, cluster.segs))
 
     for tid, members in plan:
-        start, end = span(members)
+        start, end = trip_span(trips.get(tid) or {}, members, home)
         dest, country = destination_of(members, home)
         fields = {"start_date": start, "end_date": end, "destination": dest, "destination_country": country}
         if tid is None:
@@ -360,7 +375,7 @@ def regroup(store: TravelStore, *, home: Home, gap_days: int = 2, lang: str = "e
     # anchors: refresh their span and destination from everything they hold now
     for tid in anchored:
         members = [s for s in store.segments(trip_id=tid, include_cancelled=True)]
-        start, end = span(members)
+        start, end = trip_span(trips[tid], members, home)
         dest, country = destination_of(members, home)
         old = trips[tid]
         fields: dict[str, Any] = {"start_date": start, "end_date": end}
