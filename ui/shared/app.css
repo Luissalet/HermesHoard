@@ -91,6 +91,14 @@
   .modal { width: min(440px, 100%); max-height: calc(100dvh - 24px); overflow: auto; padding: 16px; border-radius: var(--hoard-r4); background: var(--hoard-alza); box-shadow: inset 0 1px 0 var(--hoard-filo), var(--hoard-s3); }
   .modal > h2 { font-size: var(--hoard-f3); }
   details > summary { cursor: pointer; }
+  details.panel { background: none; box-shadow: none; border-radius: 0; border-top: 1px solid var(--line); padding: 0; }      /* what opens is a line, not a box: as in the other apps */
+  details.panel[open] { padding-bottom: 12px; }
+  details.panel > summary { display: flex; align-items: center; gap: 6px; min-height: 36px; border-radius: var(--hoard-r2); }
+  details.panel > summary:hover { background: var(--hoard-pasar); }
+  details:not(.mas) > summary { list-style: none; }
+  details:not(.mas) > summary::-webkit-details-marker { display: none; }
+  details:not(.mas) > summary::before { content: ""; display: inline-block; vertical-align: 2px; flex: none; width: 5px; height: 5px; margin: 0 8px 0 3px; border: solid var(--hoard-tinta-3); border-width: 0 1.4px 1.4px 0; transform: rotate(-45deg); transition: transform var(--hoard-t2) var(--hoard-curva); }
+  details:not(.mas)[open] > summary::before { transform: rotate(45deg); }
   input[type="checkbox"], input[type="radio"] { accent-color: var(--hoard-acento); }
 
 /* Over Tailwind's utilities */
@@ -115,6 +123,7 @@ a.fusion-purchase-link { color: var(--hoard-tinta-2); }
 .fila-que span { display: block; font-size: var(--hoard-f1); line-height: 17px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila-lado { text-align: right; white-space: nowrap; color: var(--hoard-tinta-2); }
 .cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (min-width: 761px) and (max-width: 1560px) { .cab:has(> .btn:nth-of-type(4)) > .flex-1:empty { min-width: 100%; margin-top: -8px; } }      /* four keys do not fit beside the filter: all of them below, not one */
 .cab > h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
 .fila-lado b { display: block; font-weight: 500; color: var(--ink); }
@@ -143,7 +152,8 @@ a.fusion-purchase-link { color: var(--hoard-tinta-2); }
   .env-fila .fila-lado, .viaje-fila .fila-lado, .vig-fila .fila-lado { grid-area: 1 / 2; }
   .env-estado { grid-row: 2; white-space: normal; font-size: 13px; }
   .env-boton { grid-row: 2; }
-  .cab > .btn, .cab > .h-seg { flex: 1 1 auto; }
+  .cab > .btn { flex: 1 1 calc(50% - 8px); }
+  .cab > .flex-1:empty { display: none; }
   .cab > .h-seg { flex-basis: 100%; }
   .h-seg > button { flex: 1; padding: 0 6px; }
 }
@@ -194,7 +204,6 @@ a.fusion-purchase-link { color: var(--hoard-tinta-2); }
   .tab { min-height: 44px; }
   .field { font-size: 16px; }                     /* smaller, and a phone zooms in when the field takes the focus */
   .fila { min-height: 52px; padding: 8px 2px; }
-  .fila-que b, .fila-lado { font-size: 15px; }
   .copy-btn { padding: 12px; margin: -8px; }
   summary { display: flow-root; min-height: 40px; line-height: 40px; }
   .mas > summary.btn { display: inline-flex; min-width: 40px; line-height: 1; }

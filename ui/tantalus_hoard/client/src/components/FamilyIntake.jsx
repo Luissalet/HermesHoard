@@ -56,7 +56,7 @@ export default function FamilyIntake({ lang, onCreated }) {
   }
 
   return <details>
-    <summary className="cursor-pointer font-semibold" style={{ display: "list-item", listStyle: "disclosure-closed inside", lineHeight: "40px" }}>{copy.title}</summary>
+    <summary className="cursor-pointer font-semibold" style={{ lineHeight: "40px" }}>{copy.title}</summary>
     <form className="flex flex-wrap items-end gap-2 pb-3" onSubmit={search}>
       <label className="grid min-w-0 flex-1 basis-52 gap-1">
         {copy.query}

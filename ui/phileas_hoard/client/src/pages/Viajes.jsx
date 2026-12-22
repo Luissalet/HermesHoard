@@ -58,7 +58,7 @@ export default function Viajes() {
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="cab w-full">
           <button type="button" className="btn" onClick={() => setPasting(true)}>{t("trip_paste")}</button>
           {upcoming.length + ongoing.length > 0 && <a className="btn" href="/shipments/api/trips/ics" download><Icon d={ICS_ICON} size={15} />{t("trip_ics_all")}</a>}
           <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><Icon d={ICONS.plus} size={15} />{t("trip_new")}</button>
