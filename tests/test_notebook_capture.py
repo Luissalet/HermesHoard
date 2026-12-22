@@ -6,12 +6,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from PIL import Image
 from PIL.TiffImagePlugin import IFDRational
 
 from hermes_hoard import journal as notebook
+from hermes_hoard.journal import tools
 
 TRIP = {"id": "t_1", "title": "Cáceres", "start_date": "2026-12-22", "end_date": "2026-12-26", "cancelled": False}
 
@@ -208,6 +209,13 @@ def test_an_agent_leaves_a_photo_by_its_path_and_a_sentence(make, tmp_path):
     note = tools.call(own, "notebook_add", {"text": "Mañana, pan.", "when": "2026-12-23T21:15", "place": "Cáceres"})["entry"]
     assert (note["local"], note["place"]) == ("2026-12-23T21:15:00", "Cáceres")
     assert [e["id"] for e in tools.call(own, "notebook_day", {"day": "2026-12-23"})["entries"]] == [photo["id"], note["id"]]
+
+
+def test_a_correction_that_does_not_say_of_what_is_refused(make):
+    own, _ = make(trips=[TRIP])
+    with pytest.raises(HTTPException) as refused:
+        tools.call(own, "notebook_set", {"text": "Otra cosa"})
+    assert refused.value.status_code == 404
 
 
 def test_the_address_for_the_phone_is_the_one_in_use_or_the_private_one(make, monkeypatch):

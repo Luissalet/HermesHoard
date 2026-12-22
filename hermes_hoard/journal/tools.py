@@ -84,7 +84,7 @@ def call(journal, name, args):
         body = {k: args[k] for k in ("text", "place", "star", "aside", "deleted") if k in args}
         if args.get("when"):
             body["local"] = args["when"] if len(args["when"]) > 16 else args["when"] + ":00"
-        return {"ok": True, "entry": note(journal, api.change(journal, str(args["id"]), body))}
+        return {"ok": True, "entry": note(journal, api.change(journal, str(args.get("id") or ""), body))}
     if not DAY.match(day):
         fail(422, "invalid_day")
     book = journal.book_of_day(day, hint)
