@@ -98,6 +98,12 @@ class NoBrowser:
 
 
 @pytest.fixture(autouse=True)
+def own_key(monkeypatch):
+    """Alone, a module shows its own key; the suite of Hermes, in this same process, leaves that of Hermes named."""
+    monkeypatch.delenv("HERMES_FAMILY_TOKEN_FILE", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def no_family_hub(monkeypatch):
     """No test talks to a real hub: the notification centre, the mail gateway and the reference graph answer "away" unless a test fakes them."""
     from phileas_hoard.hoard_link import fam_mail, fam_notify, fam_refs

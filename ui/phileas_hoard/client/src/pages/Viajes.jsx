@@ -80,10 +80,6 @@ export default function Viajes() {
           <div className="mx-auto max-w-[520px] space-y-2 py-4 text-left">
             <h2 style={{ color: "var(--ink)" }}>{t("trips_empty_title")}</h2>
             <p>{t("trips_empty_body")}</p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              <button type="button" className="btn" onClick={() => setPasting(true)}>{t("trip_paste")}</button>
-              <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>{t("trip_new")}</button>
-            </div>
           </div>
         </Empty>
       )}

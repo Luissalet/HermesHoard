@@ -53,7 +53,7 @@ Los mapas se dibujan aquí, con datos de [Natural Earth](https://www.naturaleart
 - **Hoy en Hermes** reúne los envíos que esperan algo de ti, los viajes cercanos y los avisos vigentes de productos. **Buscar** encuentra envíos, viajes, vigilantes y productos desde cualquier página (Ctrl+K).
 - **Productos.** Vigila tiendas en busca de reposiciones, bajadas de precio, reservas y lanzamientos. Compara precios con envío a España, busca en otras tiendas y en anuncios de segunda mano, lee el correo de las tiendas y las cuentas de X que elijas, y avisa cuando una oferta se acaba. Cada aviso dice cuánto se fía de la lectura.
 - **Cesta.** Una extensión del navegador añade una unidad cuando se activa el botón de compra y llega hasta el botón de pagar, donde se detiene. Hermes nunca paga.
-- **Envíos.** Crea los paquetes a partir del correo o de un número, estima la entrega, pone delante los que te esperan (aduanas, dirección, recogida) y cierra solos aquellos de los que ya nadie escribe.
+- **Envíos.** Crea los paquetes a partir del correo o de un número, estima la entrega, pone delante los que te esperan (aduanas, dirección, recogida) pregunta una vez por los que debían haber llegado hace días y cierra solos aquellos de los que ya nadie escribe.
 - **Pedidos.** Lo pedido, lo recibido y lo pendiente línea por línea, con entregas parciales que van al inventario o a la despensa y se concilian con el pago en las cuentas.
 - **Viajes.** Reservas leídas del correo o añadidas a mano, tarjetas de embarque, preparativos con fecha, recordatorios de facturación y salida, presupuesto y gastos compartidos.
 - **Avisos** por Windows, ntfy, Telegram, correo o el servicio de avisos del Hub.

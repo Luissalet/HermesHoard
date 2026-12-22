@@ -6,12 +6,13 @@ import pytest
 
 import mails as M
 from conftest import tool
+from phileas_hoard import eta as eta_mod
 
 T0, D = M.T0, M.D
 
 
 def parcel(svc, label="Slow", status="in_transit", idle=0, **fields):
-    s = svc.store.create_shipment(label=label, merchant=label, source=fields.pop("source", "mail"), carrier="seur", status=status, status_ts=T0 - idle * D, shipped_ts=T0 - idle * D,
+    s = svc.store.create_shipment(label=label, merchant=fields.pop("merchant", label), source=fields.pop("source", "mail"), carrier="seur", status=status, status_ts=T0 - idle * D, shipped_ts=T0 - idle * D,
                                   created_ts=T0 - idle * D, **fields)
     svc.store.update_shipment(s["id"], last_change_ts=T0 - idle * D)
     svc.engine.recompute_eta(s["id"], quiet=True)
@@ -44,8 +45,10 @@ def test_a_new_date_from_somebody_is_still_news(svc, clock):
 
 
 @pytest.mark.parametrize("fields, days, closes", [
-    ({"status": "in_transit"}, 29, False),
-    ({"status": "in_transit"}, 31, True),
+    ({"status": "in_transit"}, 9, False),
+    ({"status": "in_transit"}, 20, True),
+    ({"status": "in_transit", "tracking_number": "LX000000005JP"}, 29, False),
+    ({"status": "ordered", "merchant": "Instant Gaming"}, 3, True),
     ({"status": "ordered"}, 31, True),
     ({"status": "in_transit", "origin_country": "CN"}, 45, False),
     ({"status": "in_transit", "origin_country": "CN"}, 61, True),
@@ -95,3 +98,49 @@ def test_the_person_keeps_one_waiting(svc):
     assert svc.engine.housekeeping()["closed"] == 0
     row = svc.store.shipment(sid)
     assert row["status"] == "in_transit" and not row["history_only"] and not row["archived"]
+
+
+def test_a_late_parcel_says_the_day_it_was_due_and_asks_once(svc, clock):
+    sid = parcel(svc, idle=11)
+    svc.engine.housekeeping()
+    card = svc.card(svc.store.shipment(sid))
+    due, days = card["due"], card["overdue_days"]
+    assert card["late"] and days >= 3 and card["asks"]
+    clock.advance(D)
+    svc.engine.housekeeping()
+    later = svc.card(svc.store.shipment(sid))
+    assert later["due"] == due and later["overdue_days"] == days + 1            # its estimate moves with the days, the day it was due does not
+    assert not tool(svc, "shipment_waiting", shipment=sid)["shipment"]["asks"]
+    nights(svc, clock, 9)
+    assert not svc.store.shipment(sid)["history_only"] and not svc.card(svc.store.shipment(sid))["asks"]
+    nights(svc, clock, 4)
+    assert svc.store.shipment(sid)["history_only"]
+
+
+def test_doubtful_mails_nobody_decided_about_leave_the_queue(svc, clock):
+    for i, days in enumerate((2, 40)):
+        svc.store.save_mail({"message_id": f"<m{i}@x>", "ts": T0 - days * D, "from_address": "a@example.com", "subject": "Pedido"}, kind="maybe", score=2, facts={}, shipment_id=None, state="new")
+    assert svc.engine.housekeeping()["mails_put_away"] == 1
+    assert [m["message_id"] for m in svc.store.mails(kind=["maybe"], state=["new"], limit=9)] == ["<m0@x>"]
+
+
+def test_the_estimate_never_writes_back_an_older_purchase(svc, monkeypatch):
+    """The purchase and its receipts live beside the estimate: recorded while the estimate is being worked out, they stay."""
+    store, engine = svc.store, svc.engine
+    sid = store.create_shipment(label="Cable", status="in_transit", extra={"note": "kept"})["id"]
+    real = eta_mod.estimate
+
+    def slow(*args, **kwargs):
+        store.update_shipment(sid, touch=False, note={"purchase_order": {"receipts": [{"id": "first"}]}})
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(eta_mod, "estimate", slow)
+    revision = store.shipment(sid)["updated_ts"]
+    engine.recompute_eta(sid, quiet=True)
+    assert store.shipment(sid)["updated_ts"] == revision, "an estimate is not an edit"
+    extra = store.shipment(sid)["extra"]
+    assert extra["purchase_order"] == {"receipts": [{"id": "first"}]} and extra["note"] == "kept" and "due" in extra
+    engine.still_waiting(sid)
+    store.update_shipment(sid, forget=("note",))
+    extra = store.shipment(sid)["extra"]
+    assert extra["kept_ts"] and "note" not in extra and extra["purchase_order"]["receipts"]

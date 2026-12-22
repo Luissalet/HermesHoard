@@ -154,3 +154,6 @@ body.hs{margin:0;min-height:100dvh;display:grid;grid-template:var(--hs-alto) 1fr
 .preparations-list li form:not([hidden]){margin:0;align-items:center;flex:1 1 12rem}.preparations-list input[type=checkbox]{accent-color:var(--hoard-acento);width:16px;height:16px}
 .preparation-agenda-link{min-width:0;overflow-wrap:anywhere}
 @media (max-width:1039px){.hy-viaje>header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:8px 14px}.hy-viaje>header a:first-child{min-height:0}.hy-viaje>header span{grid-row:2}.hy-viaje>header .hy-cuaderno{grid-area:1/2/3/3}}
+.hy-mas{margin-left:auto;color:inherit;font-weight:400;text-decoration:none}.hy-mas:hover{color:var(--hoard-tinta);text-decoration:underline}
+@media (pointer:coarse){.hy-mas{display:inline-flex;align-items:center;min-height:30px;padding-left:16px}}
+.hy-tramos .hy-ico,.billete .hy-ico,.hy-viaje section .h-fila>.hy-ico{align-self:center;margin-top:0}

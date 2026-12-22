@@ -32,7 +32,7 @@ class ShipmentRef(BaseModel):
 
 
 class ListArgs(BaseModel):
-    filter: Literal["active", "delivered", "all", "archived", "history"] = "active"
+    filter: Literal["active", "delivered", "all", "archived", "history", "closed"] = Field("active", description="closed: those that closed by themselves (shipment_update archived=false brings one back).")
     text: str = Field("", max_length=80, description="Matches label, item, shop, tracking number or order number.")
     carrier: str = Field("", max_length=30)
     merchant: str = Field("", max_length=60)
@@ -159,7 +159,7 @@ def run_list(svc: Services, a: ListArgs) -> dict[str, Any]:
     kw: dict[str, Any] = {"text": a.text, "carrier": a.carrier, "merchant": a.merchant, "limit": a.limit}
     kw.update({"active": dict(archived=False, history_only=False, active=True), "delivered": dict(archived=None, history_only=None, active=False),
                "all": dict(archived=None, history_only=None), "archived": dict(archived=True, history_only=None),
-               "history": dict(archived=None, history_only=True)}[a.filter])
+               "history": dict(archived=None, history_only=True), "closed": dict(archived=None, history_only=True, closed=True)}[a.filter])
     rows = svc.store.shipments(**kw)
     return cap_result({"shipments": [svc.card(s) for s in rows], "count": len(rows)})
 
@@ -185,6 +185,11 @@ def run_received(svc: Services, a: ShipmentRef) -> dict[str, Any]:
     s = svc.store.find_shipment(a.shipment)
     out = svc.engine.mark_received(s["id"])
     return {**out, "shipment": svc.card(out["shipment"])}
+
+
+def run_waiting(svc: Services, a: ShipmentRef) -> dict[str, Any]:
+    s = svc.store.find_shipment(a.shipment)
+    return {"shipment": svc.card(svc.engine.still_waiting(s["id"]))}
 
 
 def run_reopen(svc: Services, a: ShipmentRef) -> dict[str, Any]:
@@ -372,6 +377,8 @@ TOOLS: list[Tool] = [
          ShipmentRef, _ann(False, idempotent=True), run_received),
     Tool("shipment_reopen", "Undo a manual receipt and resume its previous status. Volver a seguir.",
          ShipmentRef, _ann(False, idempotent=True), run_reopen),
+    Tool("shipment_waiting", "It has not arrived yet: keep a late parcel on its way and do not ask again. Aún no ha llegado.\n"
+         "A late parcel (due, overdue_days, asks in its card) is asked about once, 3 days after it was due.", ShipmentRef, _ann(False, idempotent=True), run_waiting),
     Tool("shipment_merge", "Merge two shipments that are the same parcel (confirm=true). Fusionar envíos duplicados.",
          MergeArgs, _ann(False, destructive=True), run_merge),
     Tool("shipment_refresh", "Ask the carrier now for one shipment. Comprobar ya un envío.\n"
@@ -414,8 +421,9 @@ TOOLS: list[Tool] = [
     Tool("runs_list", "Recent mail scans and carrier checks with their result. Últimas comprobaciones.", LimitArgs, _ann(True), run_runs),
     Tool("housekeeping_run", "Archive old deliveries, close parcels gone silent, pickup reminders, refresh estimates. Mantenimiento.\n"
          "Runs every hour by itself. A parcel read from mail closes quietly when it was out for delivery and nothing followed for 4 days, 5 days after "
-         "the last day to collect it, or when nobody has written about it for mail.history_days (30; 60 from outside Europe or at customs) and the "
-         "expected day passed 2 weeks ago. A new mail about it brings it back, and so does shipment_update archived=false. Parcels added by hand never close.",
+         "the last day to collect it, or when nobody has written since 10 days after it was due (30 from outside Europe or at customs), when "
+         "nobody has written about it for mail.history_days (30; 60 from outside Europe or at customs) and the expected day passed 2 weeks ago, or when the "
+         "shop only sells codes. Doubtful mails nobody decided about leave the queue after 10 days (30 those of trips). A new mail about it brings it back, and so does shipment_update archived=false. Parcels added by hand never close.",
          Empty, _ann(False, idempotent=True), run_housekeeping),
 ]
 from .travel_tools import TRAVEL_TOOLS  # noqa: E402

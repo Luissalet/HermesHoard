@@ -6045,12 +6045,14 @@
       "properties": {
         "filter": {
           "default": "active",
+          "description": "closed: those that closed by themselves (shipment_update archived=false brings one back).",
           "enum": [
             "active",
             "delivered",
             "all",
             "archived",
-            "history"
+            "history",
+            "closed"
           ],
           "title": "Filter",
           "type": "string"
@@ -6433,6 +6435,33 @@
   {
     "name": "shipment_reopen",
     "description": "Undo a manual receipt and resume its previous status. Volver a seguir.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "shipment": {
+          "description": "Shipment id (s_…), tracking number or order number.",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Shipment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "shipment"
+      ],
+      "title": "ShipmentRef",
+      "type": "object"
+    },
+    "module": "shipments"
+  },
+  {
+    "name": "shipment_waiting",
+    "description": "It has not arrived yet: keep a late parcel on its way and do not ask again. Aún no ha llegado.\nA late parcel (due, overdue_days, asks in its card) is asked about once, 3 days after it was due.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -7084,7 +7113,7 @@
   },
   {
     "name": "housekeeping_run",
-    "description": "Archive old deliveries, close parcels gone silent, pickup reminders, refresh estimates. Mantenimiento.\nRuns every hour by itself. A parcel read from mail closes quietly when it was out for delivery and nothing followed for 4 days, 5 days after the last day to collect it, or when nobody has written about it for mail.history_days (30; 60 from outside Europe or at customs) and the expected day passed 2 weeks ago. A new mail about it brings it back, and so does shipment_update archived=false. Parcels added by hand never close.",
+    "description": "Archive old deliveries, close parcels gone silent, pickup reminders, refresh estimates. Mantenimiento.\nRuns every hour by itself. A parcel read from mail closes quietly when it was out for delivery and nothing followed for 4 days, 5 days after the last day to collect it, or when nobody has written since 10 days after it was due (30 from outside Europe or at customs), when nobody has written about it for mail.history_days (30; 60 from outside Europe or at customs) and the expected day passed 2 weeks ago, or when the shop only sells codes. Doubtful mails nobody decided about leave the queue after 10 days (30 those of trips). A new mail about it brings it back, and so does shipment_update archived=false. Parcels added by hand never close.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,

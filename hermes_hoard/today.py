@@ -1,6 +1,6 @@
 """Short, independent views of the work that is due in Hermes."""
 import asyncio
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from urllib.parse import quote
 
@@ -125,8 +125,9 @@ def shipments(svc):
         if action:
             actions.append(item("shipment", row["id"], label, action=action, date=action["deadline"]))
         elif row["id"] not in pending and row["id"] not in covered and (
-            row["status"] == OUT_FOR_DELIVERY or row["eta_likely"] == today.isoformat()
-        ):
+            row["status"] == OUT_FOR_DELIVERY or (row["eta_likely"] == today.isoformat() and not (row.get("extra") or {}).get("late")
+                                                  and (row["eta_to"] or "") <= (today + timedelta(days=1)).isoformat())
+        ):          # the estimate of a late parcel is always «today», and one of three weeks says nothing of today
             arrivals.append(item("shipment", row["id"], label, reason="arrival", date=row["eta_likely"]))
     actions.sort(key=action_sort_key)
     for row in actions:

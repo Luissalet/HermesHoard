@@ -15,7 +15,9 @@ const T = en ? {
   pickup: "Collect at", customs_payment: "Pay customs", customs_documents: "Provide documents", address: "Correct the address", failed_attempt: "Delivery failed",
   exception: "Delivery problem", checkinopen: "Check-in open", departure_plan: "Leave at", RESTOCK: "Back in stock", PREORDER_OPEN: "Pre-order open", SALE_OPEN: "On sale",
   PRICE_DROP: "Price drop", late: "late", term: "Terminal", gate: "Gate", coach: "Coach", seat: "Seat", ref: "Reference", in: "Check-in", out: "Check-out", start: "Starts",
-  end: "Ends", map: "Directions", pass: "Boarding pass", ticket: "Ticket", add: "Add file", whole: "See trip", review: (n) => `${n} emails to review`, look: "Review",
+  end: "Ends", map: "Directions", pass: "Boarding pass", ticket: "Ticket", add: "Add file", whole: "See trip", reviewParcels: (n) => n === 1 ? "An email that may be a parcel" : `${n} emails that may be parcels`, reviewTrips: (n) => n === 1 ? "An email that may be a booking" : `${n} emails that may be bookings`, look: "Review",
+  due: (n) => n === 1 ? "It was due yesterday" : `It was due ${n} days ago`, came: "Did it arrive?", yes: "It arrived", notyet: "Not yet", noted: "Noted, it will not ask again", before: (d) => `by ${d}`, unsent: "not sent yet", since: (n) => `They told you ${n} days ago`,
+  closed: (n) => n === 1 ? "1 closed by itself" : `${n} closed by themselves`, NEW_LISTING: "New listing", pages: (n) => n === 1 ? "1 new page" : `${n} new pages`, see: "See",
   addPass: "Add boarding pass", newprep: "Add a preparation", save: "Add", lines: (n) => `${n} lines to receive`, quantity: "to receive", extra: "received in excess", delivered: "Delivered, not recorded",
   pax: "Passengers", flown: "Now", copy: "Copy", purchase: "Record", tel: "Number", drag: "",
 } : {
@@ -27,7 +29,9 @@ const T = en ? {
   pickup: "Recoger en", customs_payment: "Pagar la aduana", customs_documents: "Presentar documentos", address: "Corregir la dirección", failed_attempt: "Entrega fallida",
   exception: "Problema con la entrega", checkinopen: "Facturación abierta", departure_plan: "Salir a las", RESTOCK: "Vuelve a haber", PREORDER_OPEN: "Preventa abierta", SALE_OPEN: "A la venta",
   PRICE_DROP: "Baja de precio", late: "con retraso", term: "Terminal", gate: "Puerta", coach: "Coche", seat: "Asiento", ref: "Localizador", in: "Entrada", out: "Salida", start: "Empieza",
-  end: "Termina", map: "Cómo llegar", pass: "Tarjeta de embarque", ticket: "Billete", add: "Añadir archivo", whole: "Ver viaje", review: (n) => n === 1 ? "1 correo por revisar" : `${n} correos por revisar`, look: "Revisar",
+  end: "Termina", map: "Cómo llegar", pass: "Tarjeta de embarque", ticket: "Billete", add: "Añadir archivo", whole: "Ver viaje", reviewParcels: (n) => n === 1 ? "Un correo que puede ser un envío" : `${n} correos que pueden ser envíos`, reviewTrips: (n) => n === 1 ? "Un correo que puede ser una reserva" : `${n} correos que pueden ser reservas`, look: "Revisar",
+  due: (n) => n === 1 ? "Debía llegar ayer" : `Debía llegar hace ${n} días`, came: "¿Te llegó?", yes: "Me llegó", notyet: "Aún no", noted: "Anotado, no pregunta más", before: (d) => `antes del ${d}`, unsent: "sin enviar", since: (n) => `Te avisaron hace ${n} días`,
+  closed: (n) => n === 1 ? "1 cerrado solo" : `${n} cerrados solos`, NEW_LISTING: "Anuncio nuevo", pages: (n) => n === 1 ? "1 página nueva" : `${n} páginas nuevas`, see: "Ver",
   addPass: "Añadir tarjeta de embarque", newprep: "Añadir un preparativo", save: "Añadir", lines: (n) => `${n} líneas por recibir`, quantity: "por recibir", extra: "recibido de más", delivered: "Entregado, sin registrar",
   pax: "Pasajeros", flown: "Ahora", copy: "Copiar", purchase: "Registrar", tel: "Número", drag: "",
 };
@@ -61,6 +65,7 @@ function day(value, { bare } = {}) {
   if (!bare && gap >= -1 && gap <= 1) return [T.yesterday, T.today, T.tomorrow][gap + 1];
   return new Intl.DateTimeFormat(loc, { weekday: "short", day: "numeric", month: "short" }).format(d).replace(/[.,]/g, "");
 }
+const ago = (value) => Math.round((new Date(iso(new Date()) + "T12:00:00") - new Date(value.slice(0, 10) + "T12:00:00")) / 864e5);
 const hour = (value) => value?.includes("T") ? value.slice(11, 16) : "";
 const money = (n, cur) => n == null ? "" : new Intl.NumberFormat(loc, { style: "currency", currency: cur || "EUR" }).format(n);
 const web = (u) => /^https?:\/\//.test(u || "") ? u : "";
@@ -112,7 +117,13 @@ function need(r) {
       lines.push(`${T.pickup} ${r.place || r.carrier}`);
       if (r.code) lines.push(h("button", { type: "button", class: "hy-cod", onclick: (e) => { e.preventDefault(); void copy(r.code); }, "aria-label": `${T.code} ${r.code}. ${T.copy}` }, h("small", null, T.code), r.code));
       side = r.date ? `${T.until} ${day(r.date, { bare: true })}` : "";
+      if (!r.date && r.since && ago(r.since) > 2) lines.push(T.since(ago(r.since)));
       actions.push(button(T.collected, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.collected, () => tool("shipments", "shipment_reopen", { shipment: r.id })), first()));
+    } else if (r.reason === "overdue") {
+      lines.push(`${T.due(r.overdue)}. ${T.came}`, [r.shop !== r.title && r.shop, r.carrier].filter(Boolean).join(", "));
+      side = "";
+      actions.push(button(T.yes, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.received, () => tool("shipments", "shipment_reopen", { shipment: r.id }))),
+        button(T.notyet, () => handled(key, () => tool("shipments", "shipment_waiting", { shipment: r.id }), T.noted)));
     } else if (["purchase_receipt", "package_receipt", "purchase_surplus"].includes(r.reason)) {
       const amount = r.quantity !== undefined ? `${new Intl.NumberFormat(loc).format(r.quantity)} ${r.unit || ""}` : "";
       lines.push(r.reason === "package_receipt" ? T.delivered : r.reason === "purchase_surplus" ? `${amount} ${T.extra}` : amount ? `${amount} ${T.quantity}` : T.lines(r.pending));
@@ -132,23 +143,28 @@ function need(r) {
     lines.push(`${T.departure_plan} ${new Intl.DateTimeFormat(loc, { hour: "2-digit", minute: "2-digit" }).format(at)}`);
     side = day(iso(at));
   }
-  return row({ icon: r.kind === "shipment" ? "shipment" : r.reason === "checkin" ? "flight" : "trip", uri: r.uri, title: r.title, url: r.url, lines, side, actions, urgent: r.overdue || r.reason === "pickup" || r.reason.startsWith("customs"), key });
+  return row({ icon: r.kind === "shipment" ? "shipment" : r.reason === "checkin" ? "flight" : "trip", uri: r.uri, title: r.title, url: r.url, lines, side, actions, urgent: (r.overdue && r.reason !== "overdue") || r.reason === "pickup" || r.reason.startsWith("customs"), key });
 }
+const FRESH_S = 36 * 3600;                                    // what came back in stock two days ago does not run any more
+const urgentOffer = (r) => ["RESTOCK", "PREORDER_OPEN", "SALE_OPEN", "CART_READY", "LOCAL_RESTOCK"].includes(r.reason) && Date.now() / 1000 - r.ts < FRESH_S;
 function offer(r) {
   const key = r.uri + r.events.join();
   if (gone.has(key)) return null;
   let host = "";
   try { host = new URL(r.shop_url).hostname.replace(/^www\./, ""); } catch { /* no shop page */ }
   const price = r.price != null ? h("span", { class: "hy-precio" }, h("b", null, money(r.price, r.currency)), r.was > r.price && h("s", null, money(r.was, r.currency))) : null;
-  return row({ icon: "target", uri: r.uri, title: r.title, url: r.url, key, lines: [[T[r.reason] || r.said, host].filter(Boolean).join(", ")], side: price,
-    actions: [web(r.shop_url) && link(r.shop_url, T.shop, r.reason === "PRICE_DROP" ? "" : first()), button(T.seen, () => handled(key, () => tool("products", "events_mark_seen", { event_ids: r.events }), T.seen))].filter(Boolean) });
+  const found = r.reason === "CANDIDATE_FOUND";             // pages found by a watcher: they are chosen in its page
+  const shops = found ? new Intl.ListFormat(loc).format([...new Set((r.said || "").split("; ").map((x) => x.split(":")[0].trim()).filter(Boolean))]) : "";
+  return row({ icon: "target", uri: r.uri, title: r.title, url: r.url, key, lines: [found ? `${T.pages(r.count || 1)}: ${shops}` : [T[r.reason] || r.said, host].filter(Boolean).join(", ")], side: price,
+    actions: [found && h("a", { class: "h-btn", href: r.url }, T.see), !found && web(r.shop_url) && link(r.shop_url, T.shop, urgentOffer(r) ? first() : ""), button(T.seen, () => handled(key, () => tool("products", "events_mark_seen", { event_ids: r.events }), T.seen))].filter(Boolean) });
 }
 function parcel(r) {
   const key = r.uri + "in";
   if (gone.has(key)) return null;
-  const from = r.date_from && r.date_to && r.date_from !== r.date_to ? `${day(r.date_from)} ${T.to} ${day(r.date_to)}` : day(r.date);
+  const now = iso(new Date()), range = r.date_from && r.date_to && r.date_from !== r.date_to;
+  const from = r.unsent ? T.unsent : r.late ? day(r.due) : range && r.date_from <= now ? T.before(day(r.date_to, { bare: true })) : range ? `${day(r.date_from)} ${T.to} ${day(r.date_to)}` : day(r.date);
   return row({ icon: "shipment", uri: r.uri, title: r.title, url: r.url, key, urgent: r.late, side: from,
-    lines: [[r.said, r.at].filter(Boolean).join(", "), [r.shop, r.carrier].filter(Boolean).join(", ")],
+    lines: [r.late && r.overdue ? T.due(r.overdue) : [r.said, r.at].filter(Boolean).join(", "), [r.shop !== r.title && r.shop, r.carrier !== r.title && r.carrier].filter(Boolean).join(", ")],
     actions: r.reason === "arrival" ? [button(T.received, () => handled(key, () => tool("shipments", "shipment_received", { shipment: r.id }), T.received, () => tool("shipments", "shipment_reopen", { shipment: r.id })))] : [] });
 }
 const block = (title, rows, more) => rows.length ? h("section", { class: "hy-bloque" }, h("h2", null, title, more), h("ul", null, ...rows)) : null;
@@ -231,12 +247,13 @@ function paint() {
       document.dispatchEvent(new Event("hermes-modules-changed"));
     }, "h-btn-0 h-btn-s")));
   }
-  const urgent = prod.offers.filter((o) => o.reason !== "PRICE_DROP"), drops = prod.offers.filter((o) => o.reason === "PRICE_DROP");
-  const mail = (n, url) => n ? row({ icon: "mail", title: T.review(n), url, lines: [], actions: [h("a", { class: "h-btn", href: url }, T.look)] }) : null;
-  const needs = [...urgent.map(offer), ...ship.needs.map(need), ...pages.map(waiting), mail(ship.review.parcels, "/shipments/#/correo"), mail(ship.review.trips, "/shipments/#/correo?tab=viajes")].filter(Boolean);
+  const urgent = prod.offers.filter(urgentOffer), drops = prod.offers.filter((o) => !urgentOffer(o));
+  const mail = (n, words, url) => n ? row({ icon: "mail", title: words(n), url, lines: [], actions: [h("a", { class: "h-btn", href: url }, T.look)] }) : null;
+  const needs = [...ship.needs.filter((r) => r.reason !== "overdue").map(need), ...urgent.map(offer), ...pages.map(waiting), ...ship.needs.filter((r) => r.reason === "overdue").map(need),
+    mail(ship.review.parcels, T.reviewParcels, "/shipments/#/correo"), mail(ship.review.trips, T.reviewTrips, "/shipments/#/correo?tab=viajes")].filter(Boolean);
   const list = h("div", { class: "hy-lista" }, ...notes,
     needs.length ? block(T.needs, needs) : h("p", { class: "hy-nada" }, ship.state === "off" && prod.state === "off" ? T.first : T.none),
-    block(T.coming, ship.coming.map(parcel).filter(Boolean)), block(T.offers, drops.map(offer).filter(Boolean)),
+    block(T.coming, ship.coming.map(parcel).filter(Boolean), ship.closed ? h("a", { class: "hy-mas", href: "/shipments/#/historial?ver=closed" }, T.closed(ship.closed)) : null), block(T.offers, drops.map(offer).filter(Boolean)),
     block(T.trips, ship.trips.map((t) => row({ uri: `hoard://hermes/trip/${t.id}`, icon: "trip", title: t.title, url: t.url, lines: [], side: day(t.start_date, { bare: true }) }))));
   const near = ship.trip && (ship.trip.status === "ongoing" || ship.trip.days_to_go <= 1);
   const typing = out.contains(document.activeElement) && document.activeElement.matches("input:not([type=checkbox])") && document.activeElement.value;

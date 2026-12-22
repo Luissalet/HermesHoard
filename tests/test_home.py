@@ -107,3 +107,37 @@ def test_a_page_asked_from_a_phone_is_whole_and_compressed_once(client, monkeypa
     on(client, "shipments")
     page = client.get("/shipments/", headers={"accept-encoding": "gzip", "tailscale-user-login": "x"})
     assert page.headers.get("content-encoding") == "gzip" and "hs-pie" in page.text and "</html>" in page.text
+
+
+def test_the_board_asks_about_what_was_due_and_puts_the_parcel_to_collect_first(client):
+    on(client, "shipments", "products")
+    svc = client.app.state.modules["shipments"].app.state.services
+    now, day = time.time(), lambda n: time.strftime("%Y-%m-%d", time.localtime(time.time() + n * 86400))
+
+    def parcel(label, **fields):
+        ident = svc.store.create_shipment(label=label, merchant=label, source="mail", carrier="seur", **{"status": "in_transit", "status_ts": now, "created_ts": now, **fields})["id"]
+        svc.store.update_shipment(ident, last_change_ts=fields.get("status_ts") or now)
+        svc.engine.recompute_eta(ident, quiet=True)
+        return ident
+
+    late = parcel("Manta", status_ts=now - 9 * 86400, shipped_ts=now - 9 * 86400, merchant_eta_from=day(-6), merchant_eta_to=day(-6))
+    parcel("Taza", shipped_ts=now, merchant_eta_from=day(3), merchant_eta_to=day(5))
+    parcel("Funda", status="ordered", ordered_ts=now)
+    parcel("Tostadora", status="available_for_pickup", pickup_code="482913", pickup_place="Oficina")
+    side = client.get("/api/today/board").json()["shipments"]
+    assert [(r["title"], r["reason"]) for r in side["needs"]] == [("Tostadora", "pickup"), ("Manta", "overdue")] and side["needs"][0]["since"] == day(0)
+    assert side["needs"][1]["due"] == day(-6) and side["needs"][1]["overdue"] == 6
+    assert [(r["title"], r["unsent"]) for r in side["coming"]] == [("Taza", False), ("Funda", True)]
+    call(client, "shipment_waiting", shipment=late)
+    side = client.get("/api/today/board").json()["shipments"]
+    assert [r["title"] for r in side["needs"]] == ["Tostadora"] and [r["title"] for r in side["coming"]] == ["Taza", "Manta", "Funda"]
+
+
+def test_pages_found_by_a_watcher_are_told_by_its_name(client):
+    on(client, "products")
+    svc = client.app.state.modules["products"].app.state.services
+    watcher = call(client, "watcher_add", title="Figura", url="https://www.example.com/figura")["watcher_id"]
+    svc.store.add_event({"watcher_id": watcher, "type": "CANDIDATE_FOUND", "severity": "low", "status": "confirmed", "confidence": 60, "dedupe_key": "x1", "url": "https://www.example.com/a",
+                         "title": "2 página(s) nueva(s) para «Figura · menos de 60 €»", "summary": "Tienda A: Figura; Tienda B: Figura", "data": {"count": 2}})
+    row = next(r for r in client.get("/api/today/board").json()["products"]["offers"] if r["reason"] == "CANDIDATE_FOUND")
+    assert row["title"] == "Figura · menos de 60 €" and row["count"] == 2

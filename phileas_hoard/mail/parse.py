@@ -42,7 +42,7 @@ CARRIER_SENDERS = {"ups.com": "ups", "dhl.com": "dhl", "dhl.de": "dhl", "correos
 NOISE_SENDERS = ("just-eat", "justeat", "glovo", "ubereats", "deliveroo", "mcdonalds", "burgerking", "pjespana", "telepizza", "dominos",
                  "tacobell", "kfc", "linkedin.com", "unir.net", "googleplay-noreply", "digital-no-reply@amazon", "no-reply@amazon.es",
                  "novedades@amazon", "store-news@amazon", "newsletter", "deals.aliexpress", "selections.aliexpress", "info@nl.mail",
-                 "microsoft-noreply", "steampowered", "playstation", "nintendo", "epicgames", "spotify", "netflix", "noreply@youtube",
+                 "microsoft-noreply", "instant-gaming", "eneba.com", "g2a.com", "kinguin", "humblebundle", "steampowered", "playstation", "nintendo", "epicgames", "spotify", "netflix", "noreply@youtube",
                  "talent", "jobs-noreply", "sales.alibaba", "alibaba.com", "invitations@linkedin", "zendesk.com", "business.amazon",
                  # surplus-food and meal apps and food-delivery platforms: their "orders" are meals, not parcels
                  "toogoodtogo", "tgtg", "olioex", "phenixapp", "hellofresh", "gousto", "wolt.com", "rappi", "foodpanda", "lieferando",
@@ -51,6 +51,8 @@ NOISE_NAMES = ("too good to go", "toogoodtogo", "hellofresh", "glovo", "just eat
 NOISE_SUBJECT = re.compile(
     r"\b(ofertas?|descuentos?|cup[oó]n|rebajas|-\d{2}%|newsletter|suscr[ií]bete|webinar|factura electr[oó]nica|recibo de tu pedido de google play|"
     r"cumple tus expectativas|da tu opini[oó]n|valora|rese[ñn]a|solicitud|candidatura|proceso de selecci[oó]n|regalo fue enviado|"
+    r"nos das tu opini[oó]n|c[oó]mo fue tu experiencia|cierre de reclamaci[oó]n|reclamaci[oó]n sin cambios|has (?:realizado|hecho) una compra|"
+    r"tu compra a .{1,60} (?:se ha cancelado|ha caducado|ha sido rechazada)|"
     r"tareas con fecha de entrega|consigue env[ií]o gratis|alegr[ií]a en camino|entrega especial|realiza tu pedido)\b", re.I)
 
 # ------------------------------------------------------------------ status phrases (subject first, then the headline)

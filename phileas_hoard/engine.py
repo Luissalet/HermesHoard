@@ -41,6 +41,12 @@ GIVE_UP_NOT_FOUND_DAYS = 14
 CLOSE_OUT_DAYS = 4             # out for delivery and then silence: it came
 CLOSE_PICKUP_DAYS = 5          # after the last day to collect it
 CLOSE_PAST_DAYS = 14           # after the day it was expected, on top of the silence
+CLOSE_DUE_DAYS = 10            # after the day it was due, if nobody has said a word since
+ASK_DUE_DAYS = 3               # after that day, the home page asks once whether it came
+CLOSE_DUE_FAR_DAYS = 30        # the same for a parcel that crosses customs
+REVIEW_DAYS = 10               # a doubtful mail that nobody has decided about: a parcel on its way would have written again
+REVIEW_TRIP_DAYS = 30
+DIGITAL = re.compile(r"instant.?gaming|\bsteam\b|\beneba\b|\bg2a\b|\bkinguin\b|humble bundle|\bgog\b|epic games|green man gaming|fanatical|gamivo|cdkeys", re.I)      # they sell codes: nothing travels
 CLOSE_FAR_DAYS = 60            # the silence allowed to a parcel that crosses customs (``mail.history_days`` for the rest)
 
 
@@ -481,11 +487,29 @@ class Engine:
             return "out_for_delivery" if idle > CLOSE_OUT_DAYS else ""
         if s["status"] == AVAILABLE_FOR_PICKUP and s.get("pickup_deadline"):
             return "pickup" if idle > CLOSE_PICKUP_DAYS and self._days_since(s["pickup_deadline"]) > CLOSE_PICKUP_DAYS else ""
-        origin = eta_mod.zone(s.get("origin_country") or "") or eta_mod.MERCHANT_ORIGIN.get(s.get("merchant") or "", "")
-        if idle <= (max(CLOSE_FAR_DAYS, self.history_days()) if s["status"] == CUSTOMS or origin == "WORLD" else self.history_days()):
+        if s["status"] == ORDERED and not s.get("tracking_number") and DIGITAL.search(s.get("merchant") or ""):
+            return "digital"
+        far = s["status"] == CUSTOMS or eta_mod.origin_of(s) == "WORLD"
+        if self.overdue(s) > (CLOSE_DUE_FAR_DAYS if far else CLOSE_DUE_DAYS) and idle > CLOSE_DUE_DAYS:
+            return "overdue"
+        if idle <= (max(CLOSE_FAR_DAYS, self.history_days()) if far else self.history_days()):
             return ""
         expected = max((s.get(k) or "" for k in ("carrier_eta_to", "carrier_eta_from", "merchant_eta_to", "merchant_eta_from")), default="")
         return "" if expected and self._days_since(expected) <= CLOSE_PAST_DAYS else "silence"
+
+    def overdue(self, s: dict[str, Any]) -> int:
+        """Days since it was due; 0 when it is not late."""
+        extra = s.get("extra") or {}
+        return max(0, self._days_since(extra["due"])) if extra.get("late") and extra.get("due") and s["status"] != AVAILABLE_FOR_PICKUP else 0
+
+    def asks(self, s: dict[str, Any]) -> bool:
+        """Whether to ask if it came: once, some days after it was due."""
+        return self.overdue(s) >= ASK_DUE_DAYS and not (s.get("extra") or {}).get("kept_ts")
+
+    def still_waiting(self, sid: str) -> dict[str, Any]:
+        """It has not come: not asked again, and the silence counts from today."""
+        self.store.shipment(sid)
+        return self.store.update_shipment(sid, note={"kept_ts": self.clock()})
 
     def _days_since(self, day: str) -> int:
         try:
@@ -496,17 +520,16 @@ class Engine:
     def _close(self, s: dict[str, Any], why: str) -> None:
         """To the history without a word, remembering how it was in case a mail brings it back."""
         before = {k: s.get(k) for k in ("status", "status_ts", "status_text", "status_source", "delivered_ts", "delivered_assumed")}
-        self.store.update_shipment(s["id"], extra={**(s.get("extra") or {}), "closed": {"ts": self.clock(), "why": why, "before": before}})
+        self.store.update_shipment(s["id"], note={"closed": {"ts": self.clock(), "why": why, "before": before}})
         self._settle(s)
 
     def reopen_closed(self, sid: str) -> bool:
         """A parcel that closed by itself, back as it was: a new mail speaks of it, or the person says it is still expected."""
-        extra = dict(self.store.shipment(sid).get("extra") or {})
-        closed = extra.pop("closed", None)
+        closed = (self.store.shipment(sid).get("extra") or {}).get("closed")
         if not closed:
             return False
-        extra["kept_ts"] = self.clock()
-        self.store.update_shipment(sid, **closed["before"], extra=extra, history_only=False, archived=False, next_check_ts=None)
+        self.store.update_shipment(sid, note={"kept_ts": self.clock()}, forget=("closed",), **closed["before"],
+                                   history_only=False, archived=False, next_check_ts=None)
         return True
 
     def _settle_if_stale(self, sid: str) -> None:
@@ -679,10 +702,8 @@ class Engine:
                     last = max(result.events, key=lambda e: e.ts)
                     updates["last_location"] = last.location or s.get("last_location") or ""
                     updates["last_change_ts"] = max(last.ts, s.get("last_change_ts") or 0)
-                extra = dict(s.get("extra") or {})
-                if (result.eta_time or "") != extra.get("eta_time", ""):
-                    extra["eta_time"] = result.eta_time or ""
-                    updates["extra"] = extra
+                if (result.eta_time or "") != (s.get("extra") or {}).get("eta_time", ""):
+                    updates["note"] = {"eta_time": result.eta_time or ""}
                 if result.eta_from:
                     updates.update(carrier_eta_from=result.eta_from, carrier_eta_to=result.eta_to or result.eta_from)
                     if not s.get("carrier_eta_first"):
@@ -753,14 +774,14 @@ class Engine:
         basis = [b for b in est.to_dict()["basis"]]
         old_likely = s.get("eta_likely") or ""
         self.store.update_shipment(sid, eta_from=est.eta_from, eta_to=est.eta_to, eta_likely=est.eta_likely, eta_confidence=est.confidence,
-                                   eta_basis=basis)
-        extra = dict(s.get("extra") or {})
+                                   eta_basis=basis, touch=False)
+        extra = s.get("extra") or {}
         said = [s.get(k) for k in ("status", "carrier_eta_from", "carrier_eta_to", "merchant_eta_from", "merchant_eta_to", "promise_min_days",
                                    "promise_max_days", "shipped_ts", "first_scan_ts")]
         # the estimate of a late parcel slides one day every day: only what somebody said, or being late for the first time, is news
         news = ("eta_said" in extra and extra["eta_said"] != said) or (est.late and not extra.get("late"))
-        extra.update(late=est.late, days_left=est.days_left, similar=est.similar, eta_said=said)
-        self.store.update_shipment(sid, extra=extra)
+        self.store.update_shipment(sid, touch=False, note={"late": est.late, "due": est.due, "days_left": est.days_left, "similar": est.similar,
+                                                           "eta_said": said})
         if (not quiet and news and old_likely and est.eta_likely and est.eta_likely != old_likely and s["status"] in ACTIVE
                 and not s.get("history_only") and not s.get("muted") and s["status"] not in (OUT_FOR_DELIVERY, AVAILABLE_FOR_PICKUP)):
             try:
@@ -797,6 +818,9 @@ class Engine:
                 self.store.update_shipment(sid, archived=True, last_error="the carrier never knew this number")
                 archived += 1
                 continue
+            if s["status"] not in FINAL and "due" not in (s.get("extra") or {}):
+                self.recompute_eta(sid, quiet=True)
+                s = self.store.shipment(sid)
             why = self._spent(s)
             if why:
                 self._close(s, why)
@@ -819,7 +843,8 @@ class Engine:
                         reminders += 1
             if s.get("eta_likely"):
                 self.recompute_eta(sid)
-        return {"archived": archived, "assumed_delivered": assumed, "closed": closed, "stale": stale, "pickup_reminders": reminders}
+        put_away = self.store.put_away_mails("maybe", now - REVIEW_DAYS * DAY) + self.store.put_away_mails("travel", now - REVIEW_TRIP_DAYS * DAY)
+        return {"archived": archived, "assumed_delivered": assumed, "closed": closed, "mails_put_away": put_away, "stale": stale, "pickup_reminders": reminders}
 
     # ================================================================== notifications
     def notify(self, s: dict[str, Any], type_: str, severity: str, title: str, body: str, *, dedupe: str) -> bool:
@@ -843,13 +868,11 @@ class Engine:
         now = self.clock()
         with self.store.db.transaction():
             s = self.store.shipment(sid)
-            extra = dict(s.get("extra") or {})
-            changed = not extra.get("received_ts")
+            changed = not (s.get("extra") or {}).get("received_ts")
             if changed:
-                extra["before_received"] = {k: s.get(k) for k in ("status", "status_ts", "status_text", "status_source", "delivered_ts", "delivered_assumed")}
-                extra["received_ts"] = now
-                self.store.update_shipment(sid, status=DELIVERED, status_ts=now, status_text="Recibido", status_source="manual",
-                                           delivered_ts=now, delivered_assumed=False, next_check_ts=None, last_error="", extra=extra)
+                before = {k: s.get(k) for k in ("status", "status_ts", "status_text", "status_source", "delivered_ts", "delivered_assumed")}
+                self.store.update_shipment(sid, note={"before_received": before, "received_ts": now}, status=DELIVERED, status_ts=now, status_text="Recibido", status_source="manual",
+                                           delivered_ts=now, delivered_assumed=False, next_check_ts=None, last_error="")
                 self.store.add_event(sid, ts=now, status=DELIVERED, description="Recibido", source="manual", key=f"received|{now}")
             marked = self.store.mark_shipment_notifications_seen(sid)
             self.recompute_eta(sid, quiet=True)
@@ -860,12 +883,10 @@ class Engine:
     def reopen_received(self, sid: str) -> dict[str, Any]:
         with self.store.db.transaction():
             s = self.store.shipment(sid)
-            extra = dict(s.get("extra") or {})
-            before = extra.pop("before_received", None)
-            extra.pop("received_ts", None)
+            before = (s.get("extra") or {}).get("before_received")
             if not before:
                 return {"shipment": s, "changed": False}
-            self.store.update_shipment(sid, **before, extra=extra, next_check_ts=None)
+            self.store.update_shipment(sid, forget=("before_received", "received_ts"), **before, next_check_ts=None)
             self.recompute_eta(sid, quiet=True)
         return {"shipment": self.store.shipment(sid), "changed": True}
 

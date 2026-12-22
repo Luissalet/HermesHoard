@@ -53,7 +53,7 @@ The maps are drawn here with data from [Natural Earth](https://www.naturalearthd
 - **Today in Hermes** brings together parcels that need something from you, trips that are close and current product alerts. **Search** finds parcels, trips, watchers and products from any page (Ctrl+K).
 - **Products: watching shops** for restocks, price drops, pre-orders and launches. It compares prices with delivery to Spain, looks in other shops and in second-hand listings, reads shop mail and X accounts you choose, and tells you when an offer ends. Each alert says how much it trusts the reading.
 - **Cart.** A browser extension adds one unit when the buy button wakes up and goes as far as the pay button, where it stops. Hermes never pays.
-- **Shipments.** Creates parcels from your mail or from a number, estimates delivery, puts first those waiting for you (customs, address, pick-up) and closes the ones nobody writes about any more.
+- **Shipments.** Creates parcels from your mail or from a number, estimates delivery, puts first those waiting for you (customs, address, pick-up) asks once about the ones that were due some days ago, and closes the ones nobody writes about any more.
 - **Orders.** What was ordered, received and pending line by line, with partial deliveries sent to the inventory or the pantry and matched with the payment in the accounts.
 - **Trips.** Bookings read from the mail or added by hand, boarding passes, preparations with dates, check-in and departure reminders, budget and shared expenses.
 - **Alerts** by Windows, ntfy, Telegram, mail or the Hub's own service.

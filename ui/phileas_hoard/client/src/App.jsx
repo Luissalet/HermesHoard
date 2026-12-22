@@ -86,10 +86,7 @@ export default function App() {
   const carriersLoading = useRef(false);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  useEffect(() => {
-    const n = dash?.counts?.unseen_notifications || 0;
-    document.title = n ? `(${n}) Hermes's Hoard` : "Hermes's Hoard";
-  }, [dash]);
+  useEffect(() => { document.title = "Hermes"; }, []);
 
   const refreshDash = useCallback(async () => {
     try {

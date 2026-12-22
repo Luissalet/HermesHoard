@@ -289,6 +289,7 @@ class Services:
                                           "service", "created_ts", "last_change_ts", "notes", "source", "fail_count")},
                 "carrier_name": numbers.carrier_name(s.get("carrier") or ""), "status_label": status_label(s.get("status") or UNKNOWN, lang),
                 "progress": progress(s.get("status") or UNKNOWN), "late": bool(extra.get("late")), "eta_time": extra.get("eta_time") or "", "days_left": extra.get("days_left"),
+                "due": extra.get("due") or "", "overdue_days": self.engine.overdue(s), "asks": self.engine.asks(s),
                 "eta_basis": (s.get("eta_basis") or [])[:3], "mail_only": not s.get("tracking_number"), "received_ts": extra.get("received_ts"),
                 "action": action_required(s, date.fromtimestamp(self.clock()))}
 

@@ -50,17 +50,18 @@ def from_receipt(svc, row, ident):
 
 
 def remember(svc, shipment, receipt, operation, response):
-    row = svc.store.shipment(shipment)
-    extra = row["extra"]
-    match = next(entry for entry in extra["purchase_order"]["receipts"] if entry["id"] == receipt)
-    handoff = {**response, "operation": operation}
-    if operation == "reconcile_purchase":
-        sent = svc.store.db.one("SELECT arguments FROM family_outbox WHERE request_id = ?", (response["request_id"],))
-        document = json.loads(sent["arguments"])["payload"].get("document") if sent else None
-        if document:
-            handoff["document"] = document
-    match.setdefault("handoffs", {})[response["request_id"]] = handoff
-    svc.store.update_shipment(shipment, extra=extra)
+    with svc.store.db.transaction():
+        row = svc.store.shipment(shipment)
+        extra = row["extra"]
+        match = next(entry for entry in extra["purchase_order"]["receipts"] if entry["id"] == receipt)
+        handoff = {**response, "operation": operation}
+        if operation == "reconcile_purchase":
+            sent = svc.store.db.one("SELECT arguments FROM family_outbox WHERE request_id = ?", (response["request_id"],))
+            document = json.loads(sent["arguments"])["payload"].get("document") if sent else None
+            if document:
+                handoff["document"] = document
+        match.setdefault("handoffs", {})[response["request_id"]] = handoff
+        svc.store.update_shipment(shipment, extra=extra)
 
 
 async def deliver(modules, args, *, ledger):

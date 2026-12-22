@@ -151,6 +151,7 @@
   },
   "notes": "Start explicitly from Hoard Hub. Catalogue discovery never starts the server or engines. All modules default OFF; choices persist after explicit activation. Histories are mapped in place, never copied.",
   "x-family": {
+    "offline": true,
     "news": [
       {
         "id": "trip-offline",

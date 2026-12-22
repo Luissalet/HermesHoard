@@ -58,8 +58,24 @@ class Store:
         self.db.execute(f"INSERT INTO shipments({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})", vals)
         return self.shipment(sid)
 
-    def update_shipment(self, sid: str, **fields: Any) -> dict[str, Any]:
+    def update_shipment(self, sid: str, *, note: Optional[dict[str, Any]] = None, forget: Iterable[str] = (), touch: bool = True,
+                        **fields: Any) -> dict[str, Any]:
+        """``note`` sets and ``forget`` removes single keys of ``extra``, leaving the rest as it is in the database at that moment: the
+        purchase and its receipts live there too, and the background work must never write back an older copy of them.
+        ``touch=False``: what the app works out by itself, which does not make a new revision of the parcel."""
+        stamp, when = (", updated_ts = ?", [self.clock()]) if touch else ("", [])
         data = {k: v for k, v in fields.items() if k in SHIPMENT_FIELDS}
+        forget = tuple(forget)
+        if note or forget:
+            expr, args = "CASE WHEN json_valid(extra) THEN extra ELSE '{}' END", []
+            if forget:
+                expr = f"json_remove({expr}, {', '.join('?' for _ in forget)})"
+                args += [f'$."{key}"' for key in forget]
+            if note:
+                expr = f"json_set({expr}, {', '.join('?, json(?)' for _ in note)})"
+                for key, value in note.items():
+                    args += [f'$."{key}"', json.dumps(value, ensure_ascii=False)]
+            self.db.execute(f"UPDATE shipments SET extra = {expr}{stamp} WHERE id = ?", [*args, *when, sid])
         if data:
             for key in JSON_FIELDS:
                 if key in data and not isinstance(data[key], str):
@@ -68,7 +84,7 @@ class Store:
                 if key in data and isinstance(data[key], bool):
                     data[key] = int(data[key])
             sets = ", ".join(f"{k} = ?" for k in data)
-            self.db.execute(f"UPDATE shipments SET {sets}, updated_ts = ? WHERE id = ?", [*data.values(), self.clock(), sid])
+            self.db.execute(f"UPDATE shipments SET {sets}{stamp} WHERE id = ?", [*data.values(), *when, sid])
         return self.shipment(sid)
 
     def shipment(self, sid: str) -> dict[str, Any]:
@@ -86,8 +102,10 @@ class Store:
         return _row(row)
 
     def shipments(self, *, archived: Optional[bool] = False, active: Optional[bool] = None, history_only: Optional[bool] = False,
-                  carrier: str = "", merchant: str = "", text: str = "", limit: int = 200) -> list[dict[str, Any]]:
+                  carrier: str = "", merchant: str = "", text: str = "", limit: int = 200, closed: bool = False) -> list[dict[str, Any]]:
         sql, params = "SELECT * FROM shipments WHERE 1=1", []
+        if closed:                                       # by themselves, when nobody wrote about them any more
+            sql += " AND json_extract(extra, '$.closed.ts') IS NOT NULL"
         if archived is not None:
             sql += " AND archived = ?"
             params.append(int(archived))
@@ -213,6 +231,13 @@ class Store:
              shipment_id, state, snippet, self.clock()))
         for sid in set([shipment_id, *(facts.get("shipment_ids") or [])]) - {None, ""}:
             self.db.execute("INSERT OR IGNORE INTO shipment_mails(shipment_id, message_id) VALUES (?, ?)", (sid, message.get("message_id")))
+
+    def put_away_mails(self, kind: str, before_ts: float) -> int:
+        """Doubtful mails nobody decided about, out of the queue. They stay in the list of all mails and can still be made a parcel."""
+        old = self.db.query("SELECT message_id FROM mails WHERE kind = ? AND state = 'new' AND ts < ?", (kind, before_ts))
+        for row in old:
+            self.set_mail_state(row["message_id"], "skipped")
+        return len(old)
 
     def set_mail_state(self, message_id: str, state: str, shipment_id: Optional[str] = None) -> None:
         if shipment_id is None:

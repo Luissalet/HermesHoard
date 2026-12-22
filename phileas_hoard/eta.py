@@ -18,6 +18,7 @@ The result says which sources agreed, which one decided, and whether the parcel 
 from __future__ import annotations
 
 import math
+import re
 import statistics
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
@@ -61,6 +62,12 @@ def zone(country: str) -> str:
     return "WORLD"
 
 
+def origin_of(shipment: dict[str, Any]) -> str:
+    """The zone it leaves from: said, written in an international postal number (…JP), or usual for the shop."""
+    postal = re.fullmatch(r"[A-Z]{2}\d{9}([A-Z]{2})", shipment.get("tracking_number") or "")
+    return zone(shipment.get("origin_country") or (postal.group(1) if postal else "")) or MERCHANT_ORIGIN.get(shipment.get("merchant") or "", "")
+
+
 @dataclass
 class Basis:
     source: str                 # status | carrier | shop | history | promise | typical | late
@@ -78,6 +85,7 @@ class Estimate:
     eta_likely: str = ""
     confidence: int = 0
     late: bool = False
+    due: str = ""                         # of a late parcel: the last day anybody said, or the usual one. It does not slide with the days
     days_left: Optional[int] = None       # delivery days from today to the likely day
     basis: list[Basis] = field(default_factory=list)
     similar: list[dict[str, Any]] = field(default_factory=list)
@@ -312,7 +320,7 @@ def estimate(shipment: dict[str, Any], history: list[dict[str, Any]], cal: Calen
         candidates.append(Basis("promise", text, _iso(f), _iso(t), 45))
 
     # typical times
-    origin = zone(shipment.get("origin_country") or "") or MERCHANT_ORIGIN.get(shipment.get("merchant") or "", "")
+    origin = origin_of(shipment)
     typical = TYPICAL.get((carrier, origin)) or TYPICAL.get(("", origin or "ES"))
     if typical:
         base = start or cal.next_delivery_day(today + timedelta(days=1), carrier)
@@ -348,6 +356,8 @@ def estimate(shipment: dict[str, Any], history: list[dict[str, Any]], cal: Calen
             confidence = min(97, confidence + max(3, c.weight // 8))
             if c.source in ("carrier", "shop") and primary.source in ("history", "promise", "typical"):
                 f, t, likely = max(f, cf), min(t, ct), max(f, cf)
+    gone = lambda sources: max((c.eta_to for c in sources if c.eta_to and _d(c.eta_to) < today), default="")  # noqa: E731
+    est.due = gone(authoritative) or gone(candidates)          # what somebody said counts more than what is usual
     # running late: every window is behind us
     if primary.source == "customs" and promised_passed:
         est.late = True                    # the promised date passed while it sits at customs: the customs window stands
@@ -360,6 +370,8 @@ def estimate(shipment: dict[str, Any], history: list[dict[str, Any]], cal: Calen
         confidence = max(20, confidence - 30)
         est.basis.insert(0, Basis("late", ("Va con retraso: la fecha prevista ya pasó" if es else "Running late: the expected date has passed"),
                                   _iso(f), _iso(t), confidence, True))
+    if not est.late:
+        est.due = ""
     if likely and f and likely < f:
         likely = f
     if likely and t and likely > t:
