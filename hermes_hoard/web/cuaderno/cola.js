@@ -1,10 +1,11 @@
-// What is left in the notebook is written to this phone before it is shown as saved, and goes away from here only when the
-// server says it has it whole. The page and the service worker share this file: with the app closed, the worker sends.
+// What is left in the notebook is written to this phone before it is shown as saved, and goes away from here only days after the
+// server said it has it whole, having asked again. The page and the service worker share this file: with the app closed, the worker sends.
 (function (self) {
   "use strict";
   const DB = "hermes-cuaderno", API = "/api/journal/", MB = 1024 * 1024;
   const FIRST_PIECE = 384 * 1024, SMALLEST = 64 * 1024, LARGEST = 4 * MB;
   const SEND_FIRST = 2200, THUMB = 480;                     // longest side of the copy that goes ahead of a heavy photo, and of the one shown here
+  const KEEP_FOR = 4 * 864e5, KEEP_UP_TO = 1500 * MB, REVIEW = 3600000;      // what was sent stays here this long, or up to this much
   const channel = "BroadcastChannel" in self ? new BroadcastChannel("hermes-cuaderno") : null;
   const tell = (what) => { channel?.postMessage(what); self.dispatchEvent?.(new CustomEvent("cuaderno", { detail: what })); };
 
@@ -31,8 +32,20 @@
     return opened;
   }
   const done = (request) => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
-  // Resolves when the change is on the disk, not when it was asked for.
+  // Resolves when the change is on the disk, not when it was asked for. With the phone full, what home already has makes room.
   async function tx(stores, mode, run) {
+    let full = null;
+    for (let i = 0; i < 8; i += 1) {
+      try { return await once(stores, mode, run); } catch (error) {
+        if (error?.name !== "QuotaExceededError" || !full && !await makeRoom().catch(() => 0)) throw error;
+        full = error;
+        tell({ what: "room" });
+        await new Promise((r) => setTimeout(r, 2500));              // the browser takes a few seconds to give back what was let go
+      }
+    }
+    throw full;
+  }
+  async function once(stores, mode, run) {
     const db = await open();
     return new Promise((resolve, reject) => {
       let t;
@@ -151,14 +164,14 @@
     const bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
     const size = { width: bitmap.width, height: bitmap.height };
     const thumb = await drawn(bitmap, THUMB, .78);
-    const ahead = blob.size > 1.4 * MB ? await drawn(bitmap, SEND_FIRST, .84) : null;
+    const ahead = blob.size > 1.4 * MB ? await drawn(bitmap, SEND_FIRST, .84) : null, aheadSum = ahead ? await sum(await ahead.arrayBuffer()) : "";
     bitmap.close?.();
     await tx(["items", "blobs"], "readwrite", async (items, blobs) => {
       const item = await done(items.get(id));
       if (!item) return;
       Object.assign(item, size);
       blobs.put({ key: id + "/thumb", blob: thumb });
-      if (ahead && ahead.size < blob.size * .7 && item.state === "waiting" && !item.reducedSent) { blobs.put({ key: id + "/reduced", blob: ahead }); item.reduced = ahead.size; }
+      if (ahead && ahead.size < blob.size * .7 && item.state === "waiting" && !item.reducedSent) { blobs.put({ key: id + "/reduced", blob: ahead }); Object.assign(item, { reduced: ahead.size, reducedSum: aheadSum }); }
       await done(items.put(item));
     });
     tell({ what: "drawn", id });
@@ -254,7 +267,7 @@
   async function upload(item, part, body, have) {
     let at = Math.min(have || 0, body.size), stuck = 0;
     for (;;) {
-      const query = new URLSearchParams({ part, offset: at, size: body.size, sha: part === "original" ? item.sha || "" : "", type: body.type, name: item.meta.name || "" });
+      const query = new URLSearchParams({ part, offset: at, size: body.size, sha: (part === "original" ? item.sha : item.reducedSum) || "", type: body.type, name: item.meta.name || "" });
       const from = Date.now(), end = Math.min(body.size, at + piece);
       let answer;
       try { answer = await call("PUT", `entries/${item.id}/media?${query}`, body.slice(at, end), "application/octet-stream", 60000); } catch (error) {
@@ -281,7 +294,7 @@
     if (item.reducedSent && !heavy && !item.dirty) return false;
     const answer = await call("PUT", "entries/" + id, JSON.stringify(item.meta), "application/json", 30000);
     if (item.dirty) await change(id, (i) => { i.dirty = false; });
-    if (answer.gone && !item.restore) { await finish(id); return true; }
+    if (answer.gone && !item.restore) { await finish(id, true); return true; }
     if (item.meta.kind !== "text" && answer.media !== "ready") {
       if (small && answer.media !== "reduced") {
         const body = await blob(id, "reduced");
@@ -296,17 +309,50 @@
     await finish(id);
     return true;
   }
-  async function finish(id) {
+  async function finish(id, gone = false) {
     await tx(["items", "blobs"], "readwrite", async (items, blobs) => {
       const item = await done(items.get(id));
       if (!item) return;
-      blobs.delete(id + "/original");
+      const has = await done(blobs.getKey(id + "/original"));
       blobs.delete(id + "/reduced");
+      if (gone) blobs.delete(id + "/original");
       if (item.dirty) { item.state = "waiting"; item.meta.text ??= ""; } else item.state = "sent";
-      Object.assign(item, { problem: "", sent: Date.now() });
+      Object.assign(item, { problem: "", sent: Date.now(), kept: Boolean(has) && !gone });
       await done(items.put(item));
     });
     tell({ what: "sent", id });
+  }
+  // ---- what was sent: if the disk at home is put back from an older copy, what it lost goes again
+  let reviewed = 0;
+  async function review() {
+    if (Date.now() - reviewed < REVIEW) return 0;
+    const own = (await all()).filter((i) => i.state === "sent" && (i.kept || i.meta.kind === "text"));
+    let lost = 0;
+    for (let at = 0; at < own.length; at += 300) {
+      const { missing } = await call("POST", "held", JSON.stringify({ ids: own.slice(at, at + 300).map((i) => i.id) }), "application/json", 30000);
+      for (const id of missing) { lost += 1; await change(id, (i) => Object.assign(i, { state: "waiting", reduced: 0, reducedSent: false, done: 0 })); }
+    }
+    reviewed = Date.now();
+    const { quota = 0, usage = 0 } = await self.navigator.storage?.estimate?.() || {};
+    let room = quota && usage > quota / 2 ? 0 : KEEP_UP_TO;
+    for (const item of (await all()).filter((i) => i.state === "sent" && i.kept).sort((a, b) => b.sent - a.sent)) {
+      room -= item.size || 0;
+      if (room < 0 || Date.now() - item.sent > KEEP_FOR) await release(item.id);
+    }
+    return lost;
+  }
+  const release = (id) => once(["items", "blobs"], "readwrite", async (items, blobs) => {
+    const item = await done(items.get(id));
+    if (!item || item.state !== "sent") return 0;
+    blobs.delete(id + "/original");
+    item.kept = false;
+    await done(items.put(item));
+    return item.size || 1;
+  });
+  async function makeRoom() {
+    let freed = 0;
+    for (const item of await once(["items"], "readonly", (s) => done(s.getAll()))) if (item.state === "sent" && item.kept) freed += await release(item.id);
+    return freed;
   }
   const WEIGHT = { text: 0, voice: 1, photo: 2, video: 3 };
   let again = false;
@@ -333,7 +379,7 @@
   async function send() {
     const run = async () => {
       let out;
-      do { again = false; out = await round(); } while (again && !out.away);
+      do { again = false; out = await round(); if (!out.away && await review().catch(() => 0)) again = true; } while (again && !out.away);
       if (!out.away) await setting("up-to-date", Date.now());
       tell({ what: "done", ...out });
       return out;

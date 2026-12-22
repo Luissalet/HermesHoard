@@ -4,20 +4,24 @@ importScripts("/static/cuaderno/cola.js");
 const SHELL = "cuaderno-__MARK__", DATA = "cuaderno-datos-1", IMAGES = "cuaderno-fotos-1";
 const PATIENCE_MS = 2500, IMAGES_KEPT = 900;
 
-self.addEventListener("install", (event) => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(SHELL);
+// Everything the page needs to open, from what is already here and the rest from home.
+async function fill() {
+  const cache = await caches.open(SHELL), kept = await cache.match("/cuaderno/");
+  let html = kept && await kept.text();
+  if (!html) {
     const response = await fetch("/cuaderno/", { cache: "no-cache" });
     if (!response.ok) throw new Error("shell");
     await cache.put("/cuaderno/", response.clone());
-    const parts = [...(await response.text()).matchAll(/(?:src|href)="(\/[^"#?]+\.(?:js|css|png|ico|woff2|webmanifest))"/g)].map((m) => m[1]);
-    const needed = [...new Set([...parts, "/api/family/fonts/radio-canada.woff2", "/api/family/fonts/literata.woff2", "/static/module-actions.js"])];
-    const kept = await Promise.allSettled(needed.map((part) => cache.add(part)));
-    const own = needed.filter((part, i) => kept[i].status === "rejected" && part.includes("/cuaderno/"));
-    if (own.length) throw new Error("missing " + own.join());                                  // half a page is worse than the old one
-    await self.skipWaiting();
-  })());
-});
+    html = await response.text();
+  }
+  const parts = [...html.matchAll(/(?:src|href)="(\/[^"#?]+\.(?:js|css|png|ico|woff2|webmanifest))"/g)].map((m) => m[1]);
+  const needed = [...new Set([...parts, "/api/family/fonts/radio-canada.woff2", "/api/family/fonts/literata.woff2", "/static/module-actions.js"])], lost = [];
+  await Promise.all(needed.map(async (part) => { if (!await cache.match(part)) await cache.add(part).catch(() => { if (part.includes("/cuaderno/")) lost.push(part); }); }));
+  if (lost.length) throw new Error("missing " + lost.join());                                 // half a page is worse than the old one
+}
+self.addEventListener("install", (event) => { event.waitUntil(fill().then(() => self.skipWaiting())); });
+// Each time the page opens it asks for this: if the phone or something else emptied part of it, it is filled again.
+self.addEventListener("message", (event) => { if (event.data === "fill") event.waitUntil(fill().catch(() => {})); });
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) if (name.startsWith("cuaderno-") && ![SHELL, DATA, IMAGES].includes(name)) await caches.delete(name);

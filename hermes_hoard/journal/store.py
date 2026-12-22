@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import mimetypes
+import os
 import re
 import threading
 import time
@@ -76,6 +77,17 @@ def loads(text, empty):
         return empty
 
 
+def settle(folder):
+    """A file moved into a folder outlives a power cut only once the folder is written too."""
+    if os.name == "nt":
+        return
+    held = os.open(folder, os.O_RDONLY)
+    try:
+        os.fsync(held)
+    finally:
+        os.close(held)
+
+
 class Store:
     def __init__(self, folder, clock=time.time):
         self.folder, self.clock = Path(folder), clock
@@ -83,7 +95,8 @@ class Store:
         self.media_dir, self.incoming, self.cache = self.folder / "media", self.folder / "incoming", self.folder / "cache"
         for path in (self.media_dir, self.incoming, self.cache):
             path.mkdir(exist_ok=True)
-        self.db = Database(self.folder / "journal.db", migrations=MIGRATIONS)
+        # a phone lets go of its copy when this says it has it: by then it is on the disk, not on its way there
+        self.db = Database(self.folder / "journal.db", migrations=MIGRATIONS, synchronous="FULL")
         self.lock = threading.RLock()
 
     def close(self):
@@ -216,6 +229,8 @@ class Store:
                 if old["time_from"] == "photo" and fields["time_from"] != "photo":
                     keep |= {"day", "local", "offset_min", "ts", "time_from"}
                 changed = {k: v for k, v in fields.items() if k not in keep and k != "kind"}
+                if old["media"] in ("ready", "reduced") and not self.whole(old):
+                    changed.update(media="waiting", look="")                   # the file went (a disk put back from a copy): ask for it again
                 self.db.execute(f"UPDATE entries SET {', '.join(k + ' = ?' for k in changed)}, updated_ts = ? WHERE id = ?", (*changed.values(), now, ident))
         return self.entry(ident, deleted=True)
 
@@ -251,6 +266,23 @@ class Store:
     def path(self, entry):
         return self.media_dir / (entry["sha256"] + entry["suffix"]) if entry["sha256"] else None
 
+    def whole(self, row):
+        """Whether the file this row speaks of is really here, with all its bytes."""
+        path = self.path(row)
+        try:
+            return row["kind"] == "text" or path is not None and path.stat().st_size == row["bytes"]
+        except OSError:
+            return False
+
+    def missing(self, idents):
+        """Of what a phone sent before, what is not here any more."""
+        out = []
+        for ident in idents:
+            row = self.entry_row(self.db.one("SELECT * FROM entries WHERE id = ?", (ident,)))
+            if row is None or not (row["deleted_ts"] or (row["media"] in ("", "ready") and self.whole(row))):
+                out.append(ident)
+        return out
+
     def add_piece(self, ident, part, offset, data, *, size, sha="", mime="", name=""):
         """A piece of the file. Answers how much is here; ``complete`` when the file is whole and in its place."""
         row = self.entry(ident, deleted=True)
@@ -276,9 +308,10 @@ class Store:
             if have < size:
                 return {"have": have, "complete": False}
             digest = hashlib.sha256()
-            with path.open("rb") as source:
+            with path.open("rb+") as source:
                 while block := source.read(1024 * 1024):
                     digest.update(block)
+                os.fsync(source.fileno())
             total = digest.hexdigest()
             if sha and total != sha.lower():
                 path.unlink()
@@ -288,10 +321,11 @@ class Store:
             if not re.fullmatch(r"\.[a-z0-9]{1,8}", suffix):
                 suffix = ".bin"
             target = self.media_dir / (total + suffix)
-            if target.exists():
+            if target.exists() and target.stat().st_size == size:
                 path.unlink()
             else:
                 path.replace(target)
+                settle(self.media_dir)
             old = self.path(row)
             self.update_entry(ident, sha256=total, suffix=suffix, mime=mime or mimetypes.guess_type("x" + suffix)[0] or "", bytes=size,
                               media="ready" if part == "original" else "reduced", look="" if row["kind"] in ("photo", "video") else row["look"])

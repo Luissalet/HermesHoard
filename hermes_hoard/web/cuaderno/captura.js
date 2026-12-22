@@ -13,13 +13,13 @@ const T = en ? {
   saving: (a, b) => `Saving ${a} of ${b}`, keep: "Save", drop: "Discard", dropped: "Discarded", undo: "Undo", rescued: "The recording that was cut short is saved", mic: "The browser has no permission to use the microphone",
   nomic: "There is no microphone here", write: "What happened", note: "Note", full: "The phone has no room left. Free some space and try again", placeAsk: "Keep the place of each thing?", yes: "Yes", nope: "No",
   noplace: "The phone gave no permission for the place. Photos that carry it will still have it", up: (n) => n === 1 ? "1 to send" : `${n} to send`, off: (n) => n === 1 ? "No network, 1 kept" : `No network, ${n} kept`,
-  offlineReady: "It works without a network now", sending: (n) => n === 1 ? "Sending 1" : `Sending ${n}`, all: "All sent", later: (n) => n === 1 ? "1 original waits for wifi" : `${n} originals wait for wifi`, open: "Take a photo", recording: "Recording", shared: (n) => n === 1 ? "1 saved" : `${n} saved`,
+  offlineReady: "It works without a network now", homeAsk: "Put it on the home screen?", room: "Making room", unsaved: (n) => `The phone is full: ${n === 1 ? "1 was not kept" : n + " were not kept"}. Free some space and choose ${n === 1 ? "it" : "them"} again`, sending: (n) => n === 1 ? "Sending 1" : `Sending ${n}`, all: "All sent", later: (n) => n === 1 ? "1 original waits for wifi" : `${n} originals wait for wifi`, open: "Take a photo", recording: "Recording", shared: (n) => n === 1 ? "1 saved" : `${n} saved`,
 } : {
   saved: "Guardado", photos: (n) => n === 1 ? "1 foto guardada" : `${n} fotos guardadas`, again: (n) => n === 1 ? "1 ya estaba" : `${n} ya estaban`, no: (n) => n === 1 ? "1 archivo no se ha podido leer" : `${n} archivos no se han podido leer`,
   saving: (a, b) => `Guardando ${a} de ${b}`, keep: "Guardar", drop: "Descartar", dropped: "Descartado", undo: "Deshacer", rescued: "Guardada la grabación que se quedó a medias", mic: "El navegador no tiene permiso para usar el micrófono",
   nomic: "Aquí no hay micrófono", write: "Qué ha pasado", note: "Nota", full: "El teléfono no tiene sitio. Libera espacio y vuelve a probar", placeAsk: "¿Guardar el lugar de cada cosa?", yes: "Sí", nope: "No",
   noplace: "El teléfono no ha dado permiso para el lugar. Las fotos que lo lleven dentro sí lo tendrán", up: (n) => n === 1 ? "1 por subir" : `${n} por subir`, off: (n) => n === 1 ? "Sin red, 1 guardado" : `Sin red, ${n} guardados`,
-  offlineReady: "Ya funciona sin red", sending: (n) => n === 1 ? "Subiendo 1" : `Subiendo ${n}`, all: "Todo subido", later: (n) => n === 1 ? "1 original espera al wifi" : `${n} originales esperan al wifi`, open: "Hacer una foto", recording: "Grabando", shared: (n) => n === 1 ? "1 guardado" : `${n} guardados`,
+  offlineReady: "Ya funciona sin red", homeAsk: "¿Ponerlo en la pantalla de inicio?", room: "Haciendo sitio", unsaved: (n) => `El teléfono está lleno: ${n === 1 ? "1 no se ha guardado" : n + " no se han guardado"}. Libera espacio y ${n === 1 ? "vuelve a elegirla" : "vuelve a elegirlas"}`, sending: (n) => n === 1 ? "Subiendo 1" : `Subiendo ${n}`, all: "Todo subido", later: (n) => n === 1 ? "1 original espera al wifi" : `${n} originales esperan al wifi`, open: "Hacer una foto", recording: "Grabando", shared: (n) => n === 1 ? "1 guardado" : `${n} guardados`,
 };
 const $ = (id) => document.getElementById(id);
 export function h(tag, props, ...kids) {
@@ -36,12 +36,12 @@ export function h(tag, props, ...kids) {
   return node;
 }
 let toastClock = 0;
-export function toast(text, action) {
+export function toast(text, action, ms = 0) {
   document.querySelector(".cu-toast")?.remove();
   const node = h("div", { class: "h-toast h-suelto cu-toast", role: "status" }, h("span", { class: "h-crece" }, text), action && h("button", { type: "button", class: "h-btn h-btn-0 h-btn-s", onclick: () => { node.remove(); action.run(); } }, action.title));
   document.body.append(node);
   clearTimeout(toastClock);
-  toastClock = setTimeout(() => node.remove(), action ? 7000 : 3200);
+  toastClock = setTimeout(() => node.remove(), ms || (action ? 7000 : 3200));
 }
 const problem = (error) => toast(error?.name === "QuotaExceededError" ? T.full : error?.message || String(error));
 
@@ -65,6 +65,7 @@ async function place(id) {
 }
 async function askPlace() {
   if (await placeWanted() !== undefined || $("cu-lugar") || !navigator.geolocation) return;
+  $("cu-instalar")?.remove();                                                   // one question at a time
   const answer = (yes) => async () => {
     line.remove();
     await Cola.setting("places", yes);
@@ -75,10 +76,27 @@ async function askPlace() {
   $("cu-pie").before(line);
 }
 
+// ---- on the home screen: offered once, and always there under "More"
+let installer = null;
+addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); installer = event; void askInstall(); });
+addEventListener("appinstalled", () => { installer = null; $("cu-instalar")?.remove(); });
+export const canInstall = () => Boolean(installer);
+export async function install() {
+  $("cu-instalar")?.remove();
+  const event = installer;
+  installer = null;
+  await event?.prompt();
+}
+async function askInstall() {
+  if ($("cu-instalar") || await Cola.setting("install") === false) return;
+  $("cu-pie").before(h("div", { class: "cu-pregunta", id: "cu-instalar" }, h("span", { class: "h-crece" }, T.homeAsk),
+    h("button", { type: "button", class: "h-btn", onclick: () => { $("cu-instalar").remove(); void Cola.setting("install", false); } }, T.nope), h("button", { type: "button", class: "h-btn", onclick: () => void install() }, T.yes)));
+}
+
 // ---- photos
 const kept = new Set();                                            // what was just left, for whoever draws the list
 async function photos(files, source) {
-  const list = [...files], counts = { ok: 0, again: 0, no: 0 };
+  const list = [...files], counts = { ok: 0, again: 0, no: 0, full: 0 };
   let last = "";
   for (const [i, file] of list.entries()) {
     if (list.length > 2) toast(T.saving(i + 1, list.length));
@@ -87,10 +105,10 @@ async function photos(files, source) {
       counts[made.again ? "again" : "ok"] += 1;
       if (!made.again) { last = made.id; kept.add(made.id); if (source === "camera") void place(made.id); }
       if (i === 0) void push();
-    } catch (error) { if (error?.name === "QuotaExceededError") { problem(error); break; } counts.no += 1; }
+    } catch (error) { if (error?.name === "QuotaExceededError") { counts.full = list.length - i; break; } counts.no += 1; }
   }
-  const said = [counts.ok ? T.photos(counts.ok) : "", counts.again ? T.again(counts.again) : "", counts.no ? T.no(counts.no) : ""].filter(Boolean).join(". ");
-  toast(said || T.saved, counts.ok === 1 && list.length === 1 ? { title: T.undo, run: () => undo(last) } : null);
+  const said = [counts.full ? T.unsaved(counts.full) : "", counts.ok ? T.photos(counts.ok) : "", counts.again ? T.again(counts.again) : "", counts.no ? T.no(counts.no) : ""].filter(Boolean).join(". ");
+  toast(said, counts.ok === 1 && list.length === 1 ? { title: T.undo, run: () => undo(last) } : null, counts.full ? 12000 : 0);
   navigator.vibrate?.(12);
   void push();
   void askPlace();
@@ -251,7 +269,7 @@ let again = false;
 let drawing = 0;
 const refresh = () => { clearTimeout(drawing); drawing = setTimeout(() => void status(), 150); };
 Cola.channel?.addEventListener("message", (e) => { if (e.data?.what === "sent" || e.data?.what === "ahead") reach = true; refresh(); });
-addEventListener("cuaderno", refresh);
+addEventListener("cuaderno", (e) => { if (e.detail?.what === "room") toast(T.room, null, 4000); refresh(); });
 addEventListener("online", () => { reach = true; void push(); });
 addEventListener("offline", () => { reach = false; void status(); });
 document.addEventListener("visibilitychange", async () => { if (document.hidden) { stopWatching(); return; } if (await placeWanted() === true) watch(); void push(); });
@@ -261,14 +279,15 @@ export { kept, photos, undo, record, write, clock };
 (async () => {
 const asked = new URLSearchParams(location.search);
 if (location.search) history.replaceState(null, "", location.pathname + location.hash);
-if ("serviceWorker" in navigator) {
-  const first = !navigator.serviceWorker.controller;
-  navigator.serviceWorker.register("/cuaderno/sw.js", { scope: "/cuaderno/" }).then(async (r) => {
-    r.update?.().catch(() => {});
-    await navigator.serviceWorker.ready;
-    if (first && await caches.match("/cuaderno/")) toast(T.offlineReady);      // from here on it opens and keeps things with no network
-  }).catch(() => {});
-}
+if ("serviceWorker" in navigator) void (async () => {
+  // the rest of Hermes has its own worker over this address: what counts is this page's
+  const own = await navigator.serviceWorker.getRegistration("/cuaderno/").then((r) => r?.active && r.scope.endsWith("/cuaderno/"), () => null);
+  const r = await navigator.serviceWorker.register("/cuaderno/sw.js", { scope: "/cuaderno/" });
+  if (own) { r.active?.postMessage("fill"); r.update?.().catch(() => {}); return; }
+  const worker = r.installing || r.waiting || r.active;
+  if (worker && worker.state !== "activated") await new Promise((ok) => worker.addEventListener("statechange", () => { if (worker.state === "activated") ok(); }));
+  if (await caches.match("/cuaderno/")) toast(T.offlineReady, null, 6000);     // from here on it opens and keeps things with no network
+})().catch(() => {});
 navigator.storage?.persist?.().catch(() => {});                      // so that the phone does not clear it when it runs short of room
 try {
   const held = new Set((await navigator.locks?.query?.())?.held?.map((l) => l.name) || []);

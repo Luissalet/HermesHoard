@@ -1,6 +1,8 @@
 """What a phone leaves in the notebook: sent twice, in pieces, late or damaged, it ends up once and whole."""
 import hashlib
 import io
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -159,6 +161,35 @@ def test_a_notebook_opened_before_the_booking_becomes_the_trips(make):
     assert [(b["title"], b["trip_id"]) for b in books] == [("Cáceres", "t_1")]
 
 
+def test_what_a_disk_put_back_from_an_old_copy_lost_is_asked_for_again(make, tmp_path, capsys):
+    own, client = make()
+    data = leave(client)
+    client.put("/api/journal/entries/text_00001", json={"kind": "text", "local": "2026-12-23T12:00:00", "offset": 60, "text": "x"})
+    client.put("/api/journal/entries/text_00002", json={"kind": "text", "local": "2026-12-23T12:00:00", "offset": 60, "text": "y"})
+    client.patch("/api/journal/entries/text_00002", json={"deleted": True})
+    held = lambda: client.post("/api/journal/held", json={"ids": ["photo_0001", "text_00001", "text_00002", "photo_0009"]}).json()["missing"]  # noqa: E731
+    assert held() == ["photo_0009"]                                          # what the person deleted is not asked for
+    path = own.store.path(own.store.entry("photo_0001"))
+    check = lambda: (main(["check", "--data", str(tmp_path), "--sums"]), capsys.readouterr().out)  # noqa: E731
+    from hermes_hoard.journal.__main__ import main
+    assert check() == (0, f"journal{os.sep}journal.db: ok\nnotebook: 2 things, 1 files whole\n")
+    path.write_bytes(b"")                                                    # what a power cut leaves
+    assert held() == ["photo_0001", "photo_0009"] and check()[0] == 1
+    assert client.put("/api/journal/entries/photo_0001", json={"kind": "photo", "local": "2026-12-23T10:00:00", "offset": 60}).json()["media"] == "waiting"
+    leave(client, data=data)
+    assert held() == ["photo_0009"] and path.read_bytes() == data
+
+
+def test_sharing_works_before_the_phone_has_the_worker(make):
+    own, client = make()
+    answer = client.post("/cuaderno/compartir", files=[("files", ("a.jpg", jpeg(), "image/jpeg")), ("files", ("b.bin", b"?", "application/x-thing"))], data={"title": "Álbum"}, follow_redirects=False)
+    assert answer.status_code == 303 and answer.headers["location"] == "/cuaderno/?compartido=1&repetido=0&fallo=1"
+    own.work()
+    assert [(e["kind"], e["local"], e["media"]) for e in own.store.entries()] == [("photo", "2026-12-23T11:05:12", "ready")]
+    client.post("/cuaderno/compartir", data={"title": "Hola", "text": "Hola a todos", "url": ""}, follow_redirects=False)
+    assert [e["text"] for e in own.store.entries() if e["kind"] == "text"] == ["Hola a todos"]
+
+
 def test_the_page_and_its_worker_are_served_with_the_build_in_their_addresses(make):
     _, client = make()
     assert '"/static/v-test/cuaderno/cola.js"' in client.get("/cuaderno/").text
@@ -166,3 +197,8 @@ def test_the_page_and_its_worker_are_served_with_the_build_in_their_addresses(ma
     assert "__MARK__" not in worker.text and 'importScripts("/static/v-test/cuaderno/cola.js")' in worker.text
     manifest = client.get("/cuaderno/manifest.webmanifest").json()
     assert manifest["share_target"]["action"] == "/cuaderno/compartir" and manifest["scope"] == "/cuaderno/"
+
+
+def test_the_worker_of_the_rest_of_hermes_leaves_the_notebooks_storage_alone():
+    text = (Path(notebook.__file__).parent.parent / "web" / "sw.js").read_text(encoding="utf-8")
+    assert '!n.startsWith("cuaderno-")' in text.split("activate", 1)[1].split("clients.claim", 1)[0]

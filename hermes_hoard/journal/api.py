@@ -48,6 +48,11 @@ def install(app, journal):
             journal.wake()
         return {"ok": True, **out}
 
+    @app.post(base + "/held")
+    def held(body: dict = Body(...)):
+        """Which of these is not here any more. A phone keeps what it sent for some days and sends that again."""
+        return {"ok": True, "missing": journal.store.missing([str(i)[:64] for i in (body.get("ids") or [])[:500]])}
+
     @app.get(base + "/days/{day}")
     def day(day: str, book: str = ""):
         if not DAY.match(day):

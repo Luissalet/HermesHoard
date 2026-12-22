@@ -26,7 +26,8 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((n) => ![SHELL, DATA, FILES].includes(n)).map((n) => caches.delete(n)));
+    // the notebook is another app of this address, with its own worker: what it keeps is not touched
+    await Promise.all(names.filter((n) => ![SHELL, DATA, FILES].includes(n) && !n.startsWith("cuaderno-")).map((n) => caches.delete(n)));
     await self.clients.claim();
   })());
 });

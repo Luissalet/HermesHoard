@@ -1,5 +1,5 @@
 // The page of a day: look at it, keep it, correct it where it is, or discard it. And the days one after another, as a book.
-import { en, h, toast, push } from "./captura.js";
+import { en, h, toast, push, canInstall, install } from "./captura.js";
 import { api, views, dayHooks, menuHooks, openSheet, closeSheet, head, longDay, paint, state, load, svg, player, localImage } from "./app.js";
 
 const T = en ? {
@@ -31,10 +31,19 @@ async function fetchDay(day) {
 async function act(day, method, body, said, undo) {
   try {
     const out = await Cola.act(`days/${day}/page`, method, body);
-    if (out.queued) { toast(T.queued); return; }
+    if (out.queued) { ahead(body); toast(T.queued); return; }
     page = out.page;
     if (said) toast(said, undo && { title: T.undo, run: () => void act(day, "POST", { do: "undo" }).then(() => show(day)) });
   } catch (error) { toast(error.message === "no_model" ? (en ? "The model is not available now" : "El modelo no está disponible ahora") : error.message === "nothing_better" ? (en ? "Your own words are better as they are" : "Tus frases están mejor como están") : error.message); }
+}
+// With no network the page on screen already shows what was decided or written; the server does the same when it comes back.
+function ahead(body) {
+  const state = { keep: "kept", discard: "discarded", undo: "proposed" }[body.do], box = document.createElement("div");
+  box.innerHTML = page.html;
+  const node = body.block ? box.querySelector(`[data-b="${CSS.escape(body.block)}"]`) : body.title ? box.querySelector("[data-b=title]") : null;
+  if (node && body.text === "") node.remove(); else if (node) node.textContent = body.text ?? body.title;
+  const blocks = page.doc.blocks.filter((b) => b.id !== body.block || body.text !== "").map((b) => b.id === body.block ? { ...b, text: body.text } : b);
+  page = { ...page, ...(state ? { state } : {}), html: box.innerHTML, doc: { ...page.doc, blocks, ...(body.title ? { title: body.title } : {}) } };
 }
 const main = document.getElementById("cu");
 async function show(day) {
@@ -141,4 +150,5 @@ views.libro = async (main, title) => {
   main.replaceChildren(h("section", { class: "cu-libro" }, field("title", T.title), field("subtitle", T.subtitle), list, h("div", { class: "cu-exporta" }, h("a", { class: "h-btn", href: `/api/journal/books/${book.id}/read`, target: "_blank", rel: "noopener" }, T.read), make("pdf", T.pdf), make("print", T.print), make("web", T.web)), out));
 };
 menuHooks.push((row) => row(T.book, () => { closeSheet(); setTimeout(() => { location.hash = "#/libro"; }, 60); }));
+menuHooks.push((row) => canInstall() && row(en ? "Add to the home screen" : "Poner en la pantalla de inicio", () => { closeSheet(); void install(); }));
 paint(0);
