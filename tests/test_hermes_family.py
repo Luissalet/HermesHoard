@@ -1,5 +1,7 @@
 """Hermes in the family: what it holds and hands over, and an agent's changes waiting apart until they are kept."""
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from fastapi.testclient import TestClient
@@ -158,3 +160,37 @@ def test_the_manifest_names_real_tools_and_arguments(client):
     declared = fam_materials.read_declaration(manifest["x-family"], app="hermes")
     assert not declared.get("errors") and not declared.get("problems")
     assert fam_materials.check_tools(declared, client.get("/api/agent/tools").json()["tools"]) == []
+
+
+def test_the_hub_is_asked_with_the_key_it_knows(tmp_path, monkeypatch):
+    """Its pages reach the Hub through the package of a module, which used to show the module's own key: 401 to Ctrl K, the tray and the rest."""
+    asked = []
+
+    class Hub(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            asked.append((self.path, self.headers.get("Authorization")))
+            raw = b'{"ok": true, "items": []}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Hub)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    for name in ("TANTALUS_OFFLINE", "PHILEAS_OFFLINE"):
+        monkeypatch.setenv(name, "1")
+    monkeypatch.setenv("HOARD_HUB_URL", f"http://127.0.0.1:{server.server_port}")
+    monkeypatch.setenv("HERMES_FAMILY_TOKEN_FILE", "")
+    try:
+        with TestClient(create_app(tmp_path, port=5221), base_url="http://127.0.0.1:5221") as c:
+            for key in ("shipments", "products"):
+                assert c.put(f"/api/modules/{key}", json={"enabled": True}).status_code == 200
+            assert c.get("/api/family/hub/api/tray").json()["ok"] is True
+            assert [who for path, who in asked if path == "/api/tray"] == ["Bearer " + c.app.state.token]
+    finally:
+        server.shutdown()
+        server.server_close()

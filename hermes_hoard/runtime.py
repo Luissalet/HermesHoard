@@ -167,6 +167,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     if not token_path.exists():
         token_path.write_text(secrets.token_hex(32), encoding="utf-8")
     token = token_path.read_text(encoding="utf-8").strip()
+    os.environ["HERMES_FAMILY_TOKEN_FILE"] = str(token_path)              # the modules speak to the Hub with it (their manifests say so)
     settings_path = data_dir / "modules.json"
     saved = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.exists() else {}
     paths = saved.get("data_paths", {})

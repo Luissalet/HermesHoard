@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -38,7 +39,8 @@ def create_app(config: Config | None = None, services: Services | None = None) -
 
     app = FastAPI(title="Phileas's Hoard", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.config = config
-    family.configure("phileas", str(config.data_dir), token_file=str(config.token_path))
+    # inside Hermes the Hub knows one key for the three, that of Hermes: with its own, the Hub answers 401 to all it is asked
+    family.configure("phileas", str(config.data_dir), token_file=os.environ.get("HERMES_FAMILY_TOKEN_FILE") or str(config.token_path))
 
     install_guard(app, port_getter=lambda: config.port, allowed_hosts=config.allowed_hosts, allowed_env="PHILEAS_ALLOWED_HOSTS")
     # the family agenda (expected deliveries, pickup deadlines, trips): the hub asks with this app's bearer token
