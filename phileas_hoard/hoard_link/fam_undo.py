@@ -593,7 +593,7 @@ class Changes:
     def _trusted(self, tool: str) -> bool:
         """The app said this tool writes nothing but what ``load`` shows."""
         try:
-            return bool(self.proposals is not None and self.proposals._rehearse(tool))
+            return bool(self.proposals is not None and tool not in getattr(self.proposals, "_own_undo", ()) and self.proposals._rehearse(tool))
         except Exception:  # noqa: BLE001
             return False
 
@@ -617,6 +617,14 @@ class Changes:
             log.debug("things of %s not known", name, exc_info=True)
             return []
 
+    def _nearby(self, name: str, arguments: Mapping[str, Any]) -> list[str]:
+        near = getattr(self.proposals, "_near", None)
+        try:
+            return [str(uri) for uri in near(name, dict(arguments)) or []] if near is not None else []
+        except Exception:  # noqa: BLE001 - as with what it touches: the call goes on
+            log.debug("what %s may touch is not known", name, exc_info=True)
+            return []
+
     def looked(self, name: str, arguments: Mapping[str, Any], session: str) -> None:
         """An agent read something: the next write of its session that names only a part is probably about it."""
         if session:
@@ -634,7 +642,7 @@ class Changes:
         """Read the things a write may touch, just before it runs. ``session`` (or the agent) is who writes."""
         if self.proposals is None or not self.proposals.kinds:
             return None
-        wanted = list(dict.fromkeys([*uris, *self._touched(name, arguments)]))
+        wanted = list(dict.fromkeys([*uris, *self._touched(name, arguments), *self._nearby(name, arguments)]))
         if not wanted and session:                                 # it names a part and not the thing: try the last ones of this session
             wanted = list(self._recent.get(session, ()))
         docs = {}
@@ -653,11 +661,22 @@ class Changes:
             if watch in self._watches:
                 self._watches.remove(watch)
 
-    def _born(self, uri: str, name: str, started: float) -> bool:
+    def _makes(self, name: str, arguments: Mapping[str, Any], result: Any) -> Optional[str]:
+        """The type of thing a call made, as the app says it (``""``: the call wrote nothing)."""
+        says = getattr(self.proposals, "_creates", {}).get(name) if self.proposals is not None else None
+        return says(result if isinstance(result, Mapping) else {}, arguments) if callable(says) else says
+
+    def _born(self, uri: str, name: str, started: float, arguments: Mapping[str, Any], result: Any) -> bool:
         """The call made this thing: the app says so, or its id carries a time after the call began."""
         kind, ident = _parse(uri)[1:]
-        if self.proposals is not None and getattr(self.proposals, "_creates", {}).get(name) == kind:
+        if self._makes(name, arguments, result) == kind:
             return True
+        made = getattr(self._kind(uri), "made", None)
+        if made is not None:
+            when = made(self.proposals.context(), ident)
+            return when is not None and float(when) >= started - CLOCK_SLACK_S
+        if callable(getattr(self.proposals, "_creates", {}).get(name)):        # the app looked at the answer: that thing was there
+            return False
         return is_ulid(ident) and (id_time(ident) or 0) >= started - CLOCK_SLACK_S
 
     def end(self, watch: Optional[Watch], name: str, arguments: Mapping[str, Any], result: Any) -> dict[str, Any]:
@@ -672,10 +691,12 @@ class Changes:
             steps: list[dict[str, Any]] = []
             titles: dict[str, str] = {}
             after: dict[str, Any] = {}
+            missed = False
             for uri in list(dict.fromkeys([*watch.docs, *self._touched(name, arguments, result)])):
                 old = watch.docs.get(uri)
                 if uri not in watch.docs:
-                    if not self._born(uri, name, watch.started):
+                    if not self._born(uri, name, watch.started, arguments, result):
+                        missed = missed or self._makes(name, arguments, result) != ""
                         continue
                     old = MISSING
                 new = after[uri] = self._read(uri)
@@ -695,7 +716,7 @@ class Changes:
             self.drop(watch)
         if watch.session:
             self._remember(watch.session, [*titles, *(u for u in watch.docs if u not in titles)])
-        return {**out, **self._packed(steps, most=MAX_STEPS), "titles": titles, "seen": "all" if self._trusted(name) else "part" if steps else "none"}
+        return {**out, **self._packed(steps, most=MAX_STEPS), "titles": titles, "seen": "all" if self._trusted(name) and not missed else "part" if steps else "none"}
 
     def _packed(self, steps: list[dict[str, Any]], *, most: int = 0) -> dict[str, Any]:
         """The steps as a journal line keeps them; long ones go to a file and the line keeps how they begin."""
@@ -1262,13 +1283,21 @@ class Changes:
             already = [i for i, line in rows.items() if line["kind"] == WRITE and matches(line, select) and line["state"] == "undone"]
             total = sum(1 for line in rows.values() if line["kind"] == WRITE and matches(line, select))
             report = self.plan(select)
-            done = None if dry_run else self.apply(new_ulid(), select, digest=report["digest"], by=by or "person", reason=reason)
+            done = None if dry_run else self.apply(new_ulid(), select, digest=report["digest"], by=by or "person", reason=reason, session=session)
         left = {str(c["id"]).partition("#")[0]: c for t in report["things"] for c in t["conflicts"]}
         never = {str(c["id"]).partition("#")[0]: c for c in report["cannot"]}
+        if done is not None:                                       # what only the real run could tell: a handler that would not
+            for item in (*done["left"], *done["failed"]):
+                line = str(item["id"]).partition("#")[0]
+                if line not in left and line not in never and line in rows:
+                    if item.get("state") == "conflict":
+                        left[line] = {"id": item["id"], "by": {"who": "person"}, "label": "", "message": item.get("error") or ""}
+                    else:
+                        never[line] = {"id": item["id"], "why": item.get("why") or item.get("code") or "failed"}
         went = {str(i["id"]).partition("#")[0] for i in done["undone"]} if done is not None else {i for t in report["things"] for i in t["lines"]} - set(left)
         items = [{**agent_journal._brief(rows[i]), "detail": {}} for i in went if i in rows and i not in left]
         result = {"session": session, "agent": agent or None, "dry_run": bool(dry_run), "undone": [], "would_undo": [],
-                  "conflicts": [{**agent_journal._brief(rows[i]), "reason": "changed_since", "message": "It was changed afterwards.", "with": c["by"], "step": c["label"]}
+                  "conflicts": [{**agent_journal._brief(rows[i]), "reason": "changed_since", "message": c.get("message") or "It was changed afterwards.", "with": c["by"], "step": c["label"]}
                                 for i, c in left.items() if i in rows],
                   "not_undoable": [{**agent_journal._brief(rows[i]), "reason": c["why"]} for i, c in never.items() if i in rows],
                   "already_undone": already, "ignored_failed": []}

@@ -72,7 +72,7 @@
 // A day of a journey, or any chapter with a picture and a column of facts.
 #let side-column(d, a) = {
   let sans(b, ..k) = text(font: d.head-font, size: d.em * 0.8, hyphenate: false, number-type: "lining", ..k, b)
-  set par(justify: false, first-line-indent: 0pt, leading: 0.28em)
+  set par(justify: false, first-line-indent: 0pt, leading: 0.28em, spacing: 0.4em)
   set text(top-edge: 0.74em, bottom-edge: -0.24em)
   if get(a, "date") != none { sans(weight: 600, inline(d, a.date)); parbreak() }
   if get(a, "place") != none { sans(inline(d, a.place)); parbreak() }
@@ -174,6 +174,7 @@
     return
   }
   if kind == "plate" { pagebreak(weak: true); plate-page(d, ch.image); pagebreak(weak: true); return }
+  if kind == "map" { pagebreak(weak: true); map-pages(d, (..ch.image, id: get(ch, "id")), spread: get(ch, "spread", default: false)); pagebreak(weak: true); return }
   if kind == "sheet" { pagebreak(weak: true); sheet(d, ch); pagebreak(weak: true); return }
   let to = get(ch, "open", default: d.open)
   if to == "recto" { pagebreak(weak: true, to: "odd") } else if to != "run" { pagebreak(weak: true) } else { block(height: 2 * d.L) }
@@ -281,7 +282,7 @@
   show: set-text.with(d)
   show heading: it => it.body
   show heading: set text(weight: 400, size: d.em)
-  set footnote.entry(separator: line(length: 14mm, stroke: 0.35pt + d.ink), clearance: 0.9 * d.L, gap: 0pt, indent: 0pt)
+  set footnote.entry(separator: { line(length: 14mm, stroke: 0.35pt + d.ink); v(0.3 * d.L) }, clearance: 0.75 * d.L, gap: 0pt, indent: 0pt)
   show footnote: set super(typographic: true)
   show footnote.entry: it => {
     let k = 0.8

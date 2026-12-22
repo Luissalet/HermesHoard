@@ -48,7 +48,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator, Mapping, Optional, Sequence, Union
 from urllib.parse import quote as _quote, unquote as _unquote
 
-from . import agent_journal, fam_taste, family
+from . import agent_journal, fam_taste, family, modelq
 from .agentkit import AppError
 from .atomic import write_bytes_atomic
 from .ids import new_ulid
@@ -426,6 +426,7 @@ class Kind:
     whole: bool = False
     split: Optional[Callable[[str, str, str], Optional[Iterable[Mapping[str, Any]]]]] = None
     needs: Optional[Callable[[Mapping[str, Any], Sequence[Mapping[str, Any]]], Iterable[str]]] = None
+    made: Optional[Callable[[Any, str], Optional[float]]] = None
 
 
 def _uri(app: str, kind: str, ident: Any) -> str:
@@ -457,6 +458,7 @@ class Proposals:
         self._timer: Optional[threading.Timer] = None
         self._listed: dict[str, Any] = {}
         self._briefed: set[str] = set()
+        self._prosed: dict[str, int] = {}
         self._followed: dict[str, float] = {}
         self._found: Optional[Callable[[], dict[str, Any]]] = None
         self._call: Optional[Callable[[Any, str, dict], Any]] = None
@@ -464,6 +466,7 @@ class Proposals:
         self._covers: Optional[tuple[str, ...]] = None
         self._things: Optional[Callable[..., Iterable[str]]] = None
         self._creates: dict[str, str] = {}
+        self._own_undo: frozenset[str] = frozenset()
         self._undoing: Any = None
         self._translate: Optional[Callable[[Any, str, dict], Any]] = None
         self._says: Optional[Callable[[str, dict], str]] = None
@@ -489,19 +492,22 @@ class Proposals:
              read: Optional[Callable[[Any, Ref], Any]] = None, title: Optional[Callable[[Any, str], str]] = None,
              label: Optional[Callable[[Any, str], str]] = None, url: Optional[Callable[[str, str], str]] = None,
              whole: bool = False, split: Optional[Callable[[str, str, str], Optional[Iterable[Mapping[str, Any]]]]] = None,
-             needs: Optional[Callable[[Mapping[str, Any], Sequence[Mapping[str, Any]]], Iterable[str]]] = None) -> None:
+             needs: Optional[Callable[[Mapping[str, Any], Sequence[Mapping[str, Any]]], Iterable[str]]] = None,
+             made: Optional[Callable[[Any, str], Optional[float]]] = None) -> None:
         """Declare a type of thing. ``whole=True``: ``apply`` also creates and deletes the thing itself (empty path).
 
         ``split(path, before, after)`` cuts a changed text its own way (by element in a page, by paragraph in a chapter): it
         yields ``{"start", "end", "after"[, "label", "reason"]}`` over ``before``, in order and without overlaps, or None to
         leave it to the usual cut by sentences. ``needs(change, waiting)`` names the ids of other waiting changes this one
-        cannot do without (a style that a new element uses): keeping it keeps them too."""
-        self.kinds[name] = Kind(name, load, apply, read, title, label, url, whole, split, needs)
+        cannot do without (a style that a new element uses): keeping it keeps them too. ``made(ctx, id)`` says when the thing was
+        made (seconds since 1970), if its id does not: that tells what a call made from what it found."""
+        self.kinds[name] = Kind(name, load, apply, read, title, label, url, whole, split, needs, made)
 
     def tools(self, tools: Union[Sequence[Any], Mapping[str, Any]] = (), *, call: Optional[Callable[[Any, str, dict], Any]] = None,
               rehearse: Union[Iterable[str], Callable[[str], bool]] = (), covers: Optional[Iterable[str]] = None,
               things: Optional[Callable[..., Iterable[str]]] = None, propose: Optional[Callable[[Any, str, dict], Any]] = None,
-              says: Optional[Callable[[str, dict], str]] = None, creates: Optional[Mapping[str, str]] = None) -> None:
+              says: Optional[Callable[[str, dict], str]] = None, creates: Optional[Mapping[str, Any]] = None,
+              own_undo: Iterable[str] = (), near: Optional[Callable[[str, dict], Iterable[str]]] = None) -> None:
         """The app's tools for the interceptor. ``call(ctx, name, arguments)`` runs one (uncapped). ``rehearse`` names those
         that write nothing but the app's database. ``covers``: the tables ``load`` reflects (``*`` allowed); a rehearsal that
         writes elsewhere is stored as a whole call instead of losing it. ``things(name, arguments, result)`` lists the
@@ -509,7 +515,11 @@ class Proposals:
         changes a call means, for an app that cannot rehearse: a list as for :meth:`add`, or ``{"uri", "changes"}``; None
         leaves the call to the rest. ``says(name, arguments)`` words a call stored whole for the person ("" keeps the first
         line of the tool's description). ``creates`` says which tools make a whole thing and of which type
-        (``{"deck_create": "deck"}``), so that undoing one takes that thing away (:mod:`hoard_link.fam_undo`). An app wired
+        (``{"deck_create": "deck"}``), so that undoing one takes that thing away (:mod:`hoard_link.fam_undo`); for one that may
+        find it already there, a function: ``lambda result, arguments: "deck" if result["created"] else ""``.
+        ``near(name, arguments)`` lists what a call may change without naming it (the trips a pasted booking may fall into): it
+        is read before the call, for the record only. ``own_undo`` names rehearsed tools that also write something ``load`` does not show (a mark, a date worked out again):
+        what they did goes back with the ``undo`` of the tool, whole. An app wired
         with ``family.install_fastapi(proposals=...)`` leaves ``tools`` and
         ``call`` out: they are its ``/api/agent/<tool>`` routes."""
         self._listed = dict(tools) if isinstance(tools, Mapping) else {t.name: t for t in tools}
@@ -519,6 +529,7 @@ class Proposals:
         self._covers = tuple(covers) if covers is not None else None
         self._things, self._translate, self._says = things, propose, says
         self._creates = dict(creates or {})
+        self._own_undo, self._near = frozenset(own_undo), near
 
     @property
     def changes(self) -> Any:
@@ -997,7 +1008,8 @@ class Proposals:
             row = self._row(pid)
         if first:
             self.emit("proposal.ready", {"proposal": pid, "uri": row["uri"], "title": row["title"][:120], "request": row["request"][:200],
-                                         "agent": row["agent"], "pending": counts[PENDING]})
+                                         "agent": row["agent"], "pending": counts[PENDING],
+                                         **({"work": work} if (work := modelq.current().get("work")) else {})})        # whose account it goes on
         return {"ok": True, "proposal": self._summary(row)}
 
     def withdraw(self, pid: str) -> dict[str, Any]:
@@ -1140,10 +1152,31 @@ class Proposals:
                 out["preferences"] = said["text"]
         wanted = set(numbers)
         if wanted:
-            notes = fam_taste.look(uri, [c for c in self._changes(pid) if c["n"] in wanted], proposal=pid)
+            new = [c for c in self._changes(pid) if c["n"] in wanted]
+            notes = fam_taste.look(uri, new, proposal=pid)
             if notes:
                 out["reconsider"] = [n["text"] for n in notes]
+            prose = self._prose(pid, uri, new)
+            if prose:
+                out["prose"] = prose
         return out
+
+    def _prose(self, pid: str, uri: str, changes: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
+        """What reads as if a machine had written it in the changes just added (``fam_prose``), so that the agent corrects it
+        before the person sees it: twice at most for a proposal, a third pass makes a text worse. Nothing in an app without it."""
+        rounds = self._prosed.get(pid, 0)
+        if rounds >= 2:
+            return None
+        try:
+            from . import fam_prose
+            places = fam_prose.written([c for c in changes if c["op"] == "set"], genre=fam_prose.genre_of_thing(uri))
+        except Exception:  # noqa: BLE001 - advice: a proposal is worth the same without it
+            return None
+        if not places:
+            return None
+        self._prosed[pid] = rounds + 1
+        return {"places": places, "attempt": rounds + 1, "of": 2,
+                "do": "Before proposal_ready, correct those places and add those changes again: the new one takes the place of the first. Leave them if the request asked for those words."}
 
     @staticmethod
     def _closure(start: Sequence[dict[str, Any]], changes: Sequence[dict[str, Any]], *, down: bool) -> list[dict[str, Any]]:

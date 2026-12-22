@@ -44,6 +44,31 @@
   place(top, float: true, clearance: 0pt, plate-page(d, p))
 }
 
+// A map: whole, inside the margins, on one page or across two that face each other.
+#let map-pages(d, p, spread: false) = if not spread {
+  block(width: 100%, height: d.block-h, breakable: false, context {
+    silent; mark(get(p, "id"), kind: "image")
+    let (iw, ih) = sized(p); let foot = if get(p, "caption") != none { 2 * d.L } else { 0pt }
+    let k = calc.min(d.block-w / (iw * 1pt), (d.block-h - foot) / (ih * 1pt))
+    set align(center + horizon)
+    image(p.src, width: iw * k * 1pt, height: ih * k * 1pt, alt: get(p, "alt"))
+    if foot > 0pt { block(above: 0.5 * d.L, small(d, italic: true, inline(d, p.caption))) }
+  })
+} else {
+  pagebreak(weak: true, to: "even")
+  for half in (0, 1) {
+    block(width: 100%, height: d.block-h, breakable: false, context {
+      silent; if half == 0 { mark(get(p, "id"), kind: "image") }
+      let (iw, ih) = sized(p)
+      let k = calc.min((2 * d.W - 2 * mm(d.outside)) / (iw * 1pt), d.block-h / (ih * 1pt))
+      let (w, h) = (iw * k * 1pt, ih * k * 1pt)
+      place(horizon + left, dx: if half == 0 { d.W - w / 2 - mm(d.outside) } else { -mm(d.inside) },
+        block(width: w / 2 + if half == 0 { d.bleed } else { 0pt }, height: h, clip: true, place(top + left, dx: if half == 0 { 0pt } else { -w / 2 }, image(p.src, width: w, height: h, alt: get(p, "alt")))))
+    })
+    if half == 0 { pagebreak() }
+  }
+}
+
 // Across the whole width of the sheet, from its top edge down.
 #let top-bleed(d, p, float: true) = context {
   let (iw, ih) = sized(p)
@@ -82,7 +107,7 @@
       for half in (0, 1) {
         silent; [#metadata((src: p.src)) <plate>]
         if half == 0 { mark(get(p, "id"), kind: "image") }
-        block(width: 100%, height: d.block-h, breakable: false, {
+        block(width: 100%, height: d.block-h, breakable: false, context {
           let w = d.W + d.bleed; let h = d.H + 2 * d.bleed
           place(top + left, dx: if half == 0 { edge-x(d, false) } else { -mm(d.inside) }, dy: -mm(d.top) - d.bleed,
             block(width: w, height: h, clip: true, place(top + left, dx: if half == 0 { 0pt } else { -w }, cropped(p, 2 * w, h))))
@@ -171,32 +196,35 @@
   }
 }
 
-#let verse(d, b) = layout(size => {
+// A blank line that vanishes at the head of a page and never adds up with another.
+#let gap(d) = v(d.L, weak: true)
+
+#let verse(d, b) = { gap(d); layout(size => {
   let stanzas = b.stanzas
   set text(hyphenate: false)
   let ln(l) = inline(d, l, prev: "x")
-  let widest = calc.max(..stanzas.sum(default: ()).map(l => measure(ln(l)).width))
+  let widest = calc.max(..stanzas.sum(default: ("",)).map(l => measure(ln(l)).width))
   let hang = 1.4 * d.em
   let left = calc.max(d.indent * d.em, (size.width - widest) / 2)
   if widest > size.width - left { left = d.indent * d.em }
   let left = calc.min(left, size.width * 0.3)
-  block(width: 100%, height: d.L, sticky: true, mark(get(b, "id"), kind: "verse"))
-  if get(b, "title") != none { block(width: 100%, sticky: true, inset: (left: left), { sc(d, inline(d, b.title)); }) ; block(height: d.L, sticky: true) }
+  if get(b, "title") != none { block(width: 100%, sticky: true, inset: (left: left), { mark(get(b, "id"), kind: "verse"); sc(d, inline(d, b.title)) }); block(height: d.L, sticky: true) }
   for (i, st) in stanzas.enumerate() {
     if i > 0 { block(width: 100%, height: d.L) }
-    block(width: 100%, inset: (left: left), breakable: st.len() > 8, for l in st { par(justify: false, first-line-indent: 0pt, hanging-indent: hang, if l == "" { sym.space.nobreak } else { ln(l) }) })
+    block(width: 100%, inset: (left: left), breakable: st.len() > 8, { if i == 0 and get(b, "title") == none { place(mark(get(b, "id"), kind: "verse")) }
+      for l in st { par(justify: false, first-line-indent: 0pt, hanging-indent: hang, if l == "" { sym.space.nobreak } else { ln(l) }) } })
   }
   if get(b, "source") != none { block(width: 100%, inset: (right: d.indent * d.em), align(right, inline(d, b.source))) }
-  block(width: 100%, height: d.L)
-})
+}); gap(d) }
 
 #let boxed-text(d, b, render, size: 0.95, inset: 1.0) = {
-  block(width: 100%, height: d.L, sticky: true, mark(get(b, "id"), kind: b.t))
+  gap(d)
   block(width: 100%, breakable: true, inset: (left: inset * d.indent * d.em, right: inset * d.indent * d.em), {
     set text(size: d.em * size)
+    place(mark(get(b, "id"), kind: b.t))
     render
   })
-  block(width: 100%, height: d.L)
+  gap(d)
 }
 
 #let list-block(d, b, nested, depth: 0) = {
@@ -218,13 +246,16 @@
   let hair = 0.4pt + d.ink
   settle-figure(d, b, on-grid(d, above: 0, min: 1, { mark(get(b, "id"), kind: "table"); set par(justify: false, first-line-indent: 0pt)
     set text(size: d.em * 0.9, hyphenate: false, top-edge: 0.72em, bottom-edge: -0.28em, number-type: "lining", number-width: "tabular")
-    v(d.L * 0.6)
-    if get(b, "caption") != none { small(d, inline(d, b.caption)); v(0.4em) }
-    align(center, table(columns: n, stroke: none, inset: (x: 0.7em, y: 0.32em), align: (x, y) => (left: left, right: right, center: center).at(get(b, "align", default: ()).at(x, default: "left")),
+    let make(columns) = table(columns: columns, stroke: none, inset: (x, y) => (left: if x == 0 { 0pt } else { 0.7em }, right: if x == n - 1 { 0pt } else { 0.7em }, y: 0.32em),
+      align: (x, y) => (left: left, right: right, center: center).at(get(b, "align", default: ()).at(x, default: "left")),
       table.hline(stroke: 0.7pt + d.ink),
       ..if head != none { (table.header(..head.map(c => sc(d, inline(d, c)))), table.hline(stroke: hair)) },
       ..rows.map(r => r.map(c => inline(d, c)) + range(n - r.len()).map(_ => [])).flatten(),
-      table.hline(stroke: 0.7pt + d.ink)))
+      table.hline(stroke: 0.7pt + d.ink))
+    v(d.L * 0.95)
+    if get(b, "caption") != none { small(d, inline(d, b.caption)); v(0.4em) }
+    // A table nearly as wide as the text takes its whole measure; a small one keeps its own.
+    layout(size => { let own = make(n); let w = measure(own).width; if n > 1 and w > size.width * 0.68 and w <= size.width { make((1fr,) + (auto,) * (n - 1)) } else { own } })
     v(d.L * 0.6) }))
 }
 
@@ -238,8 +269,8 @@
 }
 
 // A run of blocks. `first` marks the opening paragraph of a chapter.
-#let flow(d, blocks, first: false, depth: 0) = {
-  let flush = true; let start = first
+#let flow(d, blocks, first: false, depth: 0, flush: true) = {
+  let flush = flush; let start = first
   let moves = get(d, "float", default: false)
   for b in blocks {
     let t = b.t
@@ -258,7 +289,7 @@
         boxed-text(d, b, size: 0.96, {
           if get(b, "place") != none { align(right, par(justify: false, first-line-indent: 0pt, emph(inline(d, b.place)))) }
           if get(b, "greeting") != none { par(justify: false, first-line-indent: 0pt, inline(d, b.greeting)) }
-          flow(d, b.blocks, depth: depth + 1)
+          flow(d, b.blocks, depth: depth + 1, flush: get(b, "greeting") == none)
           if get(b, "signature") != none { block(width: 100%, inset: (right: d.indent * d.em), align(right, sc(d, inline(d, b.signature)))) }
         }); flush = true
       }

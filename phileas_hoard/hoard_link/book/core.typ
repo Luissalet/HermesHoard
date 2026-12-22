@@ -105,18 +105,20 @@
 #let caps(body) = text(tracking: 0.09em, number-type: "lining", body)
 
 #let centuries = regex("(siglos?|s\\.)[ \u{a0}][IVXLCDM]+\\b")
+// The fine space of a book face is a hair; between a figure and its unit the eye asks for a little more.
+#let fine(d, s) = if s.contains("\u{202f}") and d.font != "Vollkorn" { s.split("\u{202f}").join(wj + h(0.19em) + wj) } else { s }
 #let run(d, s) = {
   if s.contains(centuries) {
     let at = 0
     for m in s.matches(centuries) {
-      s.slice(at, m.start)
+      fine(d, s.slice(at, m.start))
       let cut = m.text.replace("\u{a0}", " ").position(" ")
       let word = m.text.slice(0, cut)
       word + "\u{a0}" + smallcaps(all: true, m.text.slice(cut).trim(regex("[ \u{a0}]")))
       at = m.end
     }
-    s.slice(at)
-  } else { s }
+    fine(d, s.slice(at))
+  } else { fine(d, s) }
 }
 
 #let inline(d, c, prev: "") = {
@@ -136,7 +138,7 @@
     if "br" in c { return linebreak() }
     if "note" in c {
       if d.notes == "foot" { return footnote(inline(d, c.note)) }
-      return [#counter("endnote").step()#context super(typographic: true, str(counter("endnote").get().first()))#metadata((note: c.note)) <endnote>]
+      return { counter("endnote").step(); context super(typographic: true, str(counter("endnote").get().first())); [#metadata((note: c.note))<endnote>] }
     }
     if "c" in c { return inline(d, c.c, prev: prev) }
     return none
