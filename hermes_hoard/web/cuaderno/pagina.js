@@ -1,6 +1,6 @@
 // The page of a day: look at it, keep it, correct it where it is, or discard it. And the days one after another, as a book.
 import { en, h, toast, push, canInstall, install } from "./captura.js";
-import { api, views, dayHooks, menuHooks, openSheet, closeSheet, head, longDay, paint, state, load, svg, player, localImage } from "./app.js";
+import { here, api, views, dayHooks, menuHooks, openSheet, closeSheet, head, longDay, paint, state, load, svg, player, localImage } from "./app.js";
 
 const T = en ? {
   keep: "Keep", kept: "Kept", discard: "Discard", discarded: "Discarded", correct: "Correct", done: "Done", undo: "Undo", see: "See the page", ready: "The page is ready", make: "Make the page", making: "Making it", another: "Another arrangement",
@@ -52,6 +52,7 @@ async function show(day) {
     main.replaceChildren(h("div", { class: "h-vacio cu-vacio" }, h("b", null, T.none), entries.length ? btn(T.make, async () => { await act(day, "POST", { do: "make" }); await show(day); }, "h-btn-1") : null));
     return;
   }
+  here(page.uri);
   const sheet = h("div", { class: "cu-papel" + (correcting ? " cu-corrige" : "") });
   sheet.innerHTML = page.html;
   const fresh = page.fresh ? h("div", { class: "h-aviso cu-fresco" }, h("span", { class: "h-crece" }, T.fresh(page.fresh.photos.length, page.fresh.notes.length)), btn(T.addFresh, async () => { await act(day, "POST", { do: page.edited || page.state === "kept" ? "add" : "make" }); await show(day); }, "h-btn-s")) : null;

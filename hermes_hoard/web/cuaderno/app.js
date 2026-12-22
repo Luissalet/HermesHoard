@@ -257,7 +257,15 @@ document.getElementById("cu-mas").onclick = async () => {
 
 // ---- where we are
 export const views = {};
+/** What this screen is, for Ctrl K and Space: the page being read; on the others, nothing but what is touched. */
+export function here(uri) {
+  let meta = document.querySelector('meta[name="hoard-thing"]');
+  if (!uri) { meta?.remove(); return; }
+  if (!meta) { meta = document.createElement("meta"); meta.name = "hoard-thing"; document.head.append(meta); }
+  meta.content = uri;
+}
 async function route(fetching = true) {
+  here();
   const [name, ...rest] = decodeURIComponent(location.hash.slice(2)).split("/");
   back.hidden = !name;
   document.body.classList.toggle("cu-leyendo", Boolean(name));
