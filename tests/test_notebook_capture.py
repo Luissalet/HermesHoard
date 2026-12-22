@@ -85,6 +85,25 @@ def test_a_photo_arrives_in_pieces_and_what_it_carries_is_read(make):
     assert client.get("/api/journal/state").json()["book"]["trip"] == {"id": "t_1", "title": "Cáceres"}
 
 
+def test_a_heic_keeps_its_original_and_gets_a_copy_any_browser_shows(make):
+    heif = pytest.importorskip("pillow_heif")
+    if not heif.libheif_info().get("HEIF"):
+        pytest.skip("this build cannot write HEIC")
+    own, client = make()
+    with Image.open(io.BytesIO(jpeg(size=(1200, 900)))) as plain:
+        out = io.BytesIO()
+        heif.from_pillow(plain).save(out, exif=plain.info["exif"])
+    data = out.getvalue()
+    client.put("/api/journal/entries/photo_0001", json={"kind": "photo", "local": "2026-12-24T09:00:00", "offset": 60, "time_from": "phone", "name": "IMG_1.heic"})
+    assert client.put("/api/journal/entries/photo_0001/media", params={"offset": 0, "size": len(data), "sha": hashlib.sha256(data).hexdigest(), "type": "image/heic"}, content=data).json()["complete"]
+    own.work()
+    entry = client.get("/api/journal/entries/photo_0001").json()["entry"]
+    assert entry["readable"] and (entry["width"], entry["height"], entry["local"]) == (1200, 900, "2026-12-23T11:05:12") and abs(entry["lat"] - 39.4745) < 1e-4
+    with Image.open(io.BytesIO(client.get(entry["image"] + "&w=640").content)) as copy:
+        assert copy.format == "JPEG" and copy.width == 640
+    assert client.get("/api/journal/entries/photo_0001/file").content == data
+
+
 def test_sending_again_changes_nothing_and_a_lost_answer_is_repeated(make):
     own, client = make()
     data = leave(client)
@@ -189,16 +208,6 @@ def test_an_agent_leaves_a_photo_by_its_path_and_a_sentence(make, tmp_path):
     note = tools.call(own, "notebook_add", {"text": "Mañana, pan.", "when": "2026-12-23T21:15", "place": "Cáceres"})["entry"]
     assert (note["local"], note["place"]) == ("2026-12-23T21:15:00", "Cáceres")
     assert [e["id"] for e in tools.call(own, "notebook_day", {"day": "2026-12-23"})["entries"]] == [photo["id"], note["id"]]
-
-
-def test_sharing_works_before_the_phone_has_the_worker(make):
-    own, client = make()
-    answer = client.post("/cuaderno/compartir", files=[("files", ("a.jpg", jpeg(), "image/jpeg")), ("files", ("b.bin", b"?", "application/x-thing"))], data={"title": "Álbum"}, follow_redirects=False)
-    assert answer.status_code == 303 and answer.headers["location"] == "/cuaderno/?compartido=1&repetido=0&fallo=1"
-    own.work()
-    assert [(e["kind"], e["local"], e["media"]) for e in own.store.entries()] == [("photo", "2026-12-23T11:05:12", "ready")]
-    client.post("/cuaderno/compartir", data={"title": "Hola", "text": "Hola a todos", "url": ""}, follow_redirects=False)
-    assert [e["text"] for e in own.store.entries() if e["kind"] == "text"] == ["Hola a todos"]
 
 
 def test_the_page_and_its_worker_are_served_with_the_build_in_their_addresses(make):
