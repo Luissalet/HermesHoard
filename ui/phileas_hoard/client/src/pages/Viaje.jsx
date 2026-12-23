@@ -14,6 +14,7 @@ import TripSplit from "../components/TripSplit.jsx";
 import TripMerge from "../components/TripMerge.jsx";
 import TripBudget from "../components/TripBudget.jsx";
 import TripSources from "../components/TripSources.jsx";
+import TripFiles from "../components/TripFiles.jsx";
 import { FamilyLinks, hasFamilyUri } from "../../../../shared/Family.jsx";
 import FamilyRelated, { Arrival, CopyAddress, DetailStatus, RelatedJump } from "../components/FamilyRelated.jsx";
 
@@ -561,6 +562,7 @@ export default function Viaje({ param, query }) {
           <button type="button" className="btn btn-sm btn-primary" onClick={() => setModal({ kind: "add" })}><Icon d={ICONS.plus} size={14} />{t("seg_add")}</button>
           <button type="button" className="btn btn-sm" onClick={() => setModal({ kind: "paste" })}>{t("trip_paste")}</button>
           <a className="btn btn-sm" href={`/shipments/api/trips/${encodeURIComponent(trip.id)}/ics`} download><Icon d={ICS_ICON} size={14} />{t("trip_ics")}</a>
+          {trip.start_date && <a className="btn btn-sm" href={trip.status === "ongoing" ? "/cuaderno/" : `/cuaderno/#/dia/${trip.start_date}`}>{lang === "en" ? "Notebook" : "Cuaderno"}</a>}
           <button type="button" className="btn btn-sm" onClick={() => setModal({ kind: "rename" })}><Icon d={ICONS.pencil} size={14} />{t("trip_rename")}</button>
           <Busy className="btn btn-sm" busy={busy.mute} onClick={() => doc("mute", { muted: !trip.muted })}>{trip.muted ? t("trip_unmute") : t("trip_mute")}</Busy>
           {others.length > 0 && <button type="button" className="btn btn-sm" onClick={() => setModal({ kind: "merge" })}>{t("trip_merge")}</button>}
@@ -594,6 +596,8 @@ export default function Viaje({ param, query }) {
               </div>
             )}
           </Section>
+
+          <TripFiles key={trip.id} tripId={trip.id} files={data.files || []} segments={segments} onChanged={after} />
 
           {data.links.length > 0 && (
             <Section id="sec-links" title={t("sec_links")} count={data.links.length}>

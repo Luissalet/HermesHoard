@@ -23,7 +23,7 @@ Both modules are **off on first start**. Opening the dashboard or discovering it
 
 The native interfaces are under `/products/` and `/shipments/`. Both offer Spanish and English in Settings and share the Hoard theme, the Hermes icon and the Faustus copilot. The home page uses the language saved in the browser.
 
-**Trip files.** Add a boarding pass, a ticket or a photo to a booking or to the whole trip from the phone's files or camera, or send it from another family app. PDF pages open inside the page, with the screen kept on.
+**Trip files.** Add a boarding pass, a ticket or a photo to a booking or to the whole trip from the phone's files or camera, or send it from another family app. They are in the Files section of each trip, where they are opened or deleted; the trip's Notebook button leads to its pages. On a parcel past its date, “Not arrived yet” keeps it on its way.
 
 ## Travel notebook
 

@@ -23,7 +23,7 @@ Ambos módulos están **apagados en el primer arranque**. Abrir el panel o descu
 
 Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen castellano e inglés en Ajustes y comparten el tema Hoard, el icono de Hermes y el copiloto de Faustus. La portada usa el idioma guardado en el navegador.
 
-**Archivos del viaje.** Añade una tarjeta de embarque, un billete o una foto a una reserva o al viaje entero desde los archivos o la cámara del móvil, o envíalos desde otra app de la familia. Las páginas de un PDF se abren dentro de la propia página, con la pantalla encendida.
+**Archivos del viaje.** Añade una tarjeta de embarque, un billete o una foto a una reserva o al viaje entero desde los archivos o la cámara del móvil, o envíalos desde otra app de la familia. Están en la sección Archivos de cada viaje, desde donde se abren o se borran; el botón Cuaderno del viaje lleva a sus páginas. En un envío pasado de fecha, «Aún no ha llegado» lo mantiene en camino.
 
 ## Cuaderno de viaje
 

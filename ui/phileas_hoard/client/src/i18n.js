@@ -269,6 +269,8 @@ const D = {
   pickup: ["Recogida", "Pickup"],
   pickup_place: ["Dónde", "Where"],
   pickup_deadline: ["Hasta cuándo", "Deadline"],
+  not_arrived: ["Aún no ha llegado", "Not arrived yet"],
+  waiting_saved: ["Sigue en camino.", "Still on its way."],
   pickup_code: ["Código", "Code"],
   show_code: ["Mostrar código", "Show code"],
   timeline: ["Seguimiento", "Timeline"],

@@ -90,7 +90,16 @@ export function ReceivedButton({ shipment: s, onChanged, className = "btn btn-sm
     await refreshDash();
     await onChanged?.();
   });
-  return <Busy className={className} busy={busy.received} onClick={received}><Icon d={ICONS.check} size={14} />{t(s.received_ts ? "receipt_reopen" : "received")}</Busy>;
+  // A parcel that is days past its date: "not yet" keeps it on its way and stops it closing by itself.
+  const waiting = () => run("waiting", async () => {
+    await api.call("shipment_waiting", { shipment: s.id });
+    notify(t("waiting_saved"));
+    await refreshDash();
+    await onChanged?.();
+  });
+  const main = <Busy className={className} busy={busy.received} onClick={received}><Icon d={ICONS.check} size={14} />{t(s.received_ts ? "receipt_reopen" : "received")}</Busy>;
+  if (!s.asks || s.received_ts) return main;
+  return <>{main}<Busy className={className.replace(" btn-primary", "")} busy={busy.waiting} onClick={waiting}>{t("not_arrived")}</Busy></>;
 }
 
 export function ShipmentCard({ shipment: s, onChanged }) {
