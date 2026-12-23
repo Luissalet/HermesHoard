@@ -9,7 +9,7 @@ import { MODE_META } from "../meta.js";
 function BuyableCard({ card }) {
   const { t } = useApp();
   return (
-    <article className="panel flex gap-3" aria-label={card.label || card.last_title}>
+    <article className="panel flex gap-3" aria-label={card.label || card.last_title} data-hoard-thing={`hoard://hermes/target/${card.id}`} data-hoard-type="product" data-hoard-title={card.label || card.last_title}>
       <Thumb src={card.last_image} />
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="clamp2">{card.label || card.last_title || card.url}</h3>
@@ -38,7 +38,7 @@ function NeedsHelpCard({ card, onDone }) {
     onDone?.();
   });
   return (
-    <article className="panel space-y-1.5" style={{ borderColor: "#e5604b66" }} aria-label={card.label || card.last_title}>
+    <article className="panel space-y-1.5" style={{ borderColor: "#e5604b66" }} aria-label={card.label || card.last_title} data-hoard-thing={`hoard://hermes/target/${card.id}`} data-hoard-type="product" data-hoard-title={card.label || card.last_title}>
       <div className="flex items-start gap-3">
         <Thumb src={card.last_image} />
         <div className="min-w-0 flex-1">
@@ -180,7 +180,7 @@ function WatcherStrip({ watchers }) {
   return (
     <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
       {watchers.map((w) => (
-        <a key={w.id} href={`#/watchers/${encodeURIComponent(w.id)}`} className="panel panel-tight block min-w-0 space-y-1 no-underline" style={{ color: "var(--ink)", opacity: w.enabled ? 1 : 0.6 }}>
+        <a key={w.id} data-hoard-thing={`hoard://hermes/watcher/${w.id}`} data-hoard-type="table" data-hoard-title={w.name} href={`#/watchers/${encodeURIComponent(w.id)}`} className="panel panel-tight block min-w-0 space-y-1 no-underline" style={{ color: "var(--ink)", opacity: w.enabled ? 1 : 0.6 }}>
           <div className="flex items-center gap-2">
             <Icon d={MODE_META[w.mode]?.icon || ""} size={15} color="var(--accent)" />
             <span className="trunc font-semibold">{w.name}</span>

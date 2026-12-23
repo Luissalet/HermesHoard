@@ -138,7 +138,7 @@ function WatcherList() {
             </thead>
             <tbody>
               {watchers.map((w) => (
-                <tr key={w.id} style={{ opacity: w.enabled ? 1 : 0.6 }}>
+                <tr key={w.id} style={{ opacity: w.enabled ? 1 : 0.6 }} data-hoard-thing={`hoard://hermes/watcher/${w.id}`} data-hoard-type="table" data-hoard-title={w.name}>
                   <td style={{ minWidth: 200 }}>
                     <div className="flex flex-wrap items-center gap-2">
                       <a href={`#/watchers/${encodeURIComponent(w.id)}`} className="font-semibold">{w.name}</a>
@@ -326,7 +326,7 @@ export function TargetsTable({ targets, onChanged }) {
         </thead>
         <tbody>
           {targets.map((tg) => (
-            <tr key={tg.id} style={{ opacity: tg.status === "paused" ? 0.6 : 1 }}>
+            <tr key={tg.id} data-hoard-thing={`hoard://hermes/target/${tg.id}`} data-hoard-type="product" data-hoard-title={tg.label || tg.last_title} style={{ opacity: tg.status === "paused" ? 0.6 : 1 }}>
               <td style={{ minWidth: 220 }}>
                 <a href={`#/target/${encodeURIComponent(tg.id)}`} className="font-semibold">{tg.label || tg.last_title || hostOf(tg.url)}</a>
                 {tg.label && tg.last_title && tg.label !== tg.last_title && <div className="help trunc" style={{ maxWidth: 320 }} title={tg.last_title}>{tg.last_title}</div>}
@@ -536,7 +536,7 @@ function WatcherDetail({ id, editing, fromFamily }) {
       <Arrival active={!editing && fromFamily} title={w.name} lang={lang} className="space-y-2">
         <a className="btn btn-sm" href="#/watchers">← {t("nav_watchers")}</a>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="mr-2 min-w-0 break-words">{w.name}</h1>
+          <h1 className="mr-2 min-w-0 break-words" data-hoard-thing={`hoard://hermes/watcher/${w.id}`} data-hoard-type="table" data-hoard-title={w.name} data-hoard-drag="off">{w.name}</h1>
           {!editing && !w.private && <RelatedJump lang={lang} />}
           {!editing && <CopyAddress key={w.id} kind="watcher" id={w.id} lang={lang} />}
           {!editing && !w.private && <ProductMemory key={"memory-" + w.id} kind="watcher" id={w.id} lang={lang} />}

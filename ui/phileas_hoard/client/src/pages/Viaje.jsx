@@ -33,7 +33,7 @@ function CheckinSection({ segments }) {
             const ci = s.checkin;
             const state = s.checkin_done ? "done" : ci.state;
             return (
-              <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b px-3 py-2 last:border-b-0" style={{ borderColor: "var(--line)" }}>
+              <li key={s.id} data-hoard-thing={`hoard://hermes/segment/${s.id}`} data-hoard-type="deadline" data-hoard-title={s.label} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b px-3 py-2 last:border-b-0" style={{ borderColor: "var(--line)" }}>
                 <KindIcon kind="flight" />
                 <span className="font-semibold">{s.label}</span>
                 <span className="help">{localLabel(s.dep_local, lang, { weekday: false })}</span>
@@ -549,7 +549,7 @@ export default function Viaje({ param, query }) {
       <Arrival active={fromFamily && !segmentId} title={trip.title} lang={lang} className="space-y-2">
         <a href="#/viajes" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("trip_back")}</a>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 style={{ overflowWrap: "anywhere" }}>{trip.title}</h1>
+          <h1 style={{ overflowWrap: "anywhere" }} data-hoard-thing={`hoard://hermes/trip/${trip.id}`} data-hoard-type="place" data-hoard-title={trip.title} data-hoard-drag="off">{trip.title}</h1>
           {!modal && <CopyAddress key={trip.id} kind="trip" id={trip.id} lang={lang} />}
           {tab === "plan" && !trip.private && !modal && <RelatedJump lang={lang} />}
           <StatusChip status={trip.status} />

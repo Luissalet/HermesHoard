@@ -104,6 +104,7 @@ function section(key) {
       const list = node("ul", "", { className: "today-list" });
       for (const record of result.items) {
         const row = node("li");
+        if (record.uri) { row.dataset.hoardThing = record.uri; row.dataset.hoardTitle = record.title || text[record.kind]; }
         const link = node("a", "", { href: record.url });
         link.append(node("strong", record.title || text[record.kind]), node("span", context(record)));
         row.append(link);
@@ -184,6 +185,7 @@ async function loadReceipts(focus = false) {
     let restoredLink;
     for (const record of result.items) {
       const row = node("li");
+      if (record.uri) { row.dataset.hoardThing = record.uri; row.dataset.hoardTitle = record.title || text.shipment; }
       const origin = "&pending_page=" + currentPage;
       const link = node("a", "", { href: record.url + origin });
       if (record === restored) restoredLink = link;

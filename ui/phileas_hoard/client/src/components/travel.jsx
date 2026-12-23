@@ -77,7 +77,7 @@ export function TripCard({ trip, today }) {
   const { t, lang } = useApp();
   const first = trip.destination_label || trip.destination || trip.title;
   return (
-    <a href={`#/viaje/${encodeURIComponent(trip.id)}`} className="trip-card panel space-y-2" style={{ textDecoration: "none", color: "var(--ink)", display: "block" }}>
+    <a href={`#/viaje/${encodeURIComponent(trip.id)}`} className="trip-card panel space-y-2" data-hoard-thing={`hoard://hermes/trip/${trip.id}`} data-hoard-type="place" data-hoard-title={trip.title || first} style={{ textDecoration: "none", color: "var(--ink)", display: "block" }}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold" style={{ fontSize: 14, overflowWrap: "anywhere" }}>{trip.title || first}</span>
         <span className="ml-auto flex items-center gap-1.5">

@@ -110,7 +110,7 @@ export function ShipmentCard({ shipment: s, onChanged }) {
   const link = s.tracking_url || s.merchant_url;
   const lastLine = [s.last_location, s.status_text].filter(Boolean).join(" · ");
   return (
-    <article className={`panel ship ${s.late || problem ? "card-late" : ""}`} aria-label={s.label || s.tracking_number}>
+    <article data-hoard-thing={`hoard://hermes/shipment/${s.id}`} data-hoard-type="product" data-hoard-title={s.label || s.item || s.tracking_number} className={`panel ship ${s.late || problem ? "card-late" : ""}`} aria-label={s.label || s.tracking_number}>
       <div className="shipment-summary">
         <div className="min-w-0 flex-1">
           <h3 className="clamp2 shipment-title">
@@ -154,7 +154,7 @@ export function CompactRow({ shipment: s, reason }) {
   const { t, dash, lang } = useApp();
   const info = etaInfo(s, dash?.today || "", t, lang);
   return (
-    <a className="panel panel-tight flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 no-underline" href={`#/envio/${encodeURIComponent(s.id)}`} style={{ color: "var(--ink)" }}>
+    <a data-hoard-thing={`hoard://hermes/shipment/${s.id}`} data-hoard-type="product" data-hoard-title={s.label || s.item || s.tracking_number} className="panel panel-tight flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 no-underline" href={`#/envio/${encodeURIComponent(s.id)}`} style={{ color: "var(--ink)" }}>
       <div className="min-w-[170px] flex-1">
         <div className="trunc font-semibold">{s.label || s.item || s.tracking_number}</div>
         <div className="help trunc">{[s.merchant, s.carrier_name].filter(Boolean).join(" · ")}</div>

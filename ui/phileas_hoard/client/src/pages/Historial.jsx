@@ -107,7 +107,7 @@ export default function Historial() {
                 {rows.map((s) => {
                   const d = s.delivered_ts ? dayLabel(new Date(s.delivered_ts * 1000), lang, { year: true }) : s.eta_from ? `${t("eta_short")} ${dayLabel(s.eta_from, lang)}` : "—";
                   return (
-                    <tr key={s.id} className="row-link" tabIndex={0} onClick={() => open(s.id)} onKeyDown={(e) => { if (e.key === "Enter") open(s.id); }}>
+                    <tr key={s.id} data-hoard-thing={`hoard://hermes/shipment/${s.id}`} data-hoard-type="product" data-hoard-title={s.label || s.item || s.tracking_number} className="row-link" tabIndex={0} onClick={() => open(s.id)} onKeyDown={(e) => { if (e.key === "Enter") open(s.id); }}>
                       <td style={{ minWidth: 180 }}><a href={`#/envio/${encodeURIComponent(s.id)}`} onClick={(e) => e.stopPropagation()} style={{ color: "var(--ink)" }}>{s.label || s.item || s.tracking_number}</a>{s.tracking_number ? <div className="help mono">{s.tracking_number}</div> : null}</td>
                       <td>{s.merchant || "—"}</td>
                       <td>{s.carrier_name || s.carrier || "—"}</td>

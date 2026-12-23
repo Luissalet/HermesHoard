@@ -14,7 +14,7 @@ function TodayView({ items }) {
   return (
     <div className="space-y-3">
       {items.map((trip) => (
-        <div key={trip.trip_id} className="panel space-y-2">
+        <div key={trip.trip_id} className="panel space-y-2" data-hoard-thing={`hoard://hermes/trip/${trip.trip_id}`} data-hoard-type="place" data-hoard-title={trip.title}>
           <div className="flex flex-wrap items-center gap-2">
             <a href={`#/viaje/${encodeURIComponent(trip.trip_id)}`} className="font-semibold" style={{ fontSize: 14 }}>{trip.title}</a>
             <StatusChip status="ongoing" />
@@ -104,7 +104,7 @@ export default function Viajes() {
           <div className="panel p-0">
             <ul className="m-0 list-none p-0">
               {checkins.map((c) => (
-                <li key={c.segment_id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b px-3 py-2 last:border-b-0" style={{ borderColor: "var(--line)" }}>
+                <li key={c.segment_id} data-hoard-thing={`hoard://hermes/segment/${c.segment_id}`} data-hoard-type="deadline" data-hoard-title={c.label} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b px-3 py-2 last:border-b-0" style={{ borderColor: "var(--line)" }}>
                   <KindIcon kind="flight" />
                   <a href={`#/viaje/${encodeURIComponent(c.trip_id)}`} className="font-semibold" style={{ color: "var(--ink)", textDecoration: "none" }}>{c.label}</a>
                   <span className="help">{localLabel(c.dep_local, lang)}</span>
@@ -129,7 +129,7 @@ export default function Viajes() {
             <table>
               <tbody>
                 {past.map((x) => (
-                  <tr key={x.id}>
+                  <tr key={x.id} data-hoard-thing={`hoard://hermes/trip/${x.id}`} data-hoard-type="place" data-hoard-title={x.title}>
                     <td><a href={`#/viaje/${encodeURIComponent(x.id)}`}>{x.title}</a><div className="help">
                       {segCount(t, x.active_segments)}{x.preparations_pending > 0 && ` · ${t("trip_preparations_n", { n: x.preparations_pending })}`}
                     </div></td>

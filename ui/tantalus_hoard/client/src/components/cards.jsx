@@ -28,7 +28,7 @@ export function EventCard({ event, watcherName, onChanged, compact, fromNews = f
   const endedAt = event.data?.expired_at;
   const product = event.target_id ? `#/target/${encodeURIComponent(event.target_id)}${fromNews ? "?from=news" : ""}` : "";
   return (
-    <article className="panel flex gap-3" aria-label={event.title} style={endedAt ? { opacity: 0.72 } : undefined}>
+    <article data-hoard-thing={event.target_id ? `hoard://hermes/target/${event.target_id}` : event.watcher_id ? `hoard://hermes/watcher/${event.watcher_id}` : undefined} data-hoard-title={event.title} className="panel flex gap-3" aria-label={event.title} style={endedAt ? { opacity: 0.72 } : undefined}>
       {!compact && (image ? <Thumb src={image} large /> : null)}
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">

@@ -203,7 +203,7 @@ export default function Target({ param: id, sub, query }) {
         <div className="flex gap-3">
           <Thumb src={tg.last_image} large />
           <div className="min-w-0 flex-1 space-y-1.5">
-            <h1 className="break-words">{tg.label || tg.last_title || hostOf(tg.url)}</h1>
+            <h1 className="break-words" data-hoard-thing={`hoard://hermes/target/${tg.id}`} data-hoard-type="product" data-hoard-title={tg.label || tg.last_title} data-hoard-drag="off">{tg.label || tg.last_title || hostOf(tg.url)}</h1>
             {!editing && !tg.private && <RelatedJump lang={lang} />}
             {!editing && <CopyAddress key={tg.id} kind="target" id={tg.id} lang={lang} />}
             {!editing && !tg.private && <ProductMemory key={"memory-" + tg.id} kind="target" id={tg.id} lang={lang} />}

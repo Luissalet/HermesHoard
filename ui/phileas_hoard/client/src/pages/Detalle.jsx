@@ -60,7 +60,7 @@ function Header({ s, onChanged, fromFamily, related, editing, setEditing }) {
               <button type="button" className="btn btn-sm" onClick={() => { setEditing(false); setLabel(s.label || ""); }}>{t("cancel")}</button>
             </form>
           ) : (
-            <h1 className="flex flex-wrap items-center gap-2" style={{ overflowWrap: "anywhere" }}>
+            <h1 className="flex flex-wrap items-center gap-2" style={{ overflowWrap: "anywhere" }} data-hoard-thing={`hoard://hermes/shipment/${s.id}`} data-hoard-type="product" data-hoard-title={s.label || s.item || s.tracking_number} data-hoard-drag="off">
               {s.label || s.item || s.tracking_number || t("parcel")}
               <button type="button" className="copy-btn" onClick={() => setEditing(true)} title={t("rename")} aria-label={t("rename")}><Icon d={ICONS.pencil} size={16} /></button>
             </h1>
