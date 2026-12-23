@@ -15,8 +15,8 @@ const T = en ? {
   tidyNow: "Pasar el texto a limpio", tidying: "Leyendo tus notas", newp: "Añadir un párrafo", queued: "Se hará cuando haya red", from: "Sale de", none: "Aún no hay página", book: "Libro", pages: (n) => n === 1 ? "1 página" : `${n} páginas`, subtitle: "Subtítulo",
   read: "Leer", empty: "Aún no hay páginas conservadas", emptyHow: "Aquí se juntan las que conservas", copy: "Guardar el libro", pdf: "PDF para leer", print: "PDF para imprenta", web: "Copia para guardar (web)", preparing: "Preparándolo", share: "Compartir", toDecide: "por decidir", all: "Todos los días", onlyKept: "Solo las conservadas", options: "Más",
 };
-const btn = (text, run, cls = "") => h("button", { type: "button", class: "h-btn " + cls, onclick: run }, text);
-const footer = (...kids) => h("footer", { class: "cu-decide h-barra h-abajo" }, ...kids);
+const btn = (text, run, cls = "") => h("button", { type: "button", class: "nb-btn " + cls, onclick: run }, text);
+const footer = (...kids) => h("footer", { class: "cu-decide nb-barra nb-abajo" }, ...kids);
 let correcting = false, page = null, entries = [];
 
 async function fetchDay(day) {
@@ -49,19 +49,19 @@ const main = document.getElementById("cu");
 async function show(day) {
   const at = scrollY;
   if (!page) {
-    main.replaceChildren(h("div", { class: "h-vacio cu-vacio" }, h("b", null, T.none), entries.length ? btn(T.make, async () => { await act(day, "POST", { do: "make" }); await show(day); }, "h-btn-1") : null));
+    main.replaceChildren(h("div", { class: "nb-vacio cu-vacio" }, h("b", null, T.none), entries.length ? btn(T.make, async () => { await act(day, "POST", { do: "make" }); await show(day); }, "nb-btn-1") : null));
     return;
   }
   here(page.uri);
   const sheet = h("div", { class: "cu-papel" + (correcting ? " cu-corrige" : "") });
   sheet.innerHTML = page.html;
-  const fresh = page.fresh ? h("div", { class: "h-aviso cu-fresco" }, h("span", { class: "h-crece" }, T.fresh(page.fresh.photos.length, page.fresh.notes.length)), btn(T.addFresh, async () => { await act(day, "POST", { do: page.edited || page.state === "kept" ? "add" : "make" }); await show(day); }, "h-btn-s")) : null;
+  const fresh = page.fresh ? h("div", { class: "nb-aviso cu-fresco" }, h("span", { class: "nb-crece" }, T.fresh(page.fresh.photos.length, page.fresh.notes.length)), btn(T.addFresh, async () => { await act(day, "POST", { do: page.edited || page.state === "kept" ? "add" : "make" }); await show(day); }, "nb-btn-s")) : null;
   const run = (body, said, undo) => async () => { await act(day, "POST", body, said, undo); await show(day); };
   const bar = correcting
-    ? footer(btn(T.options, () => void options(day)), btn(T.done, () => { correcting = false; void show(day); }, "h-btn-1"))
-    : page.state === "proposed" ? footer(btn(T.discard, run({ do: "discard" }, T.discarded, true)), btn(T.correct, () => { correcting = true; void show(day); }), btn(T.keep, run({ do: "keep" }, T.kept, true), "h-btn-1"))
-      : page.state === "discarded" ? footer(h("span", { class: "h-crece" }, T.discarded), btn(T.undo, run({ do: "undo" })))
-        : footer(h("span", { class: "h-crece" }, T.kept), btn(T.correct, () => { correcting = true; void show(day); }), btn(T.share, () => void share(day)));
+    ? footer(btn(T.options, () => void options(day)), btn(T.done, () => { correcting = false; void show(day); }, "nb-btn-1"))
+    : page.state === "proposed" ? footer(btn(T.discard, run({ do: "discard" }, T.discarded, true)), btn(T.correct, () => { correcting = true; void show(day); }), btn(T.keep, run({ do: "keep" }, T.kept, true), "nb-btn-1"))
+      : page.state === "discarded" ? footer(h("span", { class: "nb-crece" }, T.discarded), btn(T.undo, run({ do: "undo" })))
+        : footer(h("span", { class: "nb-crece" }, T.kept), btn(T.correct, () => { correcting = true; void show(day); }), btn(T.share, () => void share(day)));
   main.className = "cu-lee";
   main.replaceChildren(...[fresh, sheet, bar].filter(Boolean));
   if (correcting) wire(sheet, day);
@@ -74,34 +74,34 @@ function wire(sheet, day) {
   for (const f of sheet.querySelectorAll("[data-f]")) touch(f, () => void picture(day, f.dataset.f));
   const title = sheet.querySelector("[data-b=title]");
   touch(title, () => {
-    const field = h("input", { class: "h-campo cu-largo", value: page.doc.title, "aria-label": T.title });
-    openSheet(head(T.title), h("div", { class: "cu-det" }, field), h("footer", null, btn(T.save, async () => { await act(day, "PATCH", { title: field.value }); closeSheet(); await show(day); }, "h-btn-1")));
+    const field = h("input", { class: "nb-campo cu-largo", value: page.doc.title, "aria-label": T.title });
+    openSheet(head(T.title), h("div", { class: "cu-det" }, field), h("footer", null, btn(T.save, async () => { await act(day, "PATCH", { title: field.value }); closeSheet(); await show(day); }, "nb-btn-1")));
     field.focus();
   });
 }
 function paragraph(day, block) {
-  const area = h("textarea", { class: "cu-texto h-lee", rows: 8, value: block.text, "aria-label": T.edit });
+  const area = h("textarea", { class: "cu-texto nb-lee", rows: 8, value: block.text, "aria-label": T.edit });
   const sources = (block.from || []).map((id) => entries.find((e) => e.id === id)).filter(Boolean);
   openSheet(head(T.edit), h("div", { class: "cu-det" }, area, sources.length ? h("div", { class: "cu-origen" }, h("small", null, T.from), ...sources.map((e) => h("div", null, e.kind === "voice" && player(e), h("p", { class: "cu-oido" }, e.heard?.text || e.text)))) : null),
-    h("footer", null, btn(T.save, async () => { await act(day, "PATCH", { block: block.id, text: area.value }); closeSheet(); await show(day); }, "h-btn-1"),
-      btn(T.remove, async () => { await act(day, "PATCH", { block: block.id, text: "" }, T.remove, true); closeSheet(); await show(day); }, "h-btn-x")));
+    h("footer", null, btn(T.save, async () => { await act(day, "PATCH", { block: block.id, text: area.value }); closeSheet(); await show(day); }, "nb-btn-1"),
+      btn(T.remove, async () => { await act(day, "PATCH", { block: block.id, text: "" }, T.remove, true); closeSheet(); await show(day); }, "nb-btn-x")));
 }
 async function picture(day, id) {
-  const e = entries.find((x) => x.id === id), field = h("input", { class: "h-campo cu-largo", value: page.doc.captions[id] || "", placeholder: T.caption, "aria-label": T.caption });
+  const e = entries.find((x) => x.id === id), field = h("input", { class: "nb-campo cu-largo", value: page.doc.captions[id] || "", placeholder: T.caption, "aria-label": T.caption });
   const go = (body, said) => async () => { await act(day, "PATCH", { photo: id, ...body }, said, Boolean(said)); closeSheet(); await show(day); };
   openSheet(head(e ? e.local.slice(11, 16) : ""), h("div", { class: "cu-det" }, h("img", { src: (e?.image ? e.image + "&w=1280" : await localImage(id)), alt: "" }), field),
-    h("footer", null, btn(T.save, async () => { await act(day, "PATCH", { photo: id, caption: field.value }); closeSheet(); await show(day); }, "h-btn-1"), page.doc.hero !== id && btn(T.hero, go({ hero: true })), btn(T.remove, go({ remove: true }, T.remove), "h-btn-x")));
+    h("footer", null, btn(T.save, async () => { await act(day, "PATCH", { photo: id, caption: field.value }); closeSheet(); await show(day); }, "nb-btn-1"), page.doc.hero !== id && btn(T.hero, go({ hero: true })), btn(T.remove, go({ remove: true }, T.remove), "nb-btn-x")));
 }
 async function options(day) {
   const run = (body) => async () => { closeSheet(); await act(day, "POST", body); await show(day); };
-  const row = (text, go, on) => h("button", { type: "button", class: "h-fila", onclick: go, "aria-pressed": on === undefined ? null : String(on) }, h("span", { class: "h-crece" }, text));
+  const row = (text, go, on) => h("button", { type: "button", class: "nb-fila", onclick: go, "aria-pressed": on === undefined ? null : String(on) }, h("span", { class: "nb-crece" }, text));
   const outside = (page.doc.left || []).filter((r) => entries.some((e) => e.id === r.id));
-  const versions = page.versions.length > 1 ? h("div", { class: "h-seg cu-seg", role: "group" }, ...[["said", T.yours], ["model", T.tidy]].map(([k, name]) => h("button", { type: "button", "aria-pressed": String((page.doc.text_by === "model") === (k === "model")), onclick: run({ do: k }) }, name))) : null;
+  const versions = page.versions.length > 1 ? h("div", { class: "nb-seg cu-seg", role: "group" }, ...[["said", T.yours], ["model", T.tidy]].map(([k, name]) => h("button", { type: "button", "aria-pressed": String((page.doc.text_by === "model") === (k === "model")), onclick: run({ do: k }) }, name))) : null;
   openSheet(head(longDay(day)), h("div", { class: "cu-ajustes" }, versions, row(T.another, run({ do: "another" })),
     page.versions.includes("model") ? null : row(T.tidyNow, async () => { closeSheet(); toast(T.tidying); await act(day, "POST", { do: "tidy" }); await show(day); }),
-    row(T.newp, () => { const area = h("textarea", { class: "cu-texto h-lee", rows: 6, "aria-label": T.newp }); openSheet(head(T.newp), h("div", { class: "cu-det" }, area), h("footer", null, btn(T.save, async () => { if (area.value.trim()) await act(day, "PATCH", { add: true, text: area.value }); closeSheet(); await show(day); }, "h-btn-1"))); area.focus(); }),
+    row(T.newp, () => { const area = h("textarea", { class: "cu-texto nb-lee", rows: 6, "aria-label": T.newp }); openSheet(head(T.newp), h("div", { class: "cu-det" }, area), h("footer", null, btn(T.save, async () => { if (area.value.trim()) await act(day, "PATCH", { add: true, text: area.value }); closeSheet(); await show(day); }, "nb-btn-1"))); area.focus(); }),
     page.back ? row(T.undo, run({ do: "undo" })) : null, page.state !== "discarded" ? row(T.discard, run({ do: "discard" })) : null),
-    outside.length ? h("div", { class: "cu-fuera-l" }, h("h2", null, T.left), h("ul", null, ...outside.map((r) => { const e = entries.find((x) => x.id === r.id); return h("li", null, h("img", { src: e.image ? e.image + "&w=320" : "", alt: "", loading: "lazy" }), h("span", { class: "h-crece" }, T[r.why] || ""), btn(T.add, async () => { closeSheet(); await act(day, "PATCH", { photo: r.id, add: true }); await show(day); }, "h-btn-s")); }))) : null);
+    outside.length ? h("div", { class: "cu-fuera-l" }, h("h2", null, T.left), h("ul", null, ...outside.map((r) => { const e = entries.find((x) => x.id === r.id); return h("li", null, h("img", { src: e.image ? e.image + "&w=320" : "", alt: "", loading: "lazy" }), h("span", { class: "nb-crece" }, T[r.why] || ""), btn(T.add, async () => { closeSheet(); await act(day, "PATCH", { photo: r.id, add: true }); await show(day); }, "nb-btn-s")); }))) : null);
 }
 async function share(day) {
   const url = `${location.origin}/api/journal/days/${day}/page.html`;
@@ -122,9 +122,9 @@ dayHooks.push((box, day, shown) => {
   if (p && p.state !== "discarded") {
     const hero = shown.entries.find((e) => e.id === p.doc.hero);
     box.append(h("a", { class: "cu-pag" + (p.state === "proposed" ? " lista" : ""), href: "#/pagina/" + day, "data-hoard-thing": p.uri }, hero?.image ? h("img", { src: hero.image + "&w=320", alt: "" }) : h("i", null),
-      h("span", { class: "h-crece" }, h("b", null, p.title), h("small", null, p.state === "proposed" ? T.ready : T.kept, p.fresh ? `, ${T.fresh(p.fresh.photos.length, p.fresh.notes.length)}` : "")), h("span", { class: "h-btn" + (p.state === "proposed" ? " h-btn-1" : "") }, T.see)));
+      h("span", { class: "nb-crece" }, h("b", null, p.title), h("small", null, p.state === "proposed" ? T.ready : T.kept, p.fresh ? `, ${T.fresh(p.fresh.photos.length, p.fresh.notes.length)}` : "")), h("span", { class: "nb-btn" + (p.state === "proposed" ? " nb-btn-1" : "") }, T.see)));
   } else if (any > 1) {
-    const button = btn(p ? T.see : T.make, async () => { if (p) { location.hash = "#/pagina/" + day; return; } button.disabled = true; button.textContent = T.making; page = null; await act(day, "POST", { do: "make" }); location.hash = "#/pagina/" + day; }, "h-btn-0 h-btn-s");
+    const button = btn(p ? T.see : T.make, async () => { if (p) { location.hash = "#/pagina/" + day; return; } button.disabled = true; button.textContent = T.making; page = null; await act(day, "POST", { do: "make" }); location.hash = "#/pagina/" + day; }, "nb-btn-0 nb-btn-s");
     box.append(h("div", { class: "cu-hacer" }, button));
   }
 });
@@ -136,19 +136,19 @@ views.libro = async (main, title) => {
   title.textContent = T.book;
   main.className = "cu-lee";
   const days = (state?.days || []).filter((d) => d.page && d.page.state !== "discarded");
-  if (!book || !days.length) { main.replaceChildren(h("div", { class: "h-vacio cu-vacio" }, h("b", null, T.empty), h("span", null, T.emptyHow))); return; }
+  if (!book || !days.length) { main.replaceChildren(h("div", { class: "nb-vacio cu-vacio" }, h("b", null, T.empty), h("span", null, T.emptyHow))); return; }
   const field = (key, name) => h("input", { class: "cu-lib-" + key, value: book[key] || "", placeholder: name, "aria-label": name, onchange: async (e) => { try { await api("books/" + book.id, { method: "PATCH", body: { [key]: e.target.value } }); await load(); } catch (error) { toast(error.message); } } });
-  const list = h("ol", { class: "cu-indice" }, ...days.map((d) => h("li", null, h("a", { href: "#/pagina/" + d.day }, h("span", null, longDay(d.day)), h("b", { class: "h-crece" }, d.page.title), d.page.state === "proposed" && h("small", null, T.toDecide)))));
+  const list = h("ol", { class: "cu-indice" }, ...days.map((d) => h("li", null, h("a", { href: "#/pagina/" + d.day }, h("span", null, longDay(d.day)), h("b", { class: "nb-crece" }, d.page.title), d.page.state === "proposed" && h("small", null, T.toDecide)))));
   const out = h("p", { class: "cu-sin", role: "status" });
   const make = (format, name) => btn(name, async (ev) => {
     const button = ev.currentTarget;
     button.disabled = true; out.textContent = T.preparing;
     try {
       const made = await api(`books/${book.id}/export`, { method: "POST", body: { format } });
-      out.replaceChildren(h("a", { class: "h-btn h-btn-1", href: made.url, download: made.name }, `${made.name}, ${(made.bytes / 1048576).toFixed(1)} MB`));
+      out.replaceChildren(h("a", { class: "nb-btn nb-btn-1", href: made.url, download: made.name }, `${made.name}, ${(made.bytes / 1048576).toFixed(1)} MB`));
     } catch (error) { out.textContent = error.message; } finally { button.disabled = false; }
   });
-  main.replaceChildren(h("section", { class: "cu-libro" }, field("title", T.title), field("subtitle", T.subtitle), list, h("div", { class: "cu-exporta" }, h("a", { class: "h-btn", href: `/api/journal/books/${book.id}/read`, target: "_blank", rel: "noopener" }, T.read), make("pdf", T.pdf), make("print", T.print), make("web", T.web)), out));
+  main.replaceChildren(h("section", { class: "cu-libro" }, field("title", T.title), field("subtitle", T.subtitle), list, h("div", { class: "cu-exporta" }, h("a", { class: "nb-btn", href: `/api/journal/books/${book.id}/read`, target: "_blank", rel: "noopener" }, T.read), make("pdf", T.pdf), make("print", T.print), make("web", T.web)), out));
 };
 menuHooks.push((row) => row(T.book, () => { closeSheet(); setTimeout(() => { location.hash = "#/libro"; }, 60); }));
 menuHooks.push((row) => canInstall() && row(en ? "Add to the home screen" : "Poner en la pantalla de inicio", () => { closeSheet(); void install(); }));

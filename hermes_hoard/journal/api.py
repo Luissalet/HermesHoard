@@ -104,7 +104,7 @@ def install(app, journal):
         own = of_day(day, book)
         css = (Path(__file__).resolve().parent.parent / "web" / "cuaderno" / "pagina.css").read_text(encoding="utf-8")
         return HTMLResponse(f'<!doctype html><html lang="{journal.trips.lang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(day)}</title>'
-                            f'<link rel="stylesheet" href="/api/family/theme.css"><style>body{{margin:0;background:var(--hoard-papel-2)}}{css}</style></head><body>{journal.pages.html(own, day)}</body></html>')
+                            f'<style>body{{margin:0;background:#fbfaf7}}{css}</style></head><body>{journal.pages.html(own, day)}</body></html>')
 
     @app.get(base + "/phone")
     def phone(request: Request):

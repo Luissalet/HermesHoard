@@ -5,28 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Cuaderno</title>
   <!--early-->
-  <meta name="theme-color" content="#2a2a29">
+  <meta name="theme-color" content="#1b2424">
   <link rel="manifest" href="/cuaderno/manifest.webmanifest">
   <link rel="icon" href="/static/cuaderno/icono-192.png" type="image/png">
   <link rel="apple-touch-icon" href="/static/cuaderno/icono-192.png">
-  <link rel="stylesheet" href="/api/family/theme.css">
+  <link rel="stylesheet" href="/static/hoard-theme.css">
+  <link rel="stylesheet" href="/static/product-theme.css">
   <link rel="stylesheet" href="/static/cuaderno/pagina.css">
   <link rel="stylesheet" href="/static/cuaderno/cuaderno.css">
+  <link rel="stylesheet" href="/static/cuaderno/aspecto.css">
   <script src="/static/cuaderno/cola.js"></script>
   <script type="module" src="/static/cuaderno/captura.js"></script>
   <script type="module" src="/static/cuaderno/app.js"></script>
   <script type="module" src="/static/cuaderno/pagina.js"></script>
 </head>
-<body class="h cu">
-  <header class="cu-top h-barra h-arriba">
-    <a class="h-btn h-btn-0 h-btn-i cu-atras" href="#/" aria-label="Volver" data-en-label="Back" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg></a>
+<body class="cu">
+  <header class="cu-top nb-barra nb-arriba">
+    <a class="nb-btn nb-btn-0 nb-btn-i cu-atras" href="#/" aria-label="Volver" data-en-label="Back" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg></a>
     <b class="cu-titulo">Cuaderno</b>
-    <button type="button" class="h-btn h-btn-0 cu-estado" id="cu-estado" hidden></button>
-    <button type="button" class="h-btn h-btn-0 h-btn-i" id="cu-mas" aria-label="Más" data-en-label="More" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="2.6"/></svg></button>
+    <a class="nb-btn cu-volver" id="cu-volver" href="/shipments/#/viajes" data-en="Trips">Viajes</a>
+    <button type="button" class="nb-btn nb-btn-0 cu-estado" id="cu-estado" hidden></button>
+    <button type="button" class="nb-btn nb-btn-0 nb-btn-i" id="cu-mas" aria-label="Más" data-en-label="More" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="2.6"/></svg></button>
   </header>
   <main id="cu" class="cu-centro" tabindex="-1"></main>
-  <section id="cu-hoja" class="cu-hoja h-suelto" hidden></section>
-  <nav class="cu-pie h-barra h-abajo" id="cu-pie" aria-label="Dejar algo" data-en-label="Leave something">
+  <section id="cu-hoja" class="cu-hoja nb-suelto" hidden></section>
+  <nav class="cu-pie nb-barra nb-abajo" id="cu-pie" aria-label="Dejar algo" data-en-label="Leave something">
     <button type="button" id="b-foto"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg><span data-en="Photo">Foto</span></button>
     <button type="button" id="b-voz"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 4a2.500 2.500 0 0 0-2.500 2.500v5a2.500 2.500 0 0 0 5 0v-5A2.500 2.500 0 0 0 12 4zM6 11.500a6 6 0 0 0 12 0M12 17.500V20.500"/></svg><span data-en="Voice">Voz</span></button>
     <button type="button" id="b-escribir"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18zM13.500 7.500l3 3"/></svg><span data-en="Write">Escribir</span></button>

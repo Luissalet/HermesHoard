@@ -38,7 +38,7 @@ export function h(tag, props, ...kids) {
 let toastClock = 0;
 export function toast(text, action, ms = 0) {
   document.querySelector(".cu-toast")?.remove();
-  const node = h("div", { class: "h-toast h-suelto cu-toast", role: "status" }, h("span", { class: "h-crece" }, text), action && h("button", { type: "button", class: "h-btn h-btn-0 h-btn-s", onclick: () => { node.remove(); action.run(); } }, action.title));
+  const node = h("div", { class: "nb-toast nb-suelto cu-toast", role: "status" }, h("span", { class: "nb-crece" }, text), action && h("button", { type: "button", class: "nb-btn nb-btn-0 nb-btn-s", onclick: () => { node.remove(); action.run(); } }, action.title));
   document.body.append(node);
   clearTimeout(toastClock);
   toastClock = setTimeout(() => node.remove(), ms || (action ? 7000 : 3200));
@@ -72,7 +72,7 @@ async function askPlace() {
     if (yes) navigator.geolocation.getCurrentPosition((p) => { fix = { lat: +p.coords.latitude.toFixed(6), lon: +p.coords.longitude.toFixed(6), accuracy: Math.round(p.coords.accuracy), at: Date.now() }; watch(); },
       (error) => { if (error.code === 1) toast(T.noplace); }, { enableHighAccuracy: true, timeout: 20000 });
   };
-  const line = h("div", { class: "cu-pregunta", id: "cu-lugar" }, h("span", { class: "h-crece" }, T.placeAsk), h("button", { type: "button", class: "h-btn", onclick: answer(false) }, T.nope), h("button", { type: "button", class: "h-btn", onclick: answer(true) }, T.yes));
+  const line = h("div", { class: "cu-pregunta", id: "cu-lugar" }, h("span", { class: "nb-crece" }, T.placeAsk), h("button", { type: "button", class: "nb-btn", onclick: answer(false) }, T.nope), h("button", { type: "button", class: "nb-btn", onclick: answer(true) }, T.yes));
   $("cu-pie").before(line);
 }
 
@@ -89,8 +89,8 @@ export async function install() {
 }
 async function askInstall() {
   if ($("cu-instalar") || await Cola.setting("install") === false) return;
-  $("cu-pie").before(h("div", { class: "cu-pregunta", id: "cu-instalar" }, h("span", { class: "h-crece" }, T.homeAsk),
-    h("button", { type: "button", class: "h-btn", onclick: () => { $("cu-instalar").remove(); void Cola.setting("install", false); } }, T.nope), h("button", { type: "button", class: "h-btn", onclick: () => void install() }, T.yes)));
+  $("cu-pie").before(h("div", { class: "cu-pregunta", id: "cu-instalar" }, h("span", { class: "nb-crece" }, T.homeAsk),
+    h("button", { type: "button", class: "nb-btn", onclick: () => { $("cu-instalar").remove(); void Cola.setting("install", false); } }, T.nope), h("button", { type: "button", class: "nb-btn", onclick: () => void install() }, T.yes)));
 }
 
 // ---- photos
@@ -185,7 +185,7 @@ async function record() {
     if (keep) void askPlace();
   };
   panel(h("section", { class: "cu-panel cu-graba", role: "group", "aria-label": T.recording }, h("div", { class: "cu-graba-lin" }, h("i", { class: "cu-rojo" }), time, wave),
-    h("div", { class: "cu-dos" }, h("button", { type: "button", class: "h-btn", onclick: () => end(false) }, T.drop), h("button", { type: "button", class: "h-btn h-btn-1", id: "b-guardar-voz", onclick: () => end(true) }, T.keep))));
+    h("div", { class: "cu-dos" }, h("button", { type: "button", class: "nb-btn", onclick: () => end(false) }, T.drop), h("button", { type: "button", class: "nb-btn nb-btn-1", id: "b-guardar-voz", onclick: () => end(true) }, T.keep))));
   recorder.start(1000);
   recorder.onerror = () => end(true);
   stream.getAudioTracks()[0].onended = () => end(true);                        // a call came in: what was said is kept
@@ -213,7 +213,7 @@ function keepDraft(text) {
   unsaved = setTimeout(() => { writing = writing.then(() => Cola.setting("draft", draft)).catch(() => {}); }, 60);
 }
 function write(text = draft) {
-  const area = h("textarea", { class: "cu-texto h-lee", placeholder: T.write, rows: 4, "aria-label": T.note, enterKeyHint: "enter" });
+  const area = h("textarea", { class: "cu-texto nb-lee", placeholder: T.write, rows: 4, "aria-label": T.note, enterKeyHint: "enter" });
   area.value = text;
   const grow = () => { area.style.height = "auto"; area.style.height = Math.min(area.scrollHeight + 2, innerHeight * .5) + "px"; };
   area.oninput = () => { keepDraft(area.value); grow(); };
@@ -233,7 +233,7 @@ function write(text = draft) {
   };
   const drop = () => { const old = area.value; close(); if (old.trim()) toast(T.dropped, { title: T.undo, run: () => { keepDraft(old); write(old); } }); };
   area.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void save(); };
-  panel(h("section", { class: "cu-panel cu-escribe" }, area, h("div", { class: "cu-dos" }, h("button", { type: "button", class: "h-btn", onclick: drop }, T.drop), h("button", { type: "button", class: "h-btn h-btn-1", id: "b-guardar-texto", onclick: () => void save() }, T.keep))));
+  panel(h("section", { class: "cu-panel cu-escribe" }, area, h("div", { class: "cu-dos" }, h("button", { type: "button", class: "nb-btn", onclick: drop }, T.drop), h("button", { type: "button", class: "nb-btn nb-btn-1", id: "b-guardar-texto", onclick: () => void save() }, T.keep))));
   grow();
   area.focus();
 }
@@ -278,6 +278,10 @@ document.addEventListener("visibilitychange", async () => { if (document.hidden)
 export { kept, photos, undo, record, write, clock };
 (async () => {
 const asked = new URLSearchParams(location.search);
+// Opened from a trip, the way back leads to that trip for as long as this window lasts.
+if (asked.get("viaje")) sessionStorage.setItem("cuaderno-viaje", asked.get("viaje"));
+const trip = sessionStorage.getItem("cuaderno-viaje"), way = document.getElementById("cu-volver");
+if (trip && way) { way.href = "/shipments/#/viaje/" + encodeURIComponent(trip); way.textContent = en ? "← Trip" : "← Viaje"; way.setAttribute("aria-label", en ? "Back to the trip" : "Volver al viaje"); }
 if (location.search) history.replaceState(null, "", location.pathname + location.hash);
 if ("serviceWorker" in navigator) void (async () => {
   // the rest of Hermes has its own worker over this address: what counts is this page's
@@ -303,7 +307,7 @@ if (asked.has("compartido")) {
 draft = await Cola.setting("draft").catch(() => "") || "";
 if (asked.get("do") === "voz") void record();
 else if (asked.get("do") === "escribir") write();
-else if (asked.get("do") === "foto") panel(h("section", { class: "cu-panel" }, h("button", { type: "button", class: "h-btn h-btn-1 cu-grande", onclick: () => { panel(null); $("f-foto").click(); } }, T.open)));
+else if (asked.get("do") === "foto") panel(h("section", { class: "cu-panel" }, h("button", { type: "button", class: "nb-btn nb-btn-1 cu-grande", onclick: () => { panel(null); $("f-foto").click(); } }, T.open)));
 else if (draft && !document.querySelector(".cu-panel")) write();
 if (await placeWanted() === true) watch();
 void Cola.tidy().catch(() => {});

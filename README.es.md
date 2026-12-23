@@ -23,7 +23,7 @@ Ambos módulos están **apagados en el primer arranque**. Abrir el panel o descu
 
 Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen castellano e inglés en Ajustes y comparten el tema Hoard, el icono de Hermes y el copiloto de Faustus. La portada usa el idioma guardado en el navegador.
 
-**Archivos del viaje.** Añade una tarjeta de embarque, un billete o una foto a una reserva o al viaje entero desde los archivos o la cámara del móvil, o envíalos desde otra app de la familia. Están en la sección Archivos de cada viaje, desde donde se abren o se borran; el botón Cuaderno del viaje lleva a sus páginas. En un envío pasado de fecha, «Aún no ha llegado» lo mantiene en camino.
+**Archivos del viaje.** Añade una tarjeta de embarque, un billete o una foto a una reserva o al viaje entero desde los archivos o la cámara del móvil, o envíalos desde otra app de la familia. Están en la sección Archivos de cada viaje, desde donde se abren o se borran; el botón Cuaderno del viaje lleva a sus páginas y el cuaderno tiene un botón para volver. En un envío pasado de fecha, «Aún no ha llegado» lo mantiene en camino.
 
 ## Cuaderno de viaje
 
@@ -127,6 +127,6 @@ La herramienta de solo lectura `hermes_link_health` acepta una llamada HTTP aute
 
 ## En la familia
 
-Hermes declara qué tiene y qué acepta (`x-family.materials`): los envíos, los viajes, las reservas, los productos vigilados y los vigilantes se ven y se exportan desde cualquier otra app, y se le puede enviar un correo, una reserva, un enlace, un producto, una tarea o un archivo. Los cambios de un agente en un viaje o un envío pueden esperar aparte como propuesta: se ven en su sitio y los conservas o descartas uno a uno.
+Hermes declara qué tiene y qué acepta (`x-family.materials`): los envíos, los viajes, las reservas, los productos vigilados y los vigilantes se ven y se exportan desde cualquier otra app, y se le puede enviar un correo, una reserva, un enlace, un producto, una tarea o un archivo. Los cambios de un agente en un viaje o un envío pueden esperar aparte como propuesta: los conservas o descartas uno a uno en el Hub, en «Cambios propuestos».
 
 Lo que un agente escribió en viajes y envíos se deshace desde **Cambios**, en el Hub: un paquete o un viaje que salió de un correo pegado se va entero, una reserva que cayó en un viaje deja el resto como estaba, y el mismo correo se puede volver a pegar.

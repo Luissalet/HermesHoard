@@ -15,7 +15,7 @@ async function fill() {
     html = await response.text();
   }
   const parts = [...html.matchAll(/(?:src|href)="(\/[^"#?]+\.(?:js|css|png|ico|woff2|webmanifest))"/g)].map((m) => m[1]);
-  const needed = [...new Set([...parts, "/api/family/fonts/radio-canada.woff2", "/api/family/fonts/literata.woff2", "/static/module-actions.js"])], lost = [];
+  const needed = [...new Set([...parts, "/static/fonts/Cinzel.ttf", "/static/fonts/SourceSans3.woff2", "/static/module-actions.js"])], lost = [];
   await Promise.all(needed.map(async (part) => { if (!await cache.match(part)) await cache.add(part).catch(() => { if (part.includes("/cuaderno/")) lost.push(part); }); }));
   if (lost.length) throw new Error("missing " + lost.join());                                 // half a page is worse than the old one
 }

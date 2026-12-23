@@ -13,7 +13,7 @@ SHORTCUTS = [{"name": "Hacer una foto", "short_name": "Foto", "url": "/cuaderno/
              {"name": "Grabar una nota de voz", "short_name": "Voz", "url": "/cuaderno/?do=voz", "icons": [{"src": "/static/cuaderno/voz-96.png", "sizes": "96x96", "type": "image/png"}]},
              {"name": "Escribir", "short_name": "Escribir", "url": "/cuaderno/?do=escribir", "icons": [{"src": "/static/cuaderno/escribir-96.png", "sizes": "96x96", "type": "image/png"}]}]
 MANIFEST = {"name": "Cuaderno de viaje", "short_name": "Cuaderno", "id": "/cuaderno/", "start_url": "/cuaderno/", "scope": "/cuaderno/", "display": "standalone", "lang": "es",
-            "orientation": "natural", "background_color": "#212120", "theme_color": "#2a2a29",
+            "orientation": "natural", "background_color": "#141c1b", "theme_color": "#1b2424",
             "icons": [{"src": "/static/cuaderno/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                       {"src": "/static/cuaderno/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                       {"src": "/static/cuaderno/icono-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
