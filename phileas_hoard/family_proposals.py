@@ -106,11 +106,24 @@ def _whole_trip(svc: Any, ident: str, value: Any) -> None:
     svc.travel.regroup(quiet=True)
 
 
+def _known(svc: Any, field: str, fields: tuple[str, ...]) -> None:
+    """A field the app does not write must fail: kept in silence, the person would believe it is there."""
+    if field in fields:
+        return
+    dates = field in ("start_date", "end_date")
+    if _lang(svc) == "en":
+        raise PhileasError("invalid", "The dates of a trip come from its bookings; change those." if dates else f"Hermes does not keep «{field}» here, so nothing was written.",
+                           "It has: " + ", ".join(fields) + ".")
+    raise PhileasError("invalid", "Las fechas de un viaje salen de sus reservas; cambia la reserva." if dates else f"Hermes no guarda «{field}» aquí, así que no se ha escrito nada.",
+                       "Tiene: " + ", ".join(fields) + ".")
+
+
 def apply_trip(svc: Any, ref: fam_proposals.Ref, value: Any) -> Any:
     parts = ref.parts
     if not parts:
         return _whole_trip(svc, ref.id, value)
     if len(parts) == 1:
+        _known(svc, parts[0], TRIP_FIELDS)
         svc.travel.update_trip(ref.id, **{parts[0]: value})
         return None
     place, ident = parts[0], parts[1]
@@ -146,6 +159,7 @@ def apply_trip(svc: Any, ref: fam_proposals.Ref, value: Any) -> Any:
         if parts[2] == "checkin_done":
             svc.travel.set_checkin_done(ident, bool(value))
         elif parts[2] != "@after":
+            _known(svc, parts[2], SEGMENT_FIELDS)
             svc.travel.update_segment(ident, **{parts[2]: "" if value is None else value})
         return None
     raise PhileasError("invalid", f"A trip has no {ref.path}.")
@@ -161,6 +175,7 @@ def load_shipment(svc: Any, ident: str) -> Any:
 
 def apply_shipment(svc: Any, ref: fam_proposals.Ref, value: Any) -> None:
     if ref.parts:
+        _known(svc, ref.parts[0], SHIPMENT_FIELDS)
         svc.edit(ref.id, {ref.parts[0]: value})
     elif value is MISSING:
         mails = [*_pasted(svc, "shipment_mails", "shipment_id", ref.id), *_pasted(svc, "mails", "shipment_id", ref.id)]
