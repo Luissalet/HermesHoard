@@ -51,7 +51,7 @@ export default function TripBudget({ tripId, budget, total, currency, lang, onSa
       }}>
         <label className="grid gap-1">
           <span>{t.limit} ({currency})</span>
-          <input type="number" step="any" value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <input className="field" type="number" step="any" value={amount} onChange={(event) => setAmount(event.target.value)} />
         </label>
         <button type="submit" className="btn btn-sm" disabled={busy || amount === ""}>{busy ? t.busy : t.save}</button>
         {budget && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => save(null)}>{t.clear}</button>}
