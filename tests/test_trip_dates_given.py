@@ -35,3 +35,9 @@ def test_the_way_back_decides_the_last_day(client):  # noqa: F811
 def test_bookings_for_other_days_altogether_win(client):  # noqa: F811
     trip = make(client, out=day(20))
     assert dates(client, trip)[:2] == (day(20), day(20))
+
+
+def test_an_empty_trip_keeps_its_days_when_another_trip_gets_a_booking(client):  # noqa: F811
+    empty = call(client, "trip_create", title="Sin reservas", start_date=day(40), end_date=day(44))["trip"]["id"]
+    make(client)
+    assert dates(client, empty) == (day(40), day(44), "upcoming")

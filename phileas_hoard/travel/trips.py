@@ -121,7 +121,11 @@ def trip_span(trip: dict[str, Any], segs: list[dict[str, Any]], home: Home) -> t
     With only the way out on file the bookings end that same day, and the trip would be over the day after leaving. Once there is a
     way back to where it started, or when the bookings are for other days altogether, they alone decide."""
     start, end = span(segs)
-    given = (trip.get("extra") or {}).get("dates") or []
+    extra = trip.get("extra") or {}
+    given = extra.get("dates") or []
+    if not segs and extra.get("manual"):
+        # a hand-made trip with nothing booked yet keeps its own days
+        return (given[0], given[1]) if len(given) == 2 else (trip.get("start_date") or "", trip.get("end_date") or "")
     if len(given) != 2 or not start or not end or given[1] < start or given[0] > end:
         return start, end
     legs = sorted((s for s in segs if s.get("kind") in TRANSPORT and s.get("status") != CANCELLED), key=lambda s: s.get("dep_ts") or 0)
