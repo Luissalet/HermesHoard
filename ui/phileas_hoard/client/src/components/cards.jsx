@@ -5,6 +5,7 @@ import { dayLabel, daysBetween, isoDate, locale, shortClock, windowLabel } from 
 import { PROBLEM } from "../meta.js";
 import { Busy, Chip, Confidence, CopyButton, ExtLink, Icon, ICONS, Modal, Progress, StatusPill, Field, useBusy } from "./ui.jsx";
 import { useContextProvider } from "./hooks.js";
+import { useWaiting } from "../../../../shared/Network.jsx";
 
 // What to show as "when": { prefix, main, sub, late } — plus the carrier's time window on the day, when it gave one.
 export function etaInfo(s, today, t, lang) {
@@ -84,19 +85,23 @@ export function TrackingNumber({ shipment }) {
 export function ReceivedButton({ shipment: s, onChanged, className = "btn btn-sm btn-primary" }) {
   const { t, notify, refreshDash } = useApp();
   const [busy, run] = useBusy();
+  const unsent = useWaiting((name, args) => args.shipment === s.id && name.startsWith("shipment_"));
   const received = () => run("received", async () => {
-    await api.call(s.received_ts ? "shipment_reopen" : "shipment_received", { shipment: s.id });
+    const result = await api.call(s.received_ts ? "shipment_reopen" : "shipment_received", { shipment: s.id });
+    if (result.queued) return notify(t("unsent_saved"));
     notify(t(s.received_ts ? "receipt_reopened" : "receipt_saved"));
     await refreshDash();
     await onChanged?.();
   });
   // A parcel that is days past its date: "not yet" keeps it on its way and stops it closing by itself.
   const waiting = () => run("waiting", async () => {
-    await api.call("shipment_waiting", { shipment: s.id });
+    const result = await api.call("shipment_waiting", { shipment: s.id });
+    if (result.queued) return notify(t("unsent_saved"));
     notify(t("waiting_saved"));
     await refreshDash();
     await onChanged?.();
   });
+  if (unsent) return <button type="button" className={className.replace(" btn-primary", "")} disabled>{t("unsent")}</button>;
   const main = <Busy className={className} busy={busy.received} onClick={received}><Icon d={ICONS.check} size={14} />{t(s.received_ts ? "receipt_reopen" : "received")}</Busy>;
   if (!s.asks || s.received_ts) return main;
   return <>{main}<Busy className={className.replace(" btn-primary", "")} busy={busy.waiting} onClick={waiting}>{t("not_arrived")}</Busy></>;

@@ -23,7 +23,9 @@ Both modules are **off on first start**. Opening the dashboard or discovering it
 
 The native interfaces are under `/products/` and `/shipments/`. Both offer Spanish and English in Settings and share the Hoard theme, the Hermes icon and the Faustus copilot. The home page uses the language saved in the browser.
 
-**Trip files.** Add a boarding pass, a ticket or a photo to a booking or to the whole trip from the phone's files or camera, or send it from another family app. They are in the Files section of each trip, where they are opened or deleted; the trip's Notebook button leads to its pages, and the notebook has a button back. On a parcel past its date, “Not arrived yet” keeps it on its way.
+**Trip files.** Add a boarding pass, a ticket or a photo to a booking or to the whole trip from the phone's files or camera, or send it from another family app. Each booking has its own buttons to add and open them, and the Files section of the trip lists them all, moves them to another booking or deletes them. They open inside Hermes at full width and the screen stays on; the trip's Notebook button leads to its pages, and the notebook has a button back. On a parcel past its date, “Not arrived yet” keeps it on its way; the ones that closed by themselves are in History, with a button to expect them again.
+
+**Without a network.** Hermes opens with the last answers it kept, says since when, and has the trip you are on or about to start with its files. Marking a parcel received or not arrived, a check-in, an alert as seen or a preparation as done waits on the device and goes out, in order, when the network is back; anything refused by then is shown.
 
 ## Travel notebook
 

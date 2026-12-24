@@ -23,7 +23,9 @@ Ambos módulos están **apagados en el primer arranque**. Abrir el panel o descu
 
 Las interfaces nativas están en `/products/` y `/shipments/`. Ambas ofrecen castellano e inglés en Ajustes y comparten el tema Hoard, el icono de Hermes y el copiloto de Faustus. La portada usa el idioma guardado en el navegador.
 
-**Archivos del viaje.** Añade una tarjeta de embarque, un billete o una foto a una reserva o al viaje entero desde los archivos o la cámara del móvil, o envíalos desde otra app de la familia. Están en la sección Archivos de cada viaje, desde donde se abren o se borran; el botón Cuaderno del viaje lleva a sus páginas y el cuaderno tiene un botón para volver. En un envío pasado de fecha, «Aún no ha llegado» lo mantiene en camino.
+**Archivos del viaje.** Añade una tarjeta de embarque, un billete o una foto a una reserva o al viaje entero desde los archivos o la cámara del móvil, o envíalos desde otra app de la familia. Cada reserva tiene sus botones para añadirlos y abrirlos, y la sección Archivos del viaje los reúne, los pasa a otra reserva o los borra. Se abren dentro de Hermes a todo el ancho y la pantalla no se apaga; el botón Cuaderno del viaje lleva a sus páginas y el cuaderno tiene un botón para volver. En un envío pasado de fecha, «Aún no ha llegado» lo mantiene en camino; los que se cerraron solos están en Historial, con un botón para volver a esperarlos.
+
+**Sin red.** Hermes se abre con lo último que guardó, dice de cuándo es y tiene el viaje en curso o el que está a punto de empezar con sus archivos. Marcar un paquete como recibido o no llegado, una facturación hecha, un aviso visto o un preparativo hecho espera en el dispositivo y sale, por orden, cuando vuelve la red; si algo ya no se admite, se dice.
 
 ## Cuaderno de viaje
 

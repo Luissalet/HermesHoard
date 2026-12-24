@@ -566,14 +566,18 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port, propo
     mark = offline.build_mark(root / "web", root.parent / "phileas_hoard" / "static", root.parent / "tantalus_hoard" / "static")
     app.state.build = mark
     page = shell.page(_text(root / "web" / "index.html"), mark)
+    worker = offline.worker(_text(root / "web" / "sw.js"), mark, catalog)
 
     @app.get("/")
     async def index():
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     @app.get("/sw.js")
-    async def service_worker():
-        return Response(offline.FAREWELL, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+    @app.get("/shipments/sw.js")
+    @app.get("/products/sw.js")
+    async def service_worker(request: Request):
+        scope = request.url.path.removesuffix("sw.js")
+        return Response(worker, media_type="application/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": scope})
 
     @app.get("/manifest.webmanifest")
     async def web_manifest():

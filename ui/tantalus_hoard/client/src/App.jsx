@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, errorText } from "./api.js";
+import { Network } from "../../../shared/Network.jsx";
 import { initialLang, makeT, saveLang } from "./i18n.js";
 import { AppContext } from "./context.js";
 import { ConfirmDialog, Icon } from "./components/ui.jsx";
@@ -217,6 +218,7 @@ export default function App() {
           </div>
         </aside>
         <main id="main" className="min-w-0 px-4 py-4 md:px-7 md:py-6">
+          <Network lang={lang} onChange={refreshDash} />
           {dashError && !dash && (
             <div className="banner banner-danger mb-4" role="alert">
               {t("unreachable")}: {dashError.message}. <button type="button" className="btn-link" onClick={refreshDash}>{t("retry")}</button>

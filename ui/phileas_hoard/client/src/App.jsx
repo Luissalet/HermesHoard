@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, errorText } from "./api.js";
+import { Network } from "../../../shared/Network.jsx";
 import { initialLang, makeT, saveLang } from "./i18n.js";
 import { AppContext } from "./context.js";
 import { REFRESH_EVENT } from "./copilot-context.js";
@@ -75,6 +76,18 @@ function SchedulerLight({ scheduler, t }) {
   );
 }
 
+// The trip you are on or about to start, with its files, is asked for once: the page keeps the answers for when there is no network.
+async function prime(trip) {
+  if (!navigator.serviceWorker?.controller) return;
+  try {
+    const [data] = await Promise.all([api.call("trip_get", { trip }), api.call("trip_expenses", { trip }), fetch(`/api/trips/${encodeURIComponent(trip)}/preparations`)]);
+    for (const file of data.files || []) {
+      await fetch(file.url);
+      for (let n = 0; n < Math.min(file.pages || 0, 6); n += 1) await fetch(`${file.url}/page/${n}`);
+    }
+  } catch { /* another time */ }
+}
+
 export default function App() {
   const route = useHashRoute();
   const [lang, setLang] = useState(initialLang);
@@ -87,6 +100,7 @@ export default function App() {
   const [carriers, setCarriers] = useState(null);
   const confirmResolve = useRef(null);
   const carriersLoading = useRef(false);
+  const primed = useRef("");
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => {
@@ -96,7 +110,10 @@ export default function App() {
 
   const refreshDash = useCallback(async () => {
     try {
-      setDash(await api.dashboard());
+      const next = await api.dashboard();
+      setDash(next);
+      const near = next.travel?.ongoing?.[0] || (next.travel?.next_trip?.days_to_go <= 2 ? next.travel.next_trip : null);
+      if (near && primed.current !== near.id) { primed.current = near.id; void prime(near.id); }
       setDashError(null);
     } catch (e) {
       setDashError(e);
@@ -184,6 +201,7 @@ export default function App() {
           </div>
         </aside>
         <main id="main" className="min-w-0 px-4 py-4 md:px-7 md:py-6">
+          <Network lang={lang} onChange={refreshDash} />
           {dashError && !dash && (
             <div className="banner banner-danger mb-4" role="alert">
               {t("unreachable")}: {dashError.message}. <button type="button" className="btn-link" onClick={refreshDash}>{t("retry")}</button>

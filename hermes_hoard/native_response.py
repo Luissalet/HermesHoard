@@ -46,11 +46,6 @@ class NativeResponse(Response):
             manifest["icons"] = [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
                                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}]
             body = json.dumps(manifest).encode()
-        if path == "sw.js":
-            body = body.replace(b'const CACHE_NAME = ', f'const CACHE_NAME = "{key}-" + '.encode())
-            body = body.replace(b'"/api/"', f'"/{key}/api/"'.encode()).replace(b'"/assets/"', f'"/{key}/assets/"'.encode())
-            body = body.replace(b'name !== CACHE_NAME', f'name.startsWith("{key}-") && name !== CACHE_NAME'.encode())
-            headers["service-worker-allowed"] = f"/{key}/"
         if key == "disk" and ("text/html" in ctype or "javascript" in ctype):
             body = re.sub(rb'([\x22\x27\x60])/(?!disk/|static/|/)(?=[a-zA-Z])', rb'\1/disk/', body)
         return body
@@ -78,7 +73,7 @@ class NativeResponse(Response):
                 start = dict(message)
                 hdr = {k.decode().lower(): v.decode() for k, v in message.get("headers", [])}
                 ctype = hdr.get("content-type", "")
-                buffered = "text/html" in ctype or self.path in ("manifest.webmanifest", "sw.js") or (module.spec["id"] == "disk" and "javascript" in ctype)
+                buffered = "text/html" in ctype or self.path == "manifest.webmanifest" or (module.spec["id"] == "disk" and "javascript" in ctype)
                 buffered = buffered or (self.append_tool is not None and start["status"] == 200 and "json" in ctype)
                 if "text/event-stream" in ctype:
                     module.requests[task] = True

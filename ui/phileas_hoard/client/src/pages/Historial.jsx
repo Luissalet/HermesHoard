@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
-import { Empty, ErrorBox, Section, StatusPill, useLoad } from "../components/ui.jsx";
+import { Busy, Empty, ErrorBox, Section, StatusPill, useBusy, useLoad } from "../components/ui.jsx";
 import { dayLabel, num } from "../format.js";
 
 function BarRows({ rows, max }) {
@@ -68,16 +68,18 @@ function Stats() {
   );
 }
 
-export default function Historial() {
-  const { t, lang } = useApp();
-  const [filter, setFilter] = useState("delivered");
+export default function Historial({ query }) {
+  const { t, lang, notify, refreshDash } = useApp();
+  const filters = ["delivered", "closed", "all", "archived", "history"];
+  const [filter, setFilter] = useState(filters.includes(query?.get("ver")) ? query.get("ver") : "delivered");
+  const [busy, run] = useBusy();
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => { const id = setTimeout(() => setQ(text.trim()), 300); return () => clearTimeout(id); }, [text]);
-  const { data, error, loading } = useLoad(() => api.call("shipments_list", { filter, text: q || undefined, limit: 200 }), [filter, q]);
+  const { data, error, loading, reload } = useLoad(() => api.call("shipments_list", { filter, text: q || undefined, limit: 200 }), [filter, q]);
   const rows = data?.shipments || [];
   const open = (id) => { window.location.hash = `#/envio/${encodeURIComponent(id)}`; };
-  const filters = ["delivered", "all", "archived", "history"];
+  const expect = (id) => run(id, async () => { await api.call("shipment_update", { shipment: id, archived: false }); notify(t("waiting_saved")); await reload(); await refreshDash(); });
   return (
     <div className="space-y-6">
       <header>
@@ -112,7 +114,7 @@ export default function Historial() {
                       <td>{s.merchant || "—"}</td>
                       <td>{s.carrier_name || s.carrier || "—"}</td>
                       <td><StatusPill status={s.status} label={s.status_label} /></td>
-                      <td className="r">{d}</td>
+                      <td className="r">{filter === "closed" ? <Busy className="btn btn-sm" busy={busy[s.id]} onClick={(e) => { e.stopPropagation(); expect(s.id); }}>{t("still_expect")}</Busy> : d}</td>
                     </tr>
                   );
                 })}

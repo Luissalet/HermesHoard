@@ -1,4 +1,5 @@
 import { rootLanguage } from "./module-actions.js";
+import { waiting } from "./outbox.js";
 
 const list = document.querySelector('#modules');
 const error = document.querySelector('#error');
@@ -46,8 +47,23 @@ function element(tag, text, className) {
 async function request(path, init = {}) {
   const response = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', 'X-Hoard-Request': '1' } });
   const body = await response.json();
+  showNetwork(Number(response.headers.get('X-Hermes-Kept')) || 0);
   if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : body.error || 'No se pudo guardar el cambio.');
   return body;
+}
+
+const network = document.querySelector('#network');
+let kept = 0, lost = [];
+// Without a network: since when what is shown was kept, what waits to go out, and what was refused once it came back.
+function showNetwork(since = kept) {
+  kept = since;
+  const count = waiting(), when = kept && new Intl.DateTimeFormat(english ? 'en-GB' : 'es-ES', { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(kept);
+  network.textContent = [
+    kept && (english ? `No network. As it was ${when}.` : `Sin red. Así estaba ${when}.`),
+    count && (english ? (count === 1 ? '1 change waiting to be sent.' : `${count} changes waiting to be sent.`) : (count === 1 ? '1 cambio por enviar.' : `${count} cambios por enviar.`)),
+    lost.length && (english ? 'Could not be saved: ' : 'No se ha podido guardar: ') + lost.map((x) => x.why.replace('module_disabled', english ? 'the function is off' : 'la función está apagada').replace(/\.$/, '')).join(', ') + '.',
+  ].filter(Boolean).join(' ');
+  network.hidden = !network.textContent;
 }
 
 function showError(message) { error.textContent = message; error.hidden = !message; }
@@ -108,3 +124,8 @@ stopAll.onclick = async () => {
   catch (e) { showError(e.message); await refresh(); }
 };
 await refresh();
+
+document.addEventListener('hermes-outbox', () => showNetwork());
+document.addEventListener('hermes-outbox-refused', ({ detail }) => { lost = [...lost, ...detail.refused]; showNetwork(); });
+for (const name of ['online', 'offline']) addEventListener(name, async () => { await refresh(); document.dispatchEvent(new Event('hermes-modules-changed')); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('/sw.js').catch(() => {});

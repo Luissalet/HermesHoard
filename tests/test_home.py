@@ -77,13 +77,14 @@ def test_every_page_has_its_way_back_and_asks_only_for_files_that_exist(client):
                 assert f"/v-{mark}/" in part and "immutable" in answer.headers["cache-control"], part
 
 
-def test_each_interface_keeps_its_worker_and_the_host_retires_its_own(client):
+def test_one_worker_keeps_the_pages_and_the_answers_of_the_reads(client):
     on(client, "shipments", "products")
-    for key in ("shipments", "products"):
-        answer = client.get(f"/{key}/sw.js")
-        assert answer.headers["service-worker-allowed"] == f"/{key}/" and f'"{key}-" + ' in answer.text
-    host = client.get("/sw.js").text
-    assert "unregister()" in host and 'name.startsWith("hermes-")' in host
+    for scope in ("/", "/shipments/", "/products/"):
+        answer = client.get(scope + "sw.js")
+        assert answer.headers["service-worker-allowed"] == scope and client.app.state.build in answer.text
+        assert "__MARK__" not in answer.text and "__READS__" not in answer.text
+    reads = answer.text.split("const READS = new Set(")[1].split(");")[0]
+    assert '"trip_get"' in reads and '"shipment_received"' not in reads
 
 
 def test_every_page_carries_the_family_gestures_once(client):

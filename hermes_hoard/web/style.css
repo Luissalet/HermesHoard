@@ -36,6 +36,7 @@ details { margin-top: 10px; font-size: 12px; color: var(--muted); }
 summary { cursor: pointer; text-underline-offset: 3px; }
 code { display: block; overflow-wrap: anywhere; margin-top: 6px; font-size: 12px; line-height: 1.6; }
 .module-error, #error { color: var(--danger); margin-top: 12px; }
+#network { margin-bottom: 16px; font-size: 14px; }
 footer { margin-top: 44px; }
 footer h2 { font-size: 16px; margin: 0 0 10px; font-weight: 600; }
 footer p { font-size: 13px; margin-bottom: 6px; }

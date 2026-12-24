@@ -1,4 +1,5 @@
 import { node, request, rootLanguage } from "./module-actions.js";
+import { send } from "./outbox.js";
 
 const lang = rootLanguage();
 const copy = {
@@ -6,13 +7,13 @@ const copy = {
     upcoming: "Próximos", undated: "Sin fecha", filters: "Filtrar preparativos", empty: "No hay preparativos en este filtro.",
     itemOverdue: "Fuera de plazo", loading: "Cargando preparativos…", off: "El módulo de Envíos está desactivado.",
     failed: "No se han podido cargar los preparativos.", saveFailed: "No se ha podido completar el preparativo.",
-    retry: "Reintentar", complete: "Completar", previous: "Anterior", next: "Siguiente",
+    queued: "Se enviará cuando haya red.", retry: "Reintentar", complete: "Completar", previous: "Anterior", next: "Siguiente",
     range: (first, last, total) => first + "–" + last + " de " + total },
   en: { title: "Trip preparations", back: "Back to Today", all: "All pending", overdue: "Overdue",
     upcoming: "Upcoming", undated: "Undated", filters: "Filter preparations", empty: "No preparations match this filter.",
     itemOverdue: "Overdue", loading: "Loading preparations…", off: "The Shipments module is off.",
     failed: "Could not load preparations.", saveFailed: "Could not complete the preparation.",
-    retry: "Retry", complete: "Complete", previous: "Previous", next: "Next",
+    queued: "It will be sent when there is network.", retry: "Retry", complete: "Complete", previous: "Previous", next: "Next",
     range: (first, last, total) => first + "–" + last + " of " + total },
 };
 const t = copy[lang] || copy.es;
@@ -46,7 +47,11 @@ async function complete(row, button, status) {
   button.disabled = true;
   status.textContent = "";
   try {
-    await request("/api/trip-preparations", "POST", { trip: row.trip, task: row.task, done: true });
+    const result = await send("trip_preparation_set", "/api/trip-preparations", { trip: row.trip, task: row.task, done: true });
+    if (result.queued) {
+      status.textContent = t.queued;
+      return;
+    }
     document.dispatchEvent(new Event("hermes-preparation-changed"));
     await load(true);
   } catch {
@@ -139,6 +144,7 @@ async function load(focus = false) {
 }
 
 window.addEventListener("hashchange", () => void load(true));
+document.addEventListener("hermes-outbox-sent", () => void load());
 window.addEventListener("pageshow", (event) => { if (event.persisted) void load(); });
 document.addEventListener("hermes-modules-changed", () => void load());
 void load();

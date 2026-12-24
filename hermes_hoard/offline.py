@@ -1,8 +1,10 @@
-"""The build mark of the host's pages, and the end of the worker that once kept them.
+"""The service worker and the build mark: the pages open at once, and open too with no network.
 
-Shipments and Products register a worker of their own, each on its own path. The host's page needs none: a browser that still
-has the one it had gets this script in its place, which empties what it kept and removes itself."""
+One worker script serves the host and both native interfaces (each registers it on its own path). It keeps the shell and
+the last answer of every read the pages make, so a trip, a booking reference or a boarding pass opens on a plane.
+"""
 import hashlib
+import json
 from pathlib import Path
 
 
@@ -15,9 +17,11 @@ def build_mark(*folders):
     return digest.hexdigest()[:12]
 
 
-FAREWELL = """self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil((async () => {
-  for (const name of await caches.keys()) if (name.startsWith("hermes-")) await caches.delete(name);
-  await self.registration.unregister();
-})()));
-"""
+def reads(catalog):
+    """The tools the native pages read with (a POST each): only these answers are kept."""
+    return sorted({t.get("native_name") or t["name"] for t in catalog
+                   if (t.get("annotations") or {}).get("readOnlyHint") and not (t.get("annotations") or {}).get("openWorldHint")})
+
+
+def worker(template, mark, catalog):
+    return template.replace("__MARK__", json.dumps(mark)).replace("__READS__", json.dumps(reads(catalog)))

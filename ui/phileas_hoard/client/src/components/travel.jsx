@@ -7,6 +7,8 @@ import { Busy, Chip, ExtLink, Field, Icon, Modal, useBusy } from "./ui.jsx";
 import { useContextProvider, useRebasedDraft } from "./hooks.js";
 import { afterAddSave } from "../copilot-context.js";
 import DeparturePlan from "./DeparturePlan.jsx";
+import { useWaiting } from "../../../../shared/Network.jsx";
+import { useTripFiles } from "./TripFiles.jsx";
 
 export const KINDS = ["flight", "train", "bus", "ferry", "car", "lodging", "event"];
 export const CATEGORIES = ["transport", "lodging", "food", "activities", "shopping", "other"];
@@ -127,8 +129,12 @@ export function SegmentCard({ s, trip, arrived, departureFocus, selectable, sele
   const cancelled = s.status === "cancelled";
   const ci = s.checkin;
   const checkinDone = s.checkin_done;
+  const unsent = useWaiting((name, args) => name === "checkin_done" && args.segment === s.id);
+  const files = useTripFiles(onChanged);
+  const mine = (trip?.files || []).filter((file) => file.segment_id === s.id);
   const toggleDone = () => run("done", async () => {
-    await api.call("checkin_done", { segment: s.id, done: !checkinDone });
+    const result = await api.call("checkin_done", { segment: s.id, done: !checkinDone });
+    if (result.queued) return notify(t("unsent_saved"));
     await onChanged();
   });
   const toExpense = () => run("exp", async () => {
@@ -174,14 +180,17 @@ export function SegmentCard({ s, trip, arrived, departureFocus, selectable, sele
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
         {(s.links || []).slice(0, 3).map((l) => <ExtLink key={l.url} href={l.url} className="btn btn-sm"><Icon d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" size={13} />{l.kind === "checkin" ? t("ci_open_link") : l.label || l.kind}</ExtLink>)}
         {s.kind === "flight" && !cancelled && (
-          <Busy className="btn btn-sm" busy={busy.done} onClick={toggleDone}>{checkinDone ? t("ci_mark_undone") : t("ci_mark_done")}</Busy>
+          <Busy className="btn btn-sm" busy={busy.done} disabled={unsent} onClick={toggleDone}>{unsent ? t("unsent") : checkinDone ? t("ci_mark_undone") : t("ci_mark_done")}</Busy>
         )}
+        {mine.map((file) => <button key={file.id} type="button" className="btn btn-sm" title={file.name} onClick={() => files.open(file)}>{mine.length > 1 ? file.name : s.kind === "flight" ? t("file_pass") : t("file_ticket")}</button>)}
+        {trip && !cancelled && <Busy className="btn btn-sm" busy={files.busy} onClick={() => files.pick({ segment: s.id })}>{t("file_add")}</Busy>}
         {trip && s.price > 0 && <Busy className="btn btn-sm" busy={busy.exp} onClick={toExpense}>{t("seg_to_expense")}</Busy>}
         <button type="button" className="btn btn-sm" onClick={() => onEdit(s)}>{t("seg_edit")}</button>
         <CopyAddress key={s.id} kind="segment" id={s.id} lang={lang} />
         {onMove && <button type="button" className="btn btn-sm" onClick={() => onMove(s)}>{t("seg_move")}</button>}
         {onDelete && <button type="button" className="btn btn-sm btn-danger" onClick={() => onDelete(s)}>{t("delete")}</button>}
       </div>
+      {files.shown}
     </Arrival>
   );
 }

@@ -1,8 +1,9 @@
 import { node, request } from "./module-actions.js";
+import { isWaiting, send } from "./outbox.js";
 
 const bar = document.querySelector(".fusion-bar");
 const copy = {
-  es: { title: "Preparativos", pending: "pendientes", loading: "Cargando preparativos…",
+  es: { queued: "Se enviará cuando haya red.", title: "Preparativos", pending: "pendientes", loading: "Cargando preparativos…",
     empty: "Añade lo que te queda por preparar para el viaje.", failed: "No se han podido cargar o guardar los preparativos.",
     retry: "Reintentar", label: "Nuevo preparativo", due: "Fecha límite (opcional)", overdue: "fuera de plazo",
     add: "Añadir", remove: "Quitar", save: "Guardar", close: "Cerrar", reuse: "Copiar de otro viaje",
@@ -15,7 +16,7 @@ const copy = {
     agendaAll: "Enviar pendientes con fecha a Agenda",
     agendaCounts: ({done, pending, failed}) => done + " en Agenda · " + pending + " en curso · " + failed + " con error",
     boardBack: "Volver a preparativos", missing: "Este preparativo ya no está en la lista." },
-  en: { title: "Preparations", pending: "pending", loading: "Loading preparations…",
+  en: { queued: "It will be sent when there is network.", title: "Preparations", pending: "pending", loading: "Loading preparations…",
     empty: "Add what you still need to do before the trip.", failed: "Preparations could not be loaded or saved.",
     retry: "Retry", label: "New preparation", due: "Due date (optional)", overdue: "overdue",
     add: "Add", remove: "Remove", save: "Save", close: "Close", reuse: "Copy from another trip",
@@ -31,10 +32,12 @@ const copy = {
 };
 
 let renderVersion = 0;
+let sent = () => {};
 let familyLinks;
 let linkController;
 async function render() {
   const version = ++renderVersion;
+  sent = () => {};
   linkController?.disconnect();
   linkController = undefined;
   document.getElementById("trip-preparations")?.remove();
@@ -185,7 +188,8 @@ async function render() {
         row.setAttribute("data-hoard-arrived", "");
         activeRow = row;
       }
-      const check = node("input", "", { type: "checkbox", checked: item.done });
+      const kept = (done) => isWaiting((name, args) => name === "trip_preparation_set" && args.task === item.id && args.done === done);
+      const check = node("input", "", { type: "checkbox", checked: kept(true) || (item.done && !kept(false)) });
       check.setAttribute("aria-label", item.title);
       const edit = node("form");
       const name = node("input", "", { value: item.title, required: true });
@@ -248,7 +252,12 @@ async function render() {
     controls.forEach((element) => { element.disabled = true; });
     try {
       const path = values.source ? "/api/trip-preparations/copy" : "/api/trip-preparations";
-      const data = await request(path, "POST", { trip, ...values });
+      const body = { trip, ...values };
+      const data = values.task && "done" in values ? await send("trip_preparation_set", path, body) : await request(path, "POST", body);
+      if (data.queued) {
+        status.textContent = words.queued;
+        return;
+      }
       if (version === renderVersion) {
         if (values.source) reuseStatus.textContent = words.copied(data.copied);
         else if (!values.task) form.reset();
@@ -279,11 +288,13 @@ async function render() {
     void change({ title: entry.value, due: deadline.value });
   };
   retry.onclick = () => void load();
+  sent = () => void load();
   await load();
 }
 
 if (bar && location.pathname === "/shipments/") {
   window.addEventListener("hashchange", render);
+  document.addEventListener("hermes-outbox-sent", () => sent());
   new MutationObserver(render).observe(document.documentElement, { attributeFilter: ["lang"] });
   void render();
 }

@@ -79,6 +79,8 @@ const D = {
   stale: ["Datos sin actualizar", "Data not refreshed"],
   retry: ["Reintentar", "Retry"],
   offline_on: ["Modo sin red", "Offline mode"],
+  unsent: ["Por enviar", "Not sent yet"],
+  unsent_saved: ["Se enviará cuando haya red", "It will be sent when there is network"],
   sched_off: ["Planificador parado", "Scheduler stopped"],
   sched_paused: ["Planificador en pausa", "Scheduler paused"],
   sched_busy: ["Comprobando", "Checking"],
