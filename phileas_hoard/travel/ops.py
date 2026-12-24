@@ -152,7 +152,7 @@ class Ops:
         today = self.today(cfg)
         cards = [self.trip_card(t, cfg) for t in self.t.trips()]
         ongoing = [c for c in cards if c["status"] == ONGOING]
-        upcoming = sorted((c for c in cards if c["status"] == UPCOMING), key=lambda c: c["start_date"])
+        upcoming = sorted((c for c in cards if c["status"] == UPCOMING), key=lambda c: c["start_date"] or "9999")
         today_items = []
         for c in ongoing:
             tl = self.timeline(self.t.trip(c["id"]), self.t.segments(trip_id=c["id"]), cfg.lang)
@@ -165,7 +165,7 @@ class Ops:
                     checkins.append({"segment_id": s["id"], "trip_id": s.get("trip_id"), "label": notices.label(s, cfg.lang), "dep_local": s.get("dep_local"),
                                      "state": st["state"], "opens_ts": st.get("opens_ts"), "closes_ts": st.get("closes_ts"), "airline": st.get("airline")})
         review_mails = len(self.store.mails(kind=["travel"], state=["new"], limit=500))
-        return {"today": today.isoformat(), "enabled": cfg.enabled, "ongoing": ongoing, "today_items": today_items, "next_trip": upcoming[0] if upcoming else None,
+        return {"today": today.isoformat(), "enabled": cfg.enabled, "ongoing": ongoing, "today_items": today_items, "next_trip": upcoming[0] if upcoming and upcoming[0]["start_date"] else None,
                 "upcoming": upcoming if all_upcoming else upcoming[:10], "checkins": sorted(checkins, key=lambda c: c.get("opens_ts") or 0),
                 "needs_review": {"mails": review_mails, "segments": sum(c["needs_review"] for c in cards if c["status"] in (UPCOMING, ONGOING))},
                 "counts": {"upcoming": len(upcoming), "ongoing": len(ongoing), "past": sum(1 for c in cards if c["status"] == PAST),
